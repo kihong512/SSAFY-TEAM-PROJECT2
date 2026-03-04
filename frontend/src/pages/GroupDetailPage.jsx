@@ -1,11 +1,38 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ChevronDown, Bell, MessageSquare, Menu, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Avatar from '../components/ui/Avatar';
 import './GroupDetailPage.css';
+import characterSitting from '../assets/character-sitting.png';
+import characterStanding from '../assets/character-standing.png';
+import cafeImage from '../assets/cafe-image.jpg';
 
 const GroupDetailPage = () => {
+    const mapRef = useRef(null);
+
+    useEffect(() => {
+        // Kakao Map Load (index.html에서 SDK 로드 보장됨)
+        if (window.kakao && window.kakao.maps) {
+            window.kakao.maps.load(() => {
+                if (mapRef.current) {
+                    const options = {
+                        center: new window.kakao.maps.LatLng(37.5283169, 126.9336581), // 한강 공원 좌표 예시
+                        level: 3 // 확대 레벨
+                    };
+                    const map = new window.kakao.maps.Map(mapRef.current, options);
+
+                    // 마커 표시
+                    const markerPosition = new window.kakao.maps.LatLng(37.5283169, 126.9336581);
+                    const marker = new window.kakao.maps.Marker({
+                        position: markerPosition
+                    });
+                    marker.setMap(map);
+                }
+            });
+        }
+    }, []);
+
     return (
         <div className="group-detail-page">
             {/* Header */}
@@ -36,8 +63,7 @@ const GroupDetailPage = () => {
                     </div>
 
                     <div className="card-illustration">
-                        {/* 캐릭터 목업 */}
-                        <div className="mascot">🐶🦊🌸</div>
+                        <img src={characterStanding} alt="캐릭터" style={{ width: '250px', objectFit: 'contain' }} />
                     </div>
 
                     <div className="card-footer-action">
@@ -50,42 +76,87 @@ const GroupDetailPage = () => {
 
                 {/* Payment Status */}
                 <Card className="dashboard-widget payment-widget">
-                    <div className="widget-header">
+                    <div className="widget-header payment-widget-header">
                         <h3>이번 달 납부 현황</h3>
-                        <button className="text-btn">전체 보기 <ArrowRight size={16} /></button>
+                        <button className="icon-btn-transparent"><ArrowRight size={16} /></button>
                     </div>
-                    <div className="payment-progress">
-                        <div className="progress-bar"><div className="progress-fill" style={{ width: '75%' }}></div></div>
-                        <div className="progress-stats">
-                            <span className="paid-count"><strong>6/8</strong>명 납부완료</span>
-                            <span className="paid-percentage">75%</span>
+
+                    {/* Desktop/Tablet: Circular Progress */}
+                    <div className="circular-progress-container desktop-only">
+                        <svg className="circular-chart" viewBox="0 0 36 36">
+                            <path className="circle-bg"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <path className="circle"
+                                strokeDasharray="80, 100"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                        </svg>
+                        <div className="circular-progress-text">
+                            <strong>8/10</strong>
+                            <span>납부완료</span>
                         </div>
                     </div>
-                    <div className="member-status-list">
-                        <div className="member-item">
-                            <Avatar size="sm" /><span>김하은</span>
-                            <span className="badge badge-success">완료</span>
+
+                    {/* Mobile: Bar Progress */}
+                    <div className="bar-progress-container mobile-only">
+                        <div className="bar-progress-stats">
+                            <span className="paid-count"><strong>8/10</strong>명 납부완료</span>
+                            <span className="paid-percentage">80%</span>
                         </div>
-                        <div className="member-item">
-                            <Avatar size="sm" /><span>최민호</span>
-                            <span className="badge badge-danger">미납</span>
+                        <div className="bar-progress-track">
+                            <div className="bar-progress-fill" style={{ width: '80%' }}></div>
                         </div>
-                        <div className="member-item">
-                            <Avatar size="sm" /><span>이서연</span>
-                            <span className="badge badge-success">완료</span>
+                    </div>
+
+                    <div className="vertical-member-list">
+                        <div className="vertical-member-item">
+                            <div className="member-info">
+                                <Avatar size="sm" /><span>김하은</span>
+                            </div>
+                            <span className="status-pill status-success">완료</span>
                         </div>
+                        <div className="vertical-member-item">
+                            <div className="member-info">
+                                <Avatar size="sm" /><span>박준서</span>
+                            </div>
+                            <span className="status-pill status-success">완료</span>
+                        </div>
+                        <div className="vertical-member-item">
+                            <div className="member-info">
+                                <Avatar size="sm" /><span>이서연</span>
+                            </div>
+                            <span className="status-pill status-success">완료</span>
+                        </div>
+                        <div className="vertical-member-item">
+                            <div className="member-info">
+                                <Avatar size="sm" /><span>최민호 <span className="unpaid-dots">.....</span></span>
+                            </div>
+                            <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
+                        </div>
+                        <div className="vertical-member-item">
+                            <div className="member-info">
+                                <Avatar size="sm" /><span>정다은</span>
+                            </div>
+                            <span className="status-pill status-success">완료</span>
+                        </div>
+                    </div>
+
+                    <div className="payment-footer-action" style={{ marginTop: 'auto', paddingTop: '16px' }}>
+                        <Button variant="outline" fullWidth className="btn-view-all">전체 보기</Button>
                     </div>
                 </Card>
 
-                {/* Action Grid (Expense / Map) */}
-                <div className="dashboard-action-row">
-                    <Button variant="outline" className="dashboard-action-btn">
-                        <Receipt size={20} /> 소비내역
-                    </Button>
-                    <Button variant="outline" className="dashboard-action-btn">
-                        <MapPin size={20} /> 지도 보기
-                    </Button>
-                </div>
+                {/* Map View Widget Placeholder */}
+                <Card className="dashboard-widget map-widget" padding="none">
+                    <div className="widget-header custom-map-header">
+                        <h3>지도 보기</h3>
+                    </div>
+                    {/* 카카오맵이 마운트될 컨테이너 */}
+                    <div style={{ position: 'relative', width: '100%', height: '180px', backgroundColor: 'var(--color-background)' }}>
+                        <div id="map" ref={mapRef} style={{ width: '100%', height: '100%' }}></div>
+                    </div>
+                </Card>
 
                 {/* Expenses List Widget */}
                 <Card className="dashboard-widget expense-widget">
@@ -119,16 +190,24 @@ const GroupDetailPage = () => {
                 {/* Timeline Widget */}
                 <Card className="dashboard-widget timeline-widget">
                     <div className="widget-header">
-                        <h3>모임 타임라인</h3>
-                        <button className="icon-btn-transparent"><ChevronDown size={20} /></button>
+                        <h3>타임라인</h3>
+                        <button className="text-btn">더 보기 <ArrowRight size={16} /></button>
                     </div>
-                    <div className="timeline-item">
-                        <div className="timeline-img-mock">🏕️</div>
-                        <div className="timeline-content">
-                            <h4>한강 흑철공원</h4>
-                            <p>6/15 • ₩120,000</p>
+                    <div className="timeline-horizontal-scroll">
+                        <div className="timeline-card">
+                            <img src={cafeImage} alt="timeline" className="timeline-card-img" />
+                            <div className="timeline-card-content">
+                                <div className="timeline-date">4/19</div>
+                                <div className="timeline-title">만헌 릴냉</div>
+                            </div>
                         </div>
-                        <button className="icon-btn-transparent">•••</button>
+                        <div className="timeline-card">
+                            <img src={cafeImage} alt="timeline" className="timeline-card-img" />
+                            <div className="timeline-card-content">
+                                <div className="timeline-date">4/18</div>
+                                <div className="timeline-title">카페 투어 <MapPin size={14} className="pin-icon" /></div>
+                            </div>
+                        </div>
                     </div>
                 </Card>
 
@@ -138,9 +217,12 @@ const GroupDetailPage = () => {
                         <h3>N빵하기</h3>
                         <p>반달빵 & N명 구제</p>
                     </div>
-                    <Button variant="surface" size="md">
-                        시작하기 <ArrowRight size={16} />
-                    </Button>
+                    <div className="split-image-righted">
+                        <img src={characterSitting} alt="N빵 캐릭터" />
+                    </div>
+                    <button className="split-btn">
+                        시작하기 <ArrowRight size={20} />
+                    </button>
                 </div>
             </div>
         </div>

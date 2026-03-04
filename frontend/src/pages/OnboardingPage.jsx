@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import './OnboardingPage.css';
+import characterStanding from '../assets/character-standing.png';
 
 const OnboardingPage = () => {
     const navigate = useNavigate();
@@ -40,8 +41,7 @@ const OnboardingPage = () => {
         <div className="onboarding-container" style={{ backgroundColor: slides[currentSlide].color }}>
             <div className="onboarding-content">
                 <div className="onboarding-image-placeholder" style={{ backgroundColor: slides[currentSlide].imgColor }}>
-                    {/* 캐릭터 일러스트 들어갈 자리 */}
-                    <div className="character-mock">✨</div>
+                    <img src={characterStanding} alt="Ttomodachi Character" style={{ width: '80%', height: '80%', objectFit: 'contain' }} />
                 </div>
 
                 <div className="onboarding-text">
