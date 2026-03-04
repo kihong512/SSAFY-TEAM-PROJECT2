@@ -1,0 +1,348 @@
+.group-detail-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    padding-bottom: var(--spacing-xxl);
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.icon-btn-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-main);
+}
+
+/* Dashboard Grid */
+.dashboard-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+@media (min-width: 768px) {
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dashboard-main-card {
+        grid-column: span 2;
+    }
+}
+
+@media (min-width: 1024px) {
+    .dashboard-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .dashboard-main-card {
+        grid-column: span 2;
+    }
+}
+
+/* Main Balance Card */
+.dashboard-main-card {
+    background: linear-gradient(135deg, var(--color-primary) 0%, #2A8C57 100%);
+    border-radius: var(--radius-xl);
+    padding: var(--spacing-xl);
+    color: white;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(31, 110, 67, 0.25);
+}
+
+.info-badge {
+    background-color: rgba(255, 255, 255, 0.2);
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.balance-info {
+    margin-top: var(--spacing-xl);
+    position: relative;
+    z-index: 2;
+}
+
+.balance-label {
+    font-size: 0.875rem;
+    opacity: 0.9;
+    margin-bottom: 4px;
+}
+
+.balance-amount {
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+
+.monthly-fee {
+    font-size: 0.875rem;
+    opacity: 0.8;
+    margin-top: 4px;
+}
+
+.card-illustration {
+    position: absolute;
+    right: 20px;
+    bottom: 40px;
+    font-size: 4rem;
+    z-index: 1;
+    opacity: 0.9;
+}
+
+.card-footer-action {
+    margin-top: var(--spacing-xl);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    padding-top: var(--spacing-md);
+}
+
+.progress-text {
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+/* Widgets */
+.dashboard-widget {
+    display: flex;
+    flex-direction: column;
+}
+
+.widget-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-md);
+}
+
+.widget-header h3 {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.text-btn {
+    color: var(--color-text-sub);
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Payment Status */
+.payment-progress {
+    margin-bottom: var(--spacing-md);
+}
+
+.progress-bar {
+    height: 8px;
+    background-color: var(--color-border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: var(--color-primary);
+    border-radius: 4px;
+}
+
+.progress-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.875rem;
+}
+
+.member-status-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.member-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.member-item span:nth-child(2) {
+    flex: 1;
+}
+
+.badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.badge-success {
+    background-color: rgba(40, 167, 69, 0.1);
+    color: var(--color-success);
+}
+
+.badge-danger {
+    background-color: rgba(220, 53, 69, 0.1);
+    color: var(--color-danger);
+}
+
+/* Action Rows */
+.dashboard-action-row {
+    display: flex;
+    gap: var(--spacing-md);
+}
+
+.dashboard-action-btn {
+    flex: 1;
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+    color: var(--color-text-main);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+/* Expenses */
+.expense-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.expense-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.expense-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.25rem;
+    background-color: var(--color-background);
+}
+
+.expense-details {
+    flex: 1;
+}
+
+.expense-name {
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+.expense-date {
+    font-size: 0.75rem;
+    color: var(--color-text-sub);
+}
+
+.expense-cost {
+    font-weight: 800;
+}
+
+.mt-md {
+    margin-top: var(--spacing-md);
+}
+
+/* Timeline */
+.timeline-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: var(--spacing-sm) 0;
+}
+
+.timeline-img-mock {
+    width: 60px;
+    height: 60px;
+    background-color: var(--color-primary-light);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.timeline-content {
+    flex: 1;
+}
+
+.timeline-content h4 {
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.timeline-content p {
+    font-size: 0.75rem;
+    color: var(--color-text-sub);
+    margin-top: 4px;
+}
+
+/* N Split */
+.split-action-widget {
+    background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-secondary-light) 100%);
+    border-radius: var(--radius-xl);
+    padding: var(--spacing-xl);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 12px 32px rgba(242, 140, 75, 0.3);
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.split-action-widget:hover {
+    transform: translateY(-4px);
+}
+
+.split-text h3 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+}
+
+.split-text p {
+    font-size: 0.875rem;
+    opacity: 0.9;
+}
+
+.btn-surface {
+    background-color: var(--color-surface);
+    color: var(--color-secondary);
+}
+
+.btn-surface:hover {
+    background-color: var(--color-background);
+}

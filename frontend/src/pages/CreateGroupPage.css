@@ -1,0 +1,113 @@
+.create-group-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-md) 0;
+    margin-bottom: var(--spacing-lg);
+}
+
+.back-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-main);
+    padding: 8px;
+    margin-left: -8px;
+}
+
+.page-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.create-group-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--spacing-lg);
+}
+
+.form-group.mt-lg {
+    margin-top: var(--spacing-lg);
+}
+
+.form-group label {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+    margin-bottom: var(--spacing-sm);
+}
+
+.form-group input,
+.form-group textarea {
+    font-size: 1rem;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.form-feedback {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+    margin-top: var(--spacing-xs);
+}
+
+.input-with-symbol {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-with-symbol input {
+    flex: 1;
+    padding-left: 48px;
+    padding-right: 48px;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.input-with-symbol .symbol {
+    position: absolute;
+    left: 16px;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-text-sub);
+}
+
+.input-with-symbol .suffix {
+    position: absolute;
+    right: 16px;
+    font-size: 1rem;
+    color: var(--color-text-sub);
+}
+
+.border-separator {
+    height: 1px;
+    background-color: var(--color-border);
+    margin-top: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+.form-actions {
+    margin-top: auto;
+    /* Push to bottom */
+    padding-top: var(--spacing-xl);
+}
+
+.form-actions button:disabled {
+    background-color: var(--color-border);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+}

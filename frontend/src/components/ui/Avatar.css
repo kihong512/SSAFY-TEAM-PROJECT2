@@ -1,0 +1,74 @@
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    overflow: hidden;
+    background-color: var(--color-border);
+    flex-shrink: 0;
+    border: 2px solid var(--color-surface);
+    /* For stacking */
+}
+
+/* Sizes */
+.avatar-sm {
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+}
+
+.avatar-md {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+}
+
+.avatar-lg {
+    width: 56px;
+    height: 56px;
+    font-size: 1.25rem;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-primary-light);
+    color: white;
+    font-weight: 600;
+}
+
+/* Group Stacking */
+.avatar-group {
+    display: flex;
+    align-items: center;
+}
+
+.avatar-stacked {
+    margin-left: -8px;
+    transition: transform 0.2s ease;
+}
+
+.avatar-group .avatar-stacked:first-child {
+    margin-left: 0;
+}
+
+.avatar-group .avatar-stacked:hover {
+    transform: translateY(-4px);
+    z-index: 10;
+}
+
+.avatar-more {
+    background-color: var(--color-background);
+    color: var(--color-text-sub);
+    font-weight: 600;
+    border-color: var(--color-surface);
+}
