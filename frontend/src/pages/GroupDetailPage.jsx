@@ -37,11 +37,8 @@ const GroupDetailPage = () => {
 
     return (
         <div className="group-detail-page">
-            {/* Header */}
-            <header className="detail-header">
-                <div className="header-title">
-                    한강 나들이 모임 <ChevronDown size={20} />
-                </div>
+            {/* Header (Desktop Only) */}
+            <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
                     <button className="icon-btn-sm"><MessageSquare size={20} /></button>
@@ -52,8 +49,18 @@ const GroupDetailPage = () => {
             <div className="dashboard-grid">
                 {/* Main Balance Card */}
                 <section className="dashboard-main-card">
-                    <div className="card-top-info">
-                        <span className="info-badge">다음 회비 납부 D-12</span>
+                    <div className="card-top-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div className="card-title-area">
+                            <div className="header-title" style={{ margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)', marginBottom: '8px' }}>
+                                한강 나들이 모임 <ChevronDown size={24} />
+                            </div>
+                            <span className="info-badge">다음 회비 납부 D-12</span>
+                        </div>
+                        {/* Mobile Only Actions in Card */}
+                        <div className="card-top-actions mobile-only-flex">
+                            <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
+                            <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
+                        </div>
                     </div>
 
                     <div className="balance-info">
@@ -65,14 +72,7 @@ const GroupDetailPage = () => {
                     </div>
 
                     <div className="card-illustration">
-                        <img src={characterStanding} alt="캐릭터" style={{ width: '250px', objectFit: 'contain' }} />
-                    </div>
-
-                    <div className="card-footer-action">
-                        <Button variant="secondary" size="sm">
-                            <Plus size={16} /> 회비 독촉
-                        </Button>
-                        <div className="progress-text">8/10 납부완료</div>
+                        <img className='character-standing' src={characterStanding} alt="캐릭터" />
                     </div>
                 </section>
 
@@ -95,23 +95,49 @@ const GroupDetailPage = () => {
                             />
                         </svg>
                         <div className="circular-progress-text">
-                            <strong>8/10</strong>
+                            <strong>4/5</strong>
                             <span>납부완료</span>
                         </div>
                     </div>
 
-                    {/* Mobile: Bar Progress */}
-                    <div className="bar-progress-container mobile-only">
-                        <div className="bar-progress-stats">
-                            <span className="paid-count"><strong>8/10</strong>명 납부완료</span>
-                            <span className="paid-percentage">80%</span>
+                    {/* Mobile: Bar Progress & Horizontal Avatars */}
+                    {/* Mobile: Bar Progress & Horizontal Avatars */}
+                    <div className="mobile-payment-widget mobile-only">
+                        <div className="bar-progress-container">
+                            <div className="bar-progress-track">
+                                <div className="bar-progress-fill" style={{ width: '80%' }}></div>
+                            </div>
+                            <div className="bar-progress-stats">
+                                <span className="paid-count"><strong>4/5</strong>명 납부완료</span>
+                                <span className="paid-percentage">80%</span>
+                            </div>
                         </div>
-                        <div className="bar-progress-track">
-                            <div className="bar-progress-fill" style={{ width: '80%' }}></div>
+                        <div className="horizontal-member-list">
+                            <div className="horizontal-member-item">
+                                <Avatar size="md" />
+                                <span>김하은</span>
+                            </div>
+                            <div className="horizontal-member-item">
+                                <Avatar size="md" />
+                                <span>박준서</span>
+                            </div>
+                            <div className="horizontal-member-item">
+                                <Avatar size="md" />
+                                <span>이서연</span>
+                            </div>
+                            <div className="horizontal-member-item">
+                                <Avatar size="md" />
+                                <span>정다은</span>
+                            </div>
+                            <div className="horizontal-member-item">
+                                <Avatar size="md" className="unpaid-avatar" />
+                                <span className="unpaid-name">최민호</span>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="vertical-member-list">
+                    {/* Desktop: Vertical Member List */}
+                    <div className="vertical-member-list desktop-only-flex">
                         <div className="vertical-member-item">
                             <div className="member-info">
                                 <Avatar size="sm" /><span>김하은</span>
@@ -132,25 +158,39 @@ const GroupDetailPage = () => {
                         </div>
                         <div className="vertical-member-item">
                             <div className="member-info">
-                                <Avatar size="sm" /><span>최민호 <span className="unpaid-dots">.....</span></span>
-                            </div>
-                            <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
-                        </div>
-                        <div className="vertical-member-item">
-                            <div className="member-info">
                                 <Avatar size="sm" /><span>정다은</span>
                             </div>
                             <span className="status-pill status-success">완료</span>
                         </div>
+                        <div className="vertical-member-item">
+                            <div className="member-info">
+                                <Avatar size="sm" className="unpaid-avatar" /><span>최민호 <span className="unpaid-dots">.....</span></span>
+                            </div>
+                            <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
+                        </div>
                     </div>
 
-                    <div className="payment-footer-action" style={{ marginTop: 'auto', paddingTop: '16px' }}>
+                    <div className="payment-footer-action desktop-only" style={{ marginTop: 'auto', paddingTop: '16px' }}>
                         <Button variant="outline" fullWidth className="btn-view-all">전체 보기</Button>
                     </div>
                 </Card>
 
-                {/* Map View Widget Placeholder */}
-                <Card className="dashboard-widget map-widget" padding="none">
+                {/* Mobile Action Buttons for Map & Expenses */}
+                <div className="mobile-only">
+                    <div className="mobile-action-grid">
+                        <button className="action-card-btn">
+                            <Receipt size={24} className="action-icon" />
+                            <span>소비 내역</span>
+                        </button>
+                        <button className="action-card-btn">
+                            <MapPin size={24} className="action-icon" />
+                            <span>지도 보기</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Map View Widget Placeholder (Desktop) */}
+                <Card className="dashboard-widget map-widget desktop-only" padding="none">
                     <div className="widget-header custom-map-header">
                         <h3>지도 보기</h3>
                     </div>
@@ -160,8 +200,8 @@ const GroupDetailPage = () => {
                     </div>
                 </Card>
 
-                {/* Expenses List Widget */}
-                <Card className="dashboard-widget expense-widget">
+                {/* Expenses List Widget (Desktop) */}
+                <Card className="dashboard-widget expense-widget desktop-only">
                     <div className="widget-header">
                         <h3>소비 내역</h3>
                         <button className="text-btn">더 보기 <ArrowRight size={16} /></button>
@@ -227,7 +267,7 @@ const GroupDetailPage = () => {
                     </button>
                 </div>
             </div>
-        </div>
+        </div >
     );
 };
 

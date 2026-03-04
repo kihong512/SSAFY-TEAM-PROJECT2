@@ -7,7 +7,7 @@
 }
 
 .card:hover {
-    box-shadow: var(--shadow-md);
+    box-shadow: none;
 }
 
 .card-no-shadow {
@@ -34,4 +34,10 @@
 
 .card-p-lg {
     padding: var(--spacing-xl);
+}
+
+@media (max-width: 768px) {
+    .card {
+        box-shadow: var(--shadow-md);
+    }
 }
