@@ -49,7 +49,7 @@
 .dashboard-grid {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-lg);
+    gap: 0;
 }
 
 @media (min-width: 768px) {
@@ -57,6 +57,7 @@
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         grid-auto-flow: row dense;
+        gap: var(--spacing-lg);
     }
 
     .dashboard-main-card {
@@ -98,14 +99,6 @@
     box-shadow: 0 12px 32px rgba(31, 110, 67, 0.25);
 }
 
-/* 납부 내역 카드를 메인 카드 위로 겹치도록 당김 (모바일) */
-.payment-widget {
-    margin-top: -100px;
-    position: relative;
-    z-index: 10;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    /* 띄워진 입체감 강조 */
-}
 
 .info-badge {
     background-color: rgba(255, 255, 255, 0.2);
@@ -145,42 +138,7 @@
     margin-bottom: 70px;
 }
 
-/* Desktop Overrides */
-@media (min-width: 768px) {
-    .dashboard-main-card {
-        border-radius: var(--radius-xl);
-        padding: var(--spacing-xl);
-        padding-bottom: var(--spacing-xl);
-    }
 
-    .payment-widget {
-        margin-top: 0;
-        z-index: auto;
-        box-shadow: var(--shadow-sm);
-        /* Reset to Card component default */
-    }
-
-    .balance-info {
-        margin-top: var(--spacing-xl);
-    }
-
-    .balance-label {
-        margin-bottom: 4px;
-    }
-
-    .balance-amount {
-        font-size: 2.5rem;
-    }
-
-    .monthly-fee {
-        margin-top: 4px;
-    }
-
-    .character-standing {
-        width: 250px;
-        margin-bottom: 0;
-    }
-}
 
 .card-illustration {
     position: absolute;
@@ -209,6 +167,7 @@
 .dashboard-widget {
     display: flex;
     flex-direction: column;
+    border-radius: 0;
 }
 
 .widget-header {
@@ -279,6 +238,20 @@
     font-size: 1.125rem;
     font-weight: 800;
     color: #668875;
+}
+/* 납부 내역 카드를 메인 카드 위로 겹치도록 당김 (모바일) */
+.payment-widget {
+    margin-top: -80px;
+    position: relative;
+    z-index: 10;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: none;
+    /* 띄워진 입체감 강조 */
+}
+
+
+.card {
+    box-shadow: none;
 }
 
 /* Removed vertical-member-list-desktop */
@@ -443,6 +416,45 @@
     border: 1px solid var(--color-border);
 }
 
+/* Mobile Action Grid Buttons */
+.mobile-action-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.action-card-btn {
+    background-color: white;
+    border: none;
+    padding: var(--spacing-md) var(--spacing-sm);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: none;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-weight: 700;
+    font-size: 0.875rem;
+    color: var(--color-text-main);
+}
+
+.action-card-btn:active {
+    transform: scale(0.96);
+    background-color: #FAFAFA;
+}
+
+.action-card-btn .action-icon {
+    color: var(--color-primary);
+    background-color: rgba(74, 156, 109, 0.1);
+    padding: 8px;
+    border-radius: 50%;
+    margin-bottom: 0;
+    width: 20px;
+    height: 20px;
+    box-sizing: content-box;
+}
+
 /* Map Widget */
 .map-widget {
     overflow: hidden;
@@ -589,7 +601,7 @@
 /* N Split */
 .split-action-widget {
     background: linear-gradient(180deg, #EAA677 0%, #E3955F 100%);
-    border-radius: var(--radius-xl);
+    border-radius: 0;
     padding: var(--spacing-xl);
     color: white;
     display: flex;
@@ -602,9 +614,9 @@
     text-align: left;
 }
 
-.split-action-widget:hover {
+/* .split-action-widget:hover {
     transform: translateY(-4px);
-}
+} */
 
 .split-text {
     width: 100%;
@@ -706,5 +718,53 @@
 
     .desktop-only-flex {
         display: flex !important;
+    }
+}
+/* Desktop Overrides */
+@media (min-width: 768px) {
+    .dashboard-widget {
+        border-radius: var(--radius-xl);
+    }
+
+    .dashboard-main-card {
+        border-radius: var(--radius-xl);
+        padding: var(--spacing-xl);
+        padding-bottom: var(--spacing-xl);
+    }
+
+    .payment-widget {
+        margin-top: 0;
+        z-index: auto;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+        /* Reset to Card component default */
+    }
+
+    .balance-info {
+        margin-top: var(--spacing-xl);
+    }
+
+    .balance-label {
+        margin-bottom: 4px;
+    }
+
+    .balance-amount {
+        font-size: 2.5rem;
+    }
+
+    .monthly-fee {
+        margin-top: 4px;
+    }
+
+    .character-standing {
+        width: 250px;
+        margin-bottom: 0;
+    }
+
+    .action-card-btn {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .split-action-widget {
+        border-radius: var(--radius-xl);
     }
 }

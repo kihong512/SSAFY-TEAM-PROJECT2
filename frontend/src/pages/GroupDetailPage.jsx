@@ -173,8 +173,22 @@ const GroupDetailPage = () => {
                     </div>
                 </Card>
 
-                {/* Map View Widget Placeholder */}
-                <Card className="dashboard-widget map-widget" padding="none">
+                {/* Mobile Action Buttons for Map & Expenses */}
+                <div className="mobile-only">
+                    <div className="mobile-action-grid">
+                        <button className="action-card-btn">
+                            <Receipt size={24} className="action-icon" />
+                            <span>소비 내역</span>
+                        </button>
+                        <button className="action-card-btn">
+                            <MapPin size={24} className="action-icon" />
+                            <span>지도 보기</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Map View Widget Placeholder (Desktop) */}
+                <Card className="dashboard-widget map-widget desktop-only" padding="none">
                     <div className="widget-header custom-map-header">
                         <h3>지도 보기</h3>
                     </div>
@@ -184,8 +198,8 @@ const GroupDetailPage = () => {
                     </div>
                 </Card>
 
-                {/* Expenses List Widget */}
-                <Card className="dashboard-widget expense-widget">
+                {/* Expenses List Widget (Desktop) */}
+                <Card className="dashboard-widget expense-widget desktop-only">
                     <div className="widget-header">
                         <h3>소비 내역</h3>
                         <button className="text-btn">더 보기 <ArrowRight size={16} /></button>
@@ -251,7 +265,7 @@ const GroupDetailPage = () => {
                     </button>
                 </div>
             </div>
-        </div>
+        </div >
     );
 };
 
