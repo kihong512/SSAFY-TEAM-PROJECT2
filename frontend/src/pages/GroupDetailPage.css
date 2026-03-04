@@ -7,8 +7,14 @@
 
 .detail-header {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: var(--color-background);
+    padding: var(--spacing-sm) 0;
+    margin-bottom: -16px;
 }
 
 .header-title {
@@ -32,6 +38,11 @@
     align-items: center;
     justify-content: center;
     color: var(--color-text-main);
+}
+
+.card-icon-btn {
+    color: white !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 /* Dashboard Grid */
@@ -75,15 +86,25 @@
     }
 }
 
-/* Main Balance Card */
+/* Main Balance Card (Mobile First) */
 .dashboard-main-card {
     background: linear-gradient(135deg, var(--color-primary) 0%, #2A8C57 100%);
-    border-radius: var(--radius-xl);
-    padding: var(--spacing-xl);
+    border-radius: 0;
+    padding: var(--spacing-lg);
+    padding-bottom: 100px;
     color: white;
     position: relative;
     overflow: hidden;
     box-shadow: 0 12px 32px rgba(31, 110, 67, 0.25);
+}
+
+/* 납부 내역 카드를 메인 카드 위로 겹치도록 당김 (모바일) */
+.payment-widget {
+    margin-top: -100px;
+    position: relative;
+    z-index: 10;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    /* 띄워진 입체감 강조 */
 }
 
 .info-badge {
@@ -95,7 +116,7 @@
 }
 
 .balance-info {
-    margin-top: var(--spacing-xl);
+    margin-top: var(--spacing-md);
     position: relative;
     z-index: 2;
 }
@@ -103,11 +124,11 @@
 .balance-label {
     font-size: 0.875rem;
     opacity: 0.9;
-    margin-bottom: 4px;
+    margin-bottom: 0px;
 }
 
 .balance-amount {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
     font-weight: 800;
     letter-spacing: -1px;
 }
@@ -115,13 +136,56 @@
 .monthly-fee {
     font-size: 0.875rem;
     opacity: 0.8;
-    margin-top: 4px;
+    margin-top: 0px;
+}
+
+.character-standing {
+    width: 150px;
+    object-fit: contain;
+    margin-bottom: 70px;
+}
+
+/* Desktop Overrides */
+@media (min-width: 768px) {
+    .dashboard-main-card {
+        border-radius: var(--radius-xl);
+        padding: var(--spacing-xl);
+        padding-bottom: var(--spacing-xl);
+    }
+
+    .payment-widget {
+        margin-top: 0;
+        z-index: auto;
+        box-shadow: var(--shadow-sm);
+        /* Reset to Card component default */
+    }
+
+    .balance-info {
+        margin-top: var(--spacing-xl);
+    }
+
+    .balance-label {
+        margin-bottom: 4px;
+    }
+
+    .balance-amount {
+        font-size: 2.5rem;
+    }
+
+    .monthly-fee {
+        margin-top: 4px;
+    }
+
+    .character-standing {
+        width: 250px;
+        margin-bottom: 0;
+    }
 }
 
 .card-illustration {
     position: absolute;
     right: 20px;
-    bottom: 40px;
+    bottom: 0px;
     font-size: 4rem;
     z-index: 1;
     opacity: 0.9;
@@ -167,48 +231,94 @@
     gap: 4px;
 }
 
-/* Responsive Display Utilities */
-.mobile-only {
-    display: block;
-}
-
-.desktop-only {
-    display: none;
-}
-
-@media (min-width: 768px) {
-    .mobile-only {
-        display: none !important;
-    }
-
-    .desktop-only {
-        display: block !important;
-    }
-}
+/* Responsive utilities moved to bottom */
 
 /* Payment Status - Bar Progress (Mobile) */
+.mobile-payment-widget {
+    margin-top: 16px;
+}
+
 .bar-progress-container {
     margin-bottom: var(--spacing-lg);
+}
+
+.bar-progress-track {
+    height: 8px;
+    background-color: #E6ECE9;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.bar-progress-fill {
+    height: 100%;
+    background-color: #83A58E;
+    border-radius: 4px;
 }
 
 .bar-progress-stats {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
     font-size: 0.875rem;
-    margin-bottom: 8px;
+    color: var(--color-text-sub);
 }
 
-.bar-progress-track {
-    height: 8px;
-    background-color: var(--color-border);
-    border-radius: 4px;
-    overflow: hidden;
+.paid-count {
+    font-size: 1rem;
+    font-weight: 700;
 }
 
-.bar-progress-fill {
-    height: 100%;
-    background-color: var(--color-primary);
-    border-radius: 4px;
+.paid-count strong {
+    color: #668875;
+    font-weight: 800;
+    margin-right: 4px;
+}
+
+.paid-percentage {
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: #668875;
+}
+
+/* Removed vertical-member-list-desktop */
+
+/* Horizontal Member List (Mobile) */
+.horizontal-member-list {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scrollbar-width: none;
+    /* Firefox */
+}
+
+.horizontal-member-list::-webkit-scrollbar {
+    display: none;
+    /* Chrome */
+}
+
+.horizontal-member-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 48px;
+}
+
+.horizontal-member-item span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+}
+
+.unpaid-avatar {
+    opacity: 0.5;
+    filter: grayscale(100%);
+}
+
+.unpaid-name {
+    color: var(--color-text-sub) !important;
 }
 
 /* Payment Status - Circular Progress (Desktop) */
@@ -553,4 +663,48 @@
 .split-btn:hover {
     background-color: #FAFAFA;
     transform: scale(1.02);
+}
+
+/* =========================================
+   Responsive Display Utilities (Enforced)
+   ========================================= */
+
+/* Default: Mobile first (hide desktop elements) */
+.desktop-only {
+    display: none !important;
+}
+
+.desktop-only-flex {
+    display: none !important;
+}
+
+/* Default: Mobile elements visible */
+.mobile-only {
+    display: block !important;
+}
+
+.mobile-only-flex {
+    display: flex !important;
+}
+
+.card-top-actions {
+    display: flex;
+    gap: 8px;
+}
+
+/* Breakpoint for Desktop/Tablet */
+@media (min-width: 768px) {
+
+    .mobile-only,
+    .mobile-only-flex {
+        display: none !important;
+    }
+
+    .desktop-only {
+        display: block !important;
+    }
+
+    .desktop-only-flex {
+        display: flex !important;
+    }
 }
