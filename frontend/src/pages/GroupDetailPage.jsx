@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
+
 import { ChevronDown, Bell, MessageSquare, Menu, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
+
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Avatar from '../components/ui/Avatar';
@@ -10,8 +12,10 @@ import characterStanding from '../assets/character-standing.png';
 import cafeImage from '../assets/cafe-image.jpg';
 
 const GroupDetailPage = () => {
-    const mapRef = useRef(null);
+    const { id } = useParams();
     const navigate = useNavigate();
+    const mapRef = useRef(null);
+
 
     useEffect(() => {
         // Kakao Map Load (index.html에서 SDK 로드 보장됨)
@@ -178,10 +182,11 @@ const GroupDetailPage = () => {
                 {/* Mobile Action Buttons for Map & Expenses */}
                 <div className="mobile-only">
                     <div className="mobile-action-grid">
-                        <button className="action-card-btn">
+                        <button className="action-card-btn" onClick={() => navigate(`/groups/${id}/expenses`)}>
                             <Receipt size={24} className="action-icon" />
                             <span>소비 내역</span>
                         </button>
+
                         <button className="action-card-btn">
                             <MapPin size={24} className="action-icon" />
                             <span>지도 보기</span>
@@ -204,8 +209,11 @@ const GroupDetailPage = () => {
                 <Card className="dashboard-widget expense-widget desktop-only">
                     <div className="widget-header">
                         <h3>소비 내역</h3>
-                        <button className="text-btn">더 보기 <ArrowRight size={16} /></button>
+                        <Link to={`/groups/${id}/expenses`} className="text-btn">
+                            더 보기 <ArrowRight size={16} />
+                        </Link>
                     </div>
+
                     <div className="expense-list">
                         <div className="expense-item">
                             <div className="expense-icon coffee">☕</div>

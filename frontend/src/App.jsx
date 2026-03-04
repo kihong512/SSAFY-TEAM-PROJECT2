@@ -9,8 +9,11 @@ import CreateGroupPage from './pages/CreateGroupPage';
 import GroupDetailPage from './pages/GroupDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import TimelinePage from './pages/TimelinePage';
+import ExpenseHistoryPage from './pages/ExpenseHistoryPage';
+
 
 function App() {
+
   return (
     <BrowserRouter>
       <Routes>
@@ -23,9 +26,12 @@ function App() {
           <Route index element={<Navigate to="/groups" replace />} />
           <Route path="groups" element={<MainPage />} />
           <Route path="create" element={<CreateGroupPage />} />
+          <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
           <Route path="groups/:id" element={<GroupDetailPage />} />
+
           <Route path="profile" element={<ProfilePage />} />
           <Route path="timeline" element={<TimelinePage />} />
+
         </Route>
       </Routes>
     </BrowserRouter>
