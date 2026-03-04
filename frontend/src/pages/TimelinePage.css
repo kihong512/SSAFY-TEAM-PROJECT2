@@ -35,17 +35,8 @@
         gap: 0;
     }
 
-    .desktop-only,
-    .desktop-only-flex {
+    .detail-header.desktop-only-flex {
         display: none !important;
-    }
-
-    .mobile-only {
-        display: block !important;
-    }
-
-    .mobile-only-flex {
-        display: flex !important;
     }
 
     .timeline-header {
@@ -270,39 +261,49 @@
 
 @media (max-width: 768px) {
     .timeline-card-image-area {
-        margin: 0;
-        /* Full width inside the card */
-        height: auto;
-        /* Allow image ratio to define height */
-        max-height: 450px;
-        /* Cap it for very tall photos */
+        height: 280px;
+        /* Slightly taller for better impact */
+        margin: 12px 12px 0 12px;
+        /* Consistent inner card margin */
     }
 
     .timeline-image-scroll {
         scroll-snap-type: x mandatory;
         gap: 0;
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
     }
 
-    /* Force single-item paging on mobile */
     .timeline-image-wrapper.first-image,
     .timeline-add-photo-btn {
         width: 100%;
-        min-width: 100%;
-        scroll-snap-align: start;
         flex-shrink: 0;
+        scroll-snap-align: start;
+        height: 100%;
+    }
+
+    .timeline-image-wrapper.first-image {
+        background-color: #ffffff;
+        /* Dark background to fill gaps for 'contain' photos */
+        border-radius: 16px;
+        overflow: hidden;
     }
 
     .timeline-image-wrapper.first-image .timeline-gallery-img {
         width: 100%;
-        height: auto;
+        height: 100%;
         object-fit: contain;
-        /* Show the full photo without cropping */
-        display: block;
+        border-radius: 0;
+        /* Container handles radius */
     }
 
     .timeline-add-photo-btn {
-        height: 250px;
-        /* Fallback height for the button if no image exists */
+        background-color: #F8F6F2;
+        border: 2px dashed #EBE6DF;
+        border-radius: 16px;
+        margin-left: 8px;
+        /* Small gap only when swiping to help visual separation */
     }
 }
 
@@ -591,22 +592,4 @@
     .modal-nav-btn.next {
         right: 10px;
     }
-}
-
-/* Responsive Utilities (Desktop First) */
-.desktop-only {
-    display: block;
-}
-
-.desktop-only-flex {
-    display: flex;
-}
-
-.mobile-only,
-.mobile-only-flex {
-    display: none !important;
-}
-
-@media (min-width: 768px) {
-    /* No changes needed as desktop is default here */
 }
