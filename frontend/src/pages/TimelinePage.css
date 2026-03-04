@@ -10,12 +10,21 @@
 .timeline-header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     padding: 20px 24px;
 }
 
 .timeline-header .back-btn {
     margin-right: 16px;
     color: var(--color-text-main);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.timeline-header-left {
+    display: flex;
+    align-items: center;
 }
 
 .title-group {
@@ -50,6 +59,28 @@
     width: 1.3rem;
     height: 1.3rem;
     opacity: 0.8;
+}
+
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.icon-btn-sm {
+    background: transparent;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-main);
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.icon-btn-sm:hover {
+    background-color: rgba(0, 0, 0, 0.05);
 }
 
 .timeline-content {

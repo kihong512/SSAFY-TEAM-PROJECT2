@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Bell, MessageSquare, Menu } from 'lucide-react';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
 import pencilSvg from '../assets/pencil.svg';
@@ -65,14 +65,21 @@ const TimelinePage = () => {
     return (
         <div className="timeline-page">
             <header className="timeline-header">
-                <button className="back-btn" onClick={handleBack}>
-                    <ArrowLeft size={24} />
-                </button>
-                <div className="title-group">
-                    <h1 className="header-title">한강 나들이 타임라인</h1>
-                    <button className="timeline-edit-btn">
-                        <img src={pencilSvg} alt="edit" className="pencil-icon" />
+                <div className="timeline-header-left">
+                    <button className="back-btn" onClick={handleBack}>
+                        <ArrowLeft size={24} />
                     </button>
+                    <div className="title-group">
+                        <h1 className="header-title">한강 나들이 타임라인</h1>
+                        <button className="timeline-edit-btn">
+                            <img src={pencilSvg} alt="edit" className="pencil-icon" />
+                        </button>
+                    </div>
+                </div>
+                <div className="header-actions">
+                    <button className="icon-btn-sm"><Bell size={20} /></button>
+                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
+                    <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
 
