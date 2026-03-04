@@ -7,11 +7,22 @@
     padding-bottom: var(--spacing-xxl);
 }
 
+.detail-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: #F8F6F2;
+    padding: 12px 24px;
+}
+
 .timeline-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 20px 24px;
+    padding: 8px 24px 16px 24px;
+    background-color: #F8F6F2;
 }
 
 .timeline-header .back-btn {
@@ -318,4 +329,164 @@
     color: var(--color-text-sub);
     font-size: 0.875rem;
     font-weight: 700;
+}
+
+/* Image Modal Styles */
+.image-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    backdrop-filter: blur(5px);
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 40px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    border: none;
+    border-radius: 50%;
+    padding: 8px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2100;
+}
+
+.modal-content {
+    width: 100%;
+    max-width: 500px;
+    height: 85vh;
+    /* Lock height to prevent any shifting */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-image-container {
+    width: 100%;
+    height: 70vh;
+    /* Fixed height to provide a stable boundary */
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    align-items: center;
+}
+
+.modal-image-container::-webkit-scrollbar {
+    display: none;
+}
+
+.modal-image-wrapper {
+    width: 100%;
+    /* Changed from min-width to width to lock the size */
+    height: 100%;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0;
+}
+
+.modal-full-img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    /* Shows full image clearly */
+}
+
+.modal-pagination {
+    margin-top: 24px;
+    display: flex;
+    gap: 6px;
+}
+
+.pagination-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.3);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.pagination-dot.active {
+    background-color: #FFF;
+    transform: scale(1.2);
+}
+
+.modal-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0, 0, 0, 0.3);
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 2200;
+    transition: background-color 0.2s ease, opacity 0.2s ease;
+    outline: none;
+    padding: 0;
+    margin: 0;
+    border: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    box-sizing: border-box;
+}
+
+.modal-nav-btn.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.modal-nav-btn:active {
+    transform: translateY(-50%);
+    /* Repeat to ensure it doesn't move */
+}
+
+.modal-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.modal-nav-btn.prev {
+    left: -60px;
+}
+
+.modal-nav-btn.next {
+    right: -60px;
+}
+
+/* Mobile responsive for arrows */
+@media (max-width: 600px) {
+    .modal-nav-btn {
+        width: 36px;
+        height: 36px;
+        background: rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-nav-btn.prev {
+        left: 10px;
+    }
+
+    .modal-nav-btn.next {
+        right: 10px;
+    }
 }

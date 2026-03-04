@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, MessageSquare, Menu } from 'lucide-react';
+import { ArrowLeft, Bell, MessageSquare, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
 import pencilSvg from '../assets/pencil.svg';
@@ -19,9 +19,79 @@ import './TimelinePage.css';
 const TimelinePage = () => {
     const navigate = useNavigate();
 
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [modalImages, setModalImages] = useState([]);
+    const [activeImageIndex, setActiveImageIndex] = useState(0);
+    const modalScrollRef = useRef(null);
+
     const handleBack = () => {
         navigate(-1);
     };
+
+    const openModal = (images, index) => {
+        setModalImages(images);
+        setActiveImageIndex(index);
+        setIsModalOpen(true);
+    };
+
+    const closeModal = () => {
+        setIsModalOpen(false);
+    };
+
+    const handleModalScroll = () => {
+        if (modalScrollRef.current) {
+            const scrollLeft = modalScrollRef.current.scrollLeft;
+            const itemWidth = modalScrollRef.current.clientWidth;
+            const newIndex = Math.round(scrollLeft / itemWidth);
+            setActiveImageIndex(newIndex);
+        }
+    };
+
+    const nextImage = (e) => {
+        if (e) e.stopPropagation();
+        if (activeImageIndex < modalImages.length - 1 && modalScrollRef.current) {
+            const itemWidth = modalScrollRef.current.clientWidth;
+            modalScrollRef.current.scrollTo({
+                left: (activeImageIndex + 1) * itemWidth,
+                behavior: 'smooth'
+            });
+        }
+    };
+
+    const prevImage = (e) => {
+        if (e) e.stopPropagation();
+        if (activeImageIndex > 0 && modalScrollRef.current) {
+            const itemWidth = modalScrollRef.current.clientWidth;
+            modalScrollRef.current.scrollTo({
+                left: (activeImageIndex - 1) * itemWidth,
+                behavior: 'smooth'
+            });
+        }
+    };
+
+    React.useEffect(() => {
+        if (isModalOpen && modalScrollRef.current) {
+            const itemWidth = modalScrollRef.current.clientWidth;
+            modalScrollRef.current.scrollLeft = activeImageIndex * itemWidth;
+        }
+    }, [isModalOpen]);
+
+    React.useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (!isModalOpen) return;
+
+            if (e.key === 'ArrowRight') {
+                nextImage();
+            } else if (e.key === 'ArrowLeft') {
+                prevImage();
+            } else if (e.key === 'Escape') {
+                closeModal();
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [isModalOpen, activeImageIndex, modalImages.length]);
 
     const timelineData = [
         {
@@ -64,6 +134,16 @@ const TimelinePage = () => {
 
     return (
         <div className="timeline-page">
+            {/* Desktop-style fixed header for social actions */}
+            <header className="detail-header">
+                <div className="header-actions">
+                    <button className="icon-btn-sm"><Bell size={20} /></button>
+                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
+                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                </div>
+            </header>
+
+            {/* Timeline specific navigation header */}
             <header className="timeline-header">
                 <div className="timeline-header-left">
                     <button className="back-btn" onClick={handleBack}>
@@ -75,11 +155,6 @@ const TimelinePage = () => {
                             <img src={pencilSvg} alt="edit" className="pencil-icon" />
                         </button>
                     </div>
-                </div>
-                <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
 
@@ -109,6 +184,7 @@ const TimelinePage = () => {
                                                     src={imgUrl}
                                                     alt={`타임라인 사진 ${imgIndex + 1}`}
                                                     className="timeline-gallery-img"
+                                                    onClick={() => openModal(item.images, imgIndex)}
                                                 />
                                             ))}
                                             {item.images.length < 10 && (
@@ -146,6 +222,55 @@ const TimelinePage = () => {
                     ))}
                 </div>
             </div>
+
+            {/* Image Modal */}
+            {isModalOpen && (
+                <div className="image-modal-overlay" onClick={closeModal}>
+                    <button className="modal-close-btn" onClick={closeModal}>
+                        <X size={24} color="#FFF" />
+                    </button>
+                    <div
+                        className="modal-content"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button
+                            className={`modal-nav-btn prev ${activeImageIndex === 0 ? 'hidden' : ''}`}
+                            onClick={prevImage}
+                            disabled={activeImageIndex === 0}
+                        >
+                            <ChevronLeft size={32} color="#FFF" />
+                        </button>
+                        <div
+                            className="modal-image-container"
+                            ref={modalScrollRef}
+                            onScroll={handleModalScroll}
+                        >
+                            {modalImages.map((img, idx) => (
+                                <div key={idx} className="modal-image-wrapper">
+                                    <img src={img} alt={`확대 사진 ${idx + 1}`} className="modal-full-img" />
+                                </div>
+                            ))}
+                        </div>
+                        <button
+                            className={`modal-nav-btn next ${activeImageIndex === modalImages.length - 1 ? 'hidden' : ''}`}
+                            onClick={nextImage}
+                            disabled={activeImageIndex === modalImages.length - 1}
+                        >
+                            <ChevronRight size={32} color="#FFF" />
+                        </button>
+                        {modalImages.length > 1 && (
+                            <div className="modal-pagination">
+                                {modalImages.map((_, idx) => (
+                                    <div
+                                        key={idx}
+                                        className={`pagination-dot ${idx === activeImageIndex ? 'active' : ''}`}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
