@@ -1,6 +1,7 @@
 .timeline-page {
     display: flex;
     flex-direction: column;
+    gap: var(--spacing-lg);
     min-height: 100vh;
     background-color: #F8F6F2;
     /* Very light beige as in the picture */
@@ -13,7 +14,7 @@
     align-items: center;
     position: sticky;
     top: 0;
-    z-index: 1000;
+    z-index: 50;
     background-color: #F8F6F2;
     padding: var(--spacing-sm) 0;
     margin-bottom: -16px;
@@ -26,9 +27,6 @@
     /* Allow icons to float right on mobile */
     padding: 8px 16px 16px 16px;
     background-color: #F8F6F2;
-    position: sticky;
-    top: 0;
-    z-index: 999;
 }
 
 /* On mobile, when detail-header is hidden, timeline-header takes the top position */
@@ -40,6 +38,16 @@
     .timeline-header {
         padding: 16px;
         margin-bottom: 8px;
+        position: sticky;
+        top: 0;
+        z-index: 999;
+    }
+
+    /* Premium circular background for mobile icons */
+    .timeline-header .icon-btn-sm {
+        background-color: white;
+        /* Lighter than beige background */
+        border: 1px solid #EBE6DF;
     }
 }
 
