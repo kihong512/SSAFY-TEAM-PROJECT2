@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Bell, MessageSquare, Menu, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -10,6 +11,7 @@ import cafeImage from '../assets/cafe-image.jpg';
 
 const GroupDetailPage = () => {
     const mapRef = useRef(null);
+    const navigate = useNavigate();
 
     useEffect(() => {
         // Kakao Map Load (index.html에서 SDK 로드 보장됨)
@@ -231,7 +233,7 @@ const GroupDetailPage = () => {
                 <Card className="dashboard-widget timeline-widget">
                     <div className="widget-header">
                         <h3>타임라인</h3>
-                        <button className="text-btn">더 보기 <ArrowRight size={16} /></button>
+                        <button className="text-btn" onClick={() => navigate('/timeline')}>더 보기 <ArrowRight size={16} /></button>
                     </div>
                     <div className="timeline-horizontal-scroll">
                         <div className="timeline-card">

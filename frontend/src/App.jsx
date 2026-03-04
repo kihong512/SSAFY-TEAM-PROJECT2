@@ -8,6 +8,7 @@ import MainPage from './pages/MainPage';
 import CreateGroupPage from './pages/CreateGroupPage';
 import GroupDetailPage from './pages/GroupDetailPage';
 import ProfilePage from './pages/ProfilePage';
+import TimelinePage from './pages/TimelinePage';
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Route path="create" element={<CreateGroupPage />} />
           <Route path="groups/:id" element={<GroupDetailPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="timeline" element={<TimelinePage />} />
         </Route>
       </Routes>
     </BrowserRouter>
