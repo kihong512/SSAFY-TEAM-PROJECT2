@@ -184,15 +184,32 @@ const TimelinePage = () => {
                                 <div className="timeline-card-image-area">
                                     {item.images && item.images.length > 0 ? (
                                         <div className="timeline-image-scroll">
-                                            {item.images.slice(0, 10).map((imgUrl, imgIndex) => (
+                                            <div className="timeline-image-wrapper first-image">
                                                 <img
-                                                    key={imgIndex}
-                                                    src={imgUrl}
-                                                    alt={`타임라인 사진 ${imgIndex + 1}`}
-                                                    className="timeline-gallery-img"
-                                                    onClick={() => openModal(item.images, imgIndex)}
+                                                    src={item.images[0]}
+                                                    alt="타임라인 대표 사진"
+                                                    className="timeline-gallery-img main-image"
+                                                    onClick={() => openModal(item.images, 0)}
                                                 />
+                                                {item.images.length > 1 && (
+                                                    <div className="image-count-badge">
+                                                        +{item.images.length - 1}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Other images for desktop/tablet but hidden on mobile via CSS */}
+                                            {item.images.slice(1, 10).map((imgUrl, imgIndex) => (
+                                                <div key={imgIndex + 1} className="timeline-image-wrapper desktop-only-flex">
+                                                    <img
+                                                        src={imgUrl}
+                                                        alt={`타임라인 사진 ${imgIndex + 2}`}
+                                                        className="timeline-gallery-img"
+                                                        onClick={() => openModal(item.images, imgIndex + 1)}
+                                                    />
+                                                </div>
                                             ))}
+
                                             {item.images.length < 10 && (
                                                 <div className="timeline-add-photo-btn">
                                                     <img src={plusSvg} alt="plus" className="add-photo-icon" />

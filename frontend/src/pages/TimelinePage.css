@@ -35,8 +35,17 @@
         gap: 0;
     }
 
-    .detail-header.desktop-only-flex {
+    .desktop-only,
+    .desktop-only-flex {
         display: none !important;
+    }
+
+    .mobile-only {
+        display: block !important;
+    }
+
+    .mobile-only-flex {
+        display: flex !important;
     }
 
     .timeline-header {
@@ -232,8 +241,10 @@
     scrollbar-width: none;
 }
 
-.timeline-image-scroll::-webkit-scrollbar {
-    display: none;
+.timeline-image-wrapper {
+    height: 100%;
+    position: relative;
+    flex-shrink: 0;
 }
 
 .timeline-gallery-img {
@@ -241,7 +252,58 @@
     width: auto;
     border-radius: 16px;
     object-fit: contain;
-    flex-shrink: 0;
+}
+
+.image-count-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background-color: rgba(0, 0, 0, 0.6);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    backdrop-filter: blur(4px);
+    z-index: 1;
+}
+
+@media (max-width: 768px) {
+    .timeline-card-image-area {
+        margin: 0;
+        /* Full width inside the card */
+        height: auto;
+        /* Allow image ratio to define height */
+        max-height: 450px;
+        /* Cap it for very tall photos */
+    }
+
+    .timeline-image-scroll {
+        scroll-snap-type: x mandatory;
+        gap: 0;
+    }
+
+    /* Force single-item paging on mobile */
+    .timeline-image-wrapper.first-image,
+    .timeline-add-photo-btn {
+        width: 100%;
+        min-width: 100%;
+        scroll-snap-align: start;
+        flex-shrink: 0;
+    }
+
+    .timeline-image-wrapper.first-image .timeline-gallery-img {
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        /* Show the full photo without cropping */
+        display: block;
+    }
+
+    .timeline-add-photo-btn {
+        height: 250px;
+        /* Fallback height for the button if no image exists */
+    }
 }
 
 .timeline-card-placeholder {
@@ -529,4 +591,22 @@
     .modal-nav-btn.next {
         right: 10px;
     }
+}
+
+/* Responsive Utilities (Desktop First) */
+.desktop-only {
+    display: block;
+}
+
+.desktop-only-flex {
+    display: flex;
+}
+
+.mobile-only,
+.mobile-only-flex {
+    display: none !important;
+}
+
+@media (min-width: 768px) {
+    /* No changes needed as desktop is default here */
 }
