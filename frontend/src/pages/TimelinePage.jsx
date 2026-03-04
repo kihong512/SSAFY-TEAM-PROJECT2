@@ -138,7 +138,7 @@ const TimelinePage = () => {
             <header className="detail-header">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
+                    <button className="icon-btn-sm desktop-only-flex"><MessageSquare size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
