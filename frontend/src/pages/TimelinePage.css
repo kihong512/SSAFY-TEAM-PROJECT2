@@ -22,8 +22,25 @@
 .timeline-header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    /* Allow icons to float right on mobile */
     padding: 8px 16px 16px 16px;
     background-color: #F8F6F2;
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+
+/* On mobile, when detail-header is hidden, timeline-header takes the top position */
+@media (max-width: 768px) {
+    .detail-header.desktop-only-flex {
+        display: none !important;
+    }
+
+    .timeline-header {
+        padding: 16px;
+        margin-bottom: 8px;
+    }
 }
 
 .timeline-header .back-btn {

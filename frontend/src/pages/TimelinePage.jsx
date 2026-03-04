@@ -134,16 +134,16 @@ const TimelinePage = () => {
 
     return (
         <div className="timeline-page">
-            {/* Desktop-style fixed header for social actions */}
-            <header className="detail-header">
+            {/* Desktop-only fixed top bar for social actions */}
+            <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm desktop-only-flex"><MessageSquare size={20} /></button>
+                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
 
-            {/* Timeline specific navigation header */}
+            {/* Timeline navigation header - sticky on both but structure matches GroupDetailPage on mobile */}
             <header className="timeline-header">
                 <div className="timeline-header-left">
                     <button className="back-btn" onClick={handleBack}>
@@ -151,10 +151,19 @@ const TimelinePage = () => {
                     </button>
                     <div className="title-group">
                         <h1 className="header-title">한강 나들이 타임라인</h1>
-                        <button className="timeline-edit-btn">
+                        <button className="timeline-edit-btn desktop-only-flex">
                             <img src={pencilSvg} alt="edit" className="pencil-icon" />
                         </button>
                     </div>
+                </div>
+
+                {/* Mobile-only social actions (Pencil, Bell, Menu) to match GroupDetailPage mobile layout */}
+                <div className="header-actions mobile-only-flex">
+                    <button className="icon-btn-sm">
+                        <img src={pencilSvg} alt="edit" className="pencil-icon" style={{ width: '1.2rem', height: '1.2rem' }} />
+                    </button>
+                    <button className="icon-btn-sm"><Bell size={20} /></button>
+                    <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
 
