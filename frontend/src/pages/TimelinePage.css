@@ -18,10 +18,38 @@
     color: var(--color-text-main);
 }
 
+.title-group {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    /* space between text and icon */
+}
+
 .timeline-header .header-title {
     font-size: 1.25rem;
     font-weight: 800;
     color: var(--color-text-main);
+}
+
+.timeline-edit-btn {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.timeline-edit-btn:focus {
+    outline: none;
+}
+
+.pencil-icon {
+    width: 1.3rem;
+    height: 1.3rem;
+    opacity: 0.8;
 }
 
 .timeline-content {
@@ -109,21 +137,52 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
 }
 
-.timeline-card-image {
-    background-color: #EFEBE4;
-    height: 140px;
+.timeline-card-image-area {
     margin: 16px 16px 0 16px;
+    height: 200px;
+}
+
+.timeline-image-scroll {
+    display: flex;
+    gap: 8px;
+    height: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.timeline-image-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.timeline-gallery-img {
+    height: 100%;
+    width: auto;
+    border-radius: 16px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.timeline-card-placeholder {
+    background-color: #EFEBE4;
+    height: 100%;
     border-radius: 16px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
+    cursor: pointer;
+    border: 2px dashed #D7D1C6;
+    transition: background-color 0.2s;
+}
+
+.timeline-card-placeholder:hover {
+    background-color: #E5DFC8;
 }
 
 .image-icon {
     width: 48px;
     height: 48px;
-    margin-bottom: 8px;
+    margin-bottom: 20px;
     opacity: 0.8;
 }
 
@@ -134,7 +193,7 @@
 }
 
 .timeline-card-info {
-    padding: 16px;
+    padding: 20px 24px;
 }
 
 .info-main {
@@ -195,6 +254,37 @@
     font-size: 0.875rem;
     color: var(--color-text-muted);
     font-style: italic;
-    padding-left: 48px;
-    /* align with text group title */
+    padding-left: 0;
+}
+
+.timeline-add-photo-btn {
+    height: 100%;
+    width: 140px;
+    border-radius: 16px;
+    background-color: #EFEBE4;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 2px dashed #D7D1C6;
+    transition: background-color 0.2s;
+}
+
+.timeline-add-photo-btn:hover {
+    background-color: #E5DFC8;
+}
+
+.add-photo-icon {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 20px;
+    opacity: 0.6;
+}
+
+.add-photo-text {
+    color: var(--color-text-sub);
+    font-size: 0.875rem;
+    font-weight: 700;
 }
