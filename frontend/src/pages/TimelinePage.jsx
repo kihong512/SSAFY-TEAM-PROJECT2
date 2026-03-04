@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, MessageSquare, Menu, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Bell, MessageSquare, Menu, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
 import pencilSvg from '../assets/pencil.svg';
@@ -146,11 +146,8 @@ const TimelinePage = () => {
             {/* Timeline navigation header - sticky on both but structure matches GroupDetailPage on mobile */}
             <header className="timeline-header">
                 <div className="timeline-header-left">
-                    <button className="back-btn" onClick={handleBack}>
-                        <ArrowLeft size={24} />
-                    </button>
                     <div className="title-group">
-                        <h1 className="header-title">한강 나들이 타임라인</h1>
+                        <h1 className="header-title">한강 나들이 모임 <ChevronDown size={24} /></h1>
                         <button className="timeline-edit-btn desktop-only-flex">
                             <img src={pencilSvg} alt="edit" className="pencil-icon" />
                         </button>
