@@ -1,6 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-
 import { ChevronDown, Bell, MessageSquare, Menu, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
 
 import Button from '../components/ui/Button';
@@ -39,32 +38,50 @@ const GroupDetailPage = () => {
         }
     }, []);
 
+    // 최상단에 항상 고정되는 하얀색 헤더 (모바일 전용)
+    const renderStickyHeader = () => {
+        return (
+            <div className="dynamic-sticky-header visible">
+                <div className="header-title" style={{ margin: 0, fontSize: '1.1rem' }}>
+                    한강 나들이 모임 <ChevronDown size={20} />
+                </div>
+                <div className="header-actions">
+                    <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
+                    <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
+                </div>
+            </div>
+        );
+    };
+
     return (
         <div className="group-detail-page">
             {/* Header (Desktop Only) */}
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
+                    {/* <button className="icon-btn-sm"><MessageSquare size={20} /></button> */}
                     <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
+
+            {/* Dynamic Sticky Header (Mobile) */}
+            {renderStickyHeader()}
 
             <div className="dashboard-grid">
                 {/* Main Balance Card */}
                 <section className="dashboard-main-card">
                     <div className="card-top-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div className="card-title-area">
-                            <div className="header-title" style={{ margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)', marginBottom: '8px' }}>
+                            <div className="header-title" style={{ margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)', marginBottom: '15px' }}>
                                 한강 나들이 모임 <ChevronDown size={24} />
                             </div>
                             <span className="info-badge">다음 회비 납부 D-12</span>
                         </div>
-                        {/* Mobile Only Actions in Card */}
-                        <div className="card-top-actions mobile-only-flex">
+                        {/* Mobile & Desktop Actions in Card */}
+                        {/* <div className="card-top-actions">
                             <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
                             <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
-                        </div>
+                        </div> */}
                     </div>
 
                     <div className="balance-info">
@@ -80,199 +97,200 @@ const GroupDetailPage = () => {
                     </div>
                 </section>
 
-                {/* Payment Status */}
-                <Card className="dashboard-widget payment-widget">
-                    <div className="widget-header payment-widget-header">
-                        <h3>이번 달 납부 현황</h3>
-                        <button className="icon-btn-transparent"><ArrowRight size={16} /></button>
+                {/* Scrollable Wrapper for Mobile Overlap Effect */}
+                <div className="scrollable-widgets-wrapper">
+                    {/* Payment Status */}
+                    <Card className="dashboard-widget payment-widget">
+                        <div className="widget-header payment-widget-header">
+                            <h3>이번 달 납부 현황</h3>
+                            <button className="icon-btn-transparent"><ArrowRight size={16} /></button>
+                        </div>
+
+                        {/* Desktop/Tablet: Circular Progress */}
+                        <div className="circular-progress-container desktop-only">
+                            <svg className="circular-chart" viewBox="0 0 36 36">
+                                <path className="circle-bg"
+                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                />
+                                <path className="circle"
+                                    strokeDasharray="80, 100"
+                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                />
+                            </svg>
+                            <div className="circular-progress-text">
+                                <strong>4/5</strong>
+                                <span>납부완료</span>
+                            </div>
+                        </div>
+
+                        {/* Mobile: Bar Progress & Horizontal Avatars */}
+                        {/* Mobile: Bar Progress & Horizontal Avatars */}
+                        <div className="mobile-payment-widget mobile-only">
+                            <div className="bar-progress-container">
+                                <div className="bar-progress-track">
+                                    <div className="bar-progress-fill" style={{ width: '80%' }}></div>
+                                </div>
+                                <div className="bar-progress-stats">
+                                    <span className="paid-count"><strong>4/5</strong>명 납부완료</span>
+                                    <span className="paid-percentage">80%</span>
+                                </div>
+                            </div>
+                            <div className="horizontal-member-list">
+                                <div className="horizontal-member-item">
+                                    <Avatar size="md" />
+                                    <span>김하은</span>
+                                </div>
+                                <div className="horizontal-member-item">
+                                    <Avatar size="md" />
+                                    <span>박준서</span>
+                                </div>
+                                <div className="horizontal-member-item">
+                                    <Avatar size="md" />
+                                    <span>이서연</span>
+                                </div>
+                                <div className="horizontal-member-item">
+                                    <Avatar size="md" />
+                                    <span>정다은</span>
+                                </div>
+                                <div className="horizontal-member-item">
+                                    <Avatar size="md" className="unpaid-avatar" />
+                                    <span className="unpaid-name">최민호</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Desktop: Vertical Member List */}
+                        <div className="vertical-member-list desktop-only-flex">
+                            <div className="vertical-member-item">
+                                <div className="member-info">
+                                    <Avatar size="sm" /><span>김하은</span>
+                                </div>
+                                <span className="status-pill status-success">완료</span>
+                            </div>
+                            <div className="vertical-member-item">
+                                <div className="member-info">
+                                    <Avatar size="sm" /><span>박준서</span>
+                                </div>
+                                <span className="status-pill status-success">완료</span>
+                            </div>
+                            <div className="vertical-member-item">
+                                <div className="member-info">
+                                    <Avatar size="sm" /><span>이서연</span>
+                                </div>
+                                <span className="status-pill status-success">완료</span>
+                            </div>
+                            <div className="vertical-member-item">
+                                <div className="member-info">
+                                    <Avatar size="sm" /><span>정다은</span>
+                                </div>
+                                <span className="status-pill status-success">완료</span>
+                            </div>
+                            <div className="vertical-member-item">
+                                <div className="member-info">
+                                    <Avatar size="sm" className="unpaid-avatar" /><span>최민호 <span className="unpaid-dots">.....</span></span>
+                                </div>
+                                <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
+                            </div>
+                        </div>
+
+                        <div className="payment-footer-action desktop-only" style={{ marginTop: 'auto', paddingTop: '16px' }}>
+                            <Button variant="outline" fullWidth className="btn-view-all">전체 보기</Button>
+                        </div>
+                    </Card>
+
+                    {/* Mobile Action Buttons for Map & Expenses */}
+                    <div className="mobile-only">
+                        <div className="mobile-action-grid">
+                            <button className="action-card-btn">
+                                <Receipt size={24} className="action-icon" />
+                                <span>소비 내역</span>
+                            </button>
+                            <button className="action-card-btn">
+                                <MapPin size={24} className="action-icon" />
+                                <span>지도 보기</span>
+                            </button>
+                        </div>
                     </div>
 
-                    {/* Desktop/Tablet: Circular Progress */}
-                    <div className="circular-progress-container desktop-only">
-                        <svg className="circular-chart" viewBox="0 0 36 36">
-                            <path className="circle-bg"
-                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                            />
-                            <path className="circle"
-                                strokeDasharray="80, 100"
-                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                            />
-                        </svg>
-                        <div className="circular-progress-text">
-                            <strong>4/5</strong>
-                            <span>납부완료</span>
+                    {/* Map View Widget Placeholder (Desktop) */}
+                    <Card className="dashboard-widget map-widget desktop-only" padding="none">
+                        <div className="widget-header custom-map-header">
+                            <h3>지도 보기</h3>
                         </div>
-                    </div>
+                        {/* 카카오맵이 마운트될 컨테이너 */}
+                        <div style={{ position: 'relative', width: '100%', height: '180px', backgroundColor: 'var(--color-background)' }}>
+                            <div id="map" ref={mapRef} style={{ width: '100%', height: '100%' }}></div>
+                        </div>
+                    </Card>
 
-                    {/* Mobile: Bar Progress & Horizontal Avatars */}
-                    {/* Mobile: Bar Progress & Horizontal Avatars */}
-                    <div className="mobile-payment-widget mobile-only">
-                        <div className="bar-progress-container">
-                            <div className="bar-progress-track">
-                                <div className="bar-progress-fill" style={{ width: '80%' }}></div>
+                    {/* Expenses List Widget (Desktop) */}
+                    <Card className="dashboard-widget expense-widget desktop-only">
+                        <div className="widget-header">
+                            <h3>소비 내역</h3>
+                            <Link to={`/groups/${id}/expenses`} className="text-btn">
+                                더 보기 <ArrowRight size={16} />
+                            </Link>
+                        </div>
+                        <div className="expense-list">
+                            <div className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
+                                <div className="expense-icon coffee">☕</div>
+                                <div className="expense-details">
+                                    <div className="expense-name">카페 버블</div>
+                                    <div className="expense-date">4/20</div>
+                                </div>
+                                <div className="expense-cost">₩ 24,500</div>
                             </div>
-                            <div className="bar-progress-stats">
-                                <span className="paid-count"><strong>4/5</strong>명 납부완료</span>
-                                <span className="paid-percentage">80%</span>
+                            <div className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
+                                <div className="expense-icon food">🍜</div>
+                                <div className="expense-details">
+                                    <div className="expense-name">면의열</div>
+                                    <div className="expense-date">4/19</div>
+                                </div>
+                                <div className="expense-cost">₩ 18,200</div>
                             </div>
                         </div>
-                        <div className="horizontal-member-list">
-                            <div className="horizontal-member-item">
-                                <Avatar size="md" />
-                                <span>김하은</span>
-                            </div>
-                            <div className="horizontal-member-item">
-                                <Avatar size="md" />
-                                <span>박준서</span>
-                            </div>
-                            <div className="horizontal-member-item">
-                                <Avatar size="md" />
-                                <span>이서연</span>
-                            </div>
-                            <div className="horizontal-member-item">
-                                <Avatar size="md" />
-                                <span>정다은</span>
-                            </div>
-                            <div className="horizontal-member-item">
-                                <Avatar size="md" className="unpaid-avatar" />
-                                <span className="unpaid-name">최민호</span>
-                            </div>
-                        </div>
-                    </div>
+                        <Button variant="outline" fullWidth size="sm" className="mt-md">
+                            <Plus size={16} /> 지출 추가
+                        </Button>
+                    </Card>
 
-                    {/* Desktop: Vertical Member List */}
-                    <div className="vertical-member-list desktop-only-flex">
-                        <div className="vertical-member-item">
-                            <div className="member-info">
-                                <Avatar size="sm" /><span>김하은</span>
-                            </div>
-                            <span className="status-pill status-success">완료</span>
+                    {/* Timeline Widget */}
+                    <Card className="dashboard-widget timeline-widget">
+                        <div className="widget-header">
+                            <h3>타임라인</h3>
+                            <button className="text-btn" onClick={() => navigate('/timeline')}>더 보기 <ArrowRight size={16} /></button>
                         </div>
-                        <div className="vertical-member-item">
-                            <div className="member-info">
-                                <Avatar size="sm" /><span>박준서</span>
+                        <div className="timeline-horizontal-scroll">
+                            <div className="timeline-card">
+                                <img src={cafeImage} alt="timeline" className="timeline-card-img" />
+                                <div className="timeline-card-content">
+                                    <div className="timeline-date">4/19</div>
+                                    <div className="timeline-title">만헌 릴냉</div>
+                                </div>
                             </div>
-                            <span className="status-pill status-success">완료</span>
-                        </div>
-                        <div className="vertical-member-item">
-                            <div className="member-info">
-                                <Avatar size="sm" /><span>이서연</span>
+                            <div className="timeline-card">
+                                <img src={cafeImage} alt="timeline" className="timeline-card-img" />
+                                <div className="timeline-card-content">
+                                    <div className="timeline-date">4/18</div>
+                                    <div className="timeline-title">카페 투어 <MapPin size={14} className="pin-icon" /></div>
+                                </div>
                             </div>
-                            <span className="status-pill status-success">완료</span>
                         </div>
-                        <div className="vertical-member-item">
-                            <div className="member-info">
-                                <Avatar size="sm" /><span>정다은</span>
-                            </div>
-                            <span className="status-pill status-success">완료</span>
-                        </div>
-                        <div className="vertical-member-item">
-                            <div className="member-info">
-                                <Avatar size="sm" className="unpaid-avatar" /><span>최민호 <span className="unpaid-dots">.....</span></span>
-                            </div>
-                            <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
-                        </div>
-                    </div>
+                    </Card>
 
-                    <div className="payment-footer-action desktop-only" style={{ marginTop: 'auto', paddingTop: '16px' }}>
-                        <Button variant="outline" fullWidth className="btn-view-all">전체 보기</Button>
-                    </div>
-                </Card>
-
-                {/* Mobile Action Buttons for Map & Expenses */}
-                <div className="mobile-only">
-                    <div className="mobile-action-grid">
-                        <button className="action-card-btn" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                            <Receipt size={24} className="action-icon" />
-                            <span>소비 내역</span>
+                    {/* Split Action Widget */}
+                    <div className="split-action-widget">
+                        <div className="split-text">
+                            <h3>N빵하기</h3>
+                            <p>반달빵 & N명 구제</p>
+                        </div>
+                        <div className="split-image-righted">
+                            <img src={characterSitting} alt="N빵 캐릭터" />
+                        </div>
+                        <button className="split-btn">
+                            시작하기 <ArrowRight size={20} />
                         </button>
-
-                        <button className="action-card-btn">
-                            <MapPin size={24} className="action-icon" />
-                            <span>지도 보기</span>
-                        </button>
                     </div>
-                </div>
-
-                {/* Map View Widget Placeholder (Desktop) */}
-                <Card className="dashboard-widget map-widget desktop-only" padding="none">
-                    <div className="widget-header custom-map-header">
-                        <h3>지도 보기</h3>
-                    </div>
-                    {/* 카카오맵이 마운트될 컨테이너 */}
-                    <div style={{ position: 'relative', width: '100%', height: '180px', backgroundColor: 'var(--color-background)' }}>
-                        <div id="map" ref={mapRef} style={{ width: '100%', height: '100%' }}></div>
-                    </div>
-                </Card>
-
-                {/* Expenses List Widget (Desktop) */}
-                <Card className="dashboard-widget expense-widget desktop-only">
-                    <div className="widget-header">
-                        <h3>소비 내역</h3>
-                        <Link to={`/groups/${id}/expenses`} className="text-btn">
-                            더 보기 <ArrowRight size={16} />
-                        </Link>
-                    </div>
-
-                    <div className="expense-list">
-                        <div className="expense-item">
-                            <div className="expense-icon coffee">☕</div>
-                            <div className="expense-details">
-                                <div className="expense-name">카페 버블</div>
-                                <div className="expense-date">4/20</div>
-                            </div>
-                            <div className="expense-cost">₩ 24,500</div>
-                        </div>
-                        <div className="expense-item">
-                            <div className="expense-icon food">🍜</div>
-                            <div className="expense-details">
-                                <div className="expense-name">면의열</div>
-                                <div className="expense-date">4/19</div>
-                            </div>
-                            <div className="expense-cost">₩ 18,200</div>
-                        </div>
-                    </div>
-                    <Button variant="outline" fullWidth size="sm" className="mt-md">
-                        <Plus size={16} /> 지출 추가
-                    </Button>
-                </Card>
-
-                {/* Timeline Widget */}
-                <Card className="dashboard-widget timeline-widget">
-                    <div className="widget-header">
-                        <h3>타임라인</h3>
-                        <button className="text-btn" onClick={() => navigate('/timeline')}>더 보기 <ArrowRight size={16} /></button>
-                    </div>
-                    <div className="timeline-horizontal-scroll">
-                        <div className="timeline-card">
-                            <img src={cafeImage} alt="timeline" className="timeline-card-img" />
-                            <div className="timeline-card-content">
-                                <div className="timeline-date">4/19</div>
-                                <div className="timeline-title">만헌 릴냉</div>
-                            </div>
-                        </div>
-                        <div className="timeline-card">
-                            <img src={cafeImage} alt="timeline" className="timeline-card-img" />
-                            <div className="timeline-card-content">
-                                <div className="timeline-date">4/18</div>
-                                <div className="timeline-title">카페 투어 <MapPin size={14} className="pin-icon" /></div>
-                            </div>
-                        </div>
-                    </div>
-                </Card>
-
-                {/* Split Action Widget */}
-                <div className="split-action-widget">
-                    <div className="split-text">
-                        <h3>N빵하기</h3>
-                        <p>반달빵 & N명 구제</p>
-                    </div>
-                    <div className="split-image-righted">
-                        <img src={characterSitting} alt="N빵 캐릭터" />
-                    </div>
-                    <button className="split-btn">
-                        시작하기 <ArrowRight size={20} />
-                    </button>
                 </div>
             </div>
         </div >
