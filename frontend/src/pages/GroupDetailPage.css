@@ -5,14 +5,14 @@
     padding-bottom: var(--spacing-xxl);
 }
 
-.detail-header {
+.group-detail-page .detail-header {
     display: flex;
     justify-content: flex-end;
     align-items: center;
     position: sticky;
     top: 0;
     z-index: 50;
-    background-color: var(--color-background);
+    background-color: #F4F6F8;
     padding: var(--spacing-sm) 0;
     margin-bottom: -16px;
 }
