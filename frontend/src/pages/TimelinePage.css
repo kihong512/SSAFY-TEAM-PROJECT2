@@ -209,7 +209,7 @@
     transform: translateY(-50%);
     object-fit: contain;
     z-index: 0;
-    opacity: 0.5;
+    opacity: 0.7;
 }
 
 @media (min-width: 769px) {
