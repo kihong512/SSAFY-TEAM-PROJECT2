@@ -1,7 +1,7 @@
 .group-detail-page {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-lg);
+    gap: 0;
     padding-bottom: var(--spacing-xxl);
 }
 
@@ -71,6 +71,10 @@
     .timeline-widget {
         grid-column: span 2;
     }
+
+    .group-detail-page {
+        gap: var(--spacing-lg);
+    }
 }
 
 @media (min-width: 1024px) {
@@ -87,14 +91,39 @@
     }
 }
 
+/* 항상 노출되는 하얀색 상단 식별 헤더 (Mobile 전용) */
+.dynamic-sticky-header {
+    position: fixed;
+    left: 0;
+    width: 100%;
+    top: 0;
+    z-index: 100;
+    background-color: #2A8C57;
+    color: white;
+    padding: var(--spacing-md);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    /* box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); */
+}
+
+@media (min-width: 768px) {
+    .dynamic-sticky-header {
+        display: none !important;
+        /* PC 화면에서는 보이지 않음 */
+    }
+}
+
 /* Main Balance Card (Mobile First) */
 .dashboard-main-card {
-    background: linear-gradient(135deg, var(--color-primary) 0%, #2A8C57 100%);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #2A8C57;
     border-radius: 0;
     padding: var(--spacing-lg);
     padding-bottom: 100px;
     color: white;
-    position: relative;
     overflow: hidden;
     box-shadow: 0 12px 32px rgba(31, 110, 67, 0.25);
 }
@@ -106,6 +135,15 @@
     border-radius: 16px;
     font-size: 0.75rem;
     font-weight: 600;
+}
+
+/* 데스크탑에서는 info-badge를 우측 상단으로 이동 */
+@media (min-width: 768px) {
+    .info-badge {
+        position: absolute;
+        top: var(--spacing-xl);
+        right: var(--spacing-xl);
+    }
 }
 
 .balance-info {
@@ -239,14 +277,25 @@
     font-weight: 800;
     color: #668875;
 }
-/* 납부 내역 카드를 메인 카드 위로 겹치도록 당김 (모바일) */
-.payment-widget {
+
+/* 하위 스크롤 래퍼 (모바일에서 메인 카드 위를 덮으며 스크롤됨) */
+.scrollable-widgets-wrapper {
+    position: relative;
+    z-index: 10;
     margin-top: -80px;
+    background-color: var(--color-background);
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+}
+
+/* 납부 내역 카드는 래퍼 안에 있으므로 여백/중복 둥글기를 제거합니다 */
+.payment-widget {
+    margin-top: 0;
     position: relative;
     z-index: 10;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: none;
-    /* 띄워진 입체감 강조 */
 }
 
 
@@ -720,13 +769,22 @@
         display: flex !important;
     }
 }
+
 /* Desktop Overrides */
 @media (min-width: 768px) {
+    .scrollable-widgets-wrapper {
+        display: contents;
+        /* Grid 레이아웃 유지를 위해 래퍼 껍데기 해제 */
+    }
+
     .dashboard-widget {
         border-radius: var(--radius-xl);
     }
 
     .dashboard-main-card {
+        position: relative;
+        /* Sticky 해제 */
+        z-index: auto;
         border-radius: var(--radius-xl);
         padding: var(--spacing-xl);
         padding-bottom: var(--spacing-xl);
