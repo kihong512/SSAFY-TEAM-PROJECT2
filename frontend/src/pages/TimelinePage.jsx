@@ -16,6 +16,7 @@ import img9 from '../assets/풍경9.jpg';
 import img10 from '../assets/풍경10.jpg';
 import timelineBlue from '../assets/timeline_blue.png';
 import timelinePink from '../assets/timeline_pink.png';
+import calendarSvg from '../assets/calendar.svg';
 import './TimelinePage.css';
 
 const TimelinePage = () => {
@@ -207,7 +208,10 @@ const TimelinePage = () => {
                                     {isNewDate && (
                                         <div className="timeline-summary">
                                             <img src={timelineBlue} alt="" className="summary-deco-left" />
-                                            <p className="summary-date">{item.date}</p>
+                                            <div className="summary-date-row">
+                                                <p className="summary-date">{item.date}</p>
+                                                <img src={calendarSvg} alt="calendar" className="summary-calendar-icon" />
+                                            </div>
                                             <img src={timelinePink} alt="" className="summary-deco-right" />
                                         </div>
                                     )}
