@@ -27,9 +27,7 @@
     justify-content: space-between;
     padding: 8px 16px 16px 32px;
     background-color: #F8F6F2;
-    position: sticky;
-    top: 0;
-    z-index: 999;
+    /* Sticky removed from desktop view */
 }
 
 .timeline-header-left {
@@ -114,6 +112,9 @@
     .timeline-header {
         padding: 16px 24px;
         margin-bottom: 0;
+        position: sticky;
+        top: 0;
+        z-index: 999;
     }
 
     .timeline-content {
