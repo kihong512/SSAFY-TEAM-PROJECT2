@@ -619,19 +619,38 @@
     }
 }
 
-/* --- Heart (Like) Animation Styles --- */
-.heart-container {
-    --heart-color: rgb(255, 91, 137);
+/* --- Timeline Card Actions (Like, Comment) --- */
+.timeline-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    margin-left: -4px;
+    /* Align with text */
+}
+
+.heart-container,
+.comment-container {
     position: relative;
     width: 26px;
     height: 26px;
     transition: .3s;
-    margin-top: 8px;
-    margin-left: -3px;
-    /* Slightly offset for alignment */
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
-.heart-container .checkbox {
+.heart-container {
+    --icon-color: rgb(255, 91, 137);
+}
+
+.comment-container {
+    --icon-color: #6B7280;
+    /* Gray-500 */
+}
+
+.heart-container .checkbox,
+.comment-container .action-btn {
     position: absolute;
     width: 100%;
     height: 100%;
@@ -640,7 +659,8 @@
     cursor: pointer;
 }
 
-.heart-container .svg-container {
+.heart-container .svg-container,
+.comment-container .svg-container {
     width: 100%;
     height: 100%;
     display: flex;
@@ -649,8 +669,9 @@
 }
 
 .heart-container .svg-outline,
-.heart-container .svg-filled {
-    fill: var(--heart-color);
+.heart-container .svg-filled,
+.comment-container .svg-outline {
+    fill: var(--icon-color);
     position: absolute;
 }
 
@@ -664,8 +685,8 @@
     animation: keyframes-svg-celebrate .5s;
     animation-fill-mode: forwards;
     display: none;
-    stroke: var(--heart-color);
-    fill: var(--heart-color);
+    stroke: var(--icon-color);
+    fill: var(--icon-color);
     stroke-width: 2px;
 }
 
@@ -675,6 +696,20 @@
 
 .heart-container .checkbox:checked~.svg-container .svg-celebrate {
     display: block;
+}
+
+/* Hover effects */
+.heart-container:hover,
+.comment-container:hover {
+    transform: scale(1.1);
+}
+
+.comment-container .svg-outline {
+    transition: fill 0.2s;
+}
+
+.comment-container:hover .svg-outline {
+    fill: var(--color-primary);
 }
 
 @keyframes keyframes-svg-filled {
