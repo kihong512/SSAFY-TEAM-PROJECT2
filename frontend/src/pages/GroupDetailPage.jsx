@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 
-import { ChevronDown, Bell, MessageSquare, Menu, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
+import { ChevronDown, Bell, Menu, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
 
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -45,7 +45,6 @@ const GroupDetailPage = () => {
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>

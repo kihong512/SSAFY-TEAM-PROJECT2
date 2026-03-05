@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, MessageSquare, Menu, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Bell, Menu, X, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
 import pencilSvg from '../assets/pencil.svg';
@@ -138,7 +138,6 @@ const TimelinePage = () => {
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><MessageSquare size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>

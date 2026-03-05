@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { ChevronDown, Utensils, Coffee, Car, Home, Receipt, Plus, ChevronRight, ChevronLeft, Ticket, ShoppingBag, Bed, Bell, MessageSquare, Menu } from 'lucide-react';
+import { ChevronDown, Utensils, Coffee, Car, Home, Receipt, Plus, ChevronRight, ChevronLeft, Ticket, ShoppingBag, Bed, Bell, Menu } from 'lucide-react';
 
 
 
@@ -165,7 +165,6 @@ const ExpenseHistoryPage = () => {
                 </div>
                 <div className="header-actions">
                     <Bell size={20} color="#1A1A1A" />
-                    <MessageSquare size={20} color="#1A1A1A" />
                     <Menu size={20} color="#1A1A1A" />
                 </div>
             </header>
