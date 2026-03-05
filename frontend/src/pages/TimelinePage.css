@@ -20,16 +20,88 @@
     margin-bottom: -16px;
 }
 
+/* --- Timeline Header Section --- */
 .timeline-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    /* Allow icons to float right on mobile */
     padding: 8px 16px 16px 32px;
     background-color: #F8F6F2;
+    position: sticky;
+    top: 0;
+    z-index: 999;
 }
 
-/* On mobile, when detail-header is hidden, timeline-header takes the top position */
+.timeline-header-left {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    flex: 1;
+}
+
+.title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.header-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    /* Tighter gap for icon adjacency */
+    min-width: 0;
+    max-width: 100%;
+}
+
+.header-title-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 0 1 auto;
+    /* Hugs content, shrinks when necessary */
+    min-width: 0;
+}
+
+.timeline-edit-btn {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+    margin-left: 4px;
+}
+
+.timeline-edit-btn:hover {
+    opacity: 1;
+}
+
+.pencil-icon {
+    width: 1.3rem;
+    height: 1.3rem;
+    opacity: 0.8;
+}
+
+/* Header actions (Bell, Menu, etc.) */
+.header-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
     .timeline-page {
         gap: 0;
@@ -42,9 +114,6 @@
     .timeline-header {
         padding: 16px 24px;
         margin-bottom: 0;
-        position: sticky;
-        top: 0;
-        z-index: 999;
     }
 
     .timeline-content {
@@ -55,63 +124,15 @@
     /* Premium circular background for mobile icons */
     .timeline-header .icon-btn-sm {
         background-color: #FBFBF9;
-        /* Custom off-white between #FFFFFF and #F8F6F2 */
         border: none;
     }
 
-    .timeline-header .header-title {
-        font-size: 1.25rem;
+    /* Pencil icon positioning specifically for mobile */
+    .header-actions.mobile-only-flex .pencil-icon {
+        width: 1.2rem;
+        height: 1.2rem;
+        opacity: 0.8;
     }
-}
-
-.timeline-header .back-btn {
-    margin-right: 16px;
-    color: var(--color-text-main);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.timeline-header-left {
-    display: flex;
-    align-items: center;
-}
-
-.title-group {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    /* space between text and icon */
-}
-
-.timeline-header .header-title {
-    font-size: 1.25rem;
-    font-weight: 800;
-    color: var(--color-text-main);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.timeline-edit-btn {
-    width: 28px;
-    height: 28px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    cursor: pointer;
-    outline: none;
-    -webkit-tap-highlight-color: transparent;
-}
-
-.timeline-edit-btn:focus {
-    outline: none;
-}
-
-.pencil-icon {
-    width: 1.3rem;
-    height: 1.3rem;
-    opacity: 0.8;
 }
 
 .header-actions {
@@ -229,7 +250,9 @@
     gap: 8px;
     height: 100%;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
+    align-items: center;
 }
 
 .timeline-image-wrapper {
@@ -593,5 +616,95 @@
 
     .modal-nav-btn.next {
         right: 10px;
+    }
+}
+
+/* --- Heart (Like) Animation Styles --- */
+.heart-container {
+    --heart-color: rgb(255, 91, 137);
+    position: relative;
+    width: 26px;
+    height: 26px;
+    transition: .3s;
+    margin-top: 8px;
+    margin-left: -3px;
+    /* Slightly offset for alignment */
+}
+
+.heart-container .checkbox {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    z-index: 20;
+    cursor: pointer;
+}
+
+.heart-container .svg-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.heart-container .svg-outline,
+.heart-container .svg-filled {
+    fill: var(--heart-color);
+    position: absolute;
+}
+
+.heart-container .svg-filled {
+    animation: keyframes-svg-filled 1s;
+    display: none;
+}
+
+.heart-container .svg-celebrate {
+    position: absolute;
+    animation: keyframes-svg-celebrate .5s;
+    animation-fill-mode: forwards;
+    display: none;
+    stroke: var(--heart-color);
+    fill: var(--heart-color);
+    stroke-width: 2px;
+}
+
+.heart-container .checkbox:checked~.svg-container .svg-filled {
+    display: block;
+}
+
+.heart-container .checkbox:checked~.svg-container .svg-celebrate {
+    display: block;
+}
+
+@keyframes keyframes-svg-filled {
+    0% {
+        transform: scale(0);
+    }
+
+    25% {
+        transform: scale(1.2);
+    }
+
+    50% {
+        transform: scale(1);
+        filter: brightness(1.5);
+    }
+}
+
+@keyframes keyframes-svg-celebrate {
+    0% {
+        transform: scale(0);
+    }
+
+    50% {
+        opacity: 1;
+        filter: brightness(1.5);
+    }
+
+    100% {
+        transform: scale(1.4);
+        opacity: 0;
+        display: none;
     }
 }
