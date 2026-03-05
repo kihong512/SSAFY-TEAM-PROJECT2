@@ -134,6 +134,32 @@
         height: 1.2rem;
         opacity: 0.8;
     }
+
+    .timeline-summary {
+        min-height: 100px;
+        padding: 20px 12px;
+    }
+
+    .summary-deco-left,
+    .summary-deco-right {
+        height: 60%;
+        opacity: 0.4;
+        z-index: 0;
+    }
+
+    .summary-deco-left {
+        left: 4px;
+    }
+
+    .summary-deco-right {
+        right: 4px;
+    }
+
+    .summary-date,
+    .summary-text {
+        position: relative;
+        z-index: 1;
+    }
 }
 
 .header-actions {
