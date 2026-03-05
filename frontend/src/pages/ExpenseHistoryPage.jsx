@@ -9,6 +9,10 @@ import charHeart from '../assets/char-heart.png';
 
 const ExpenseHistoryPage = () => {
     const [activeCategory, setActiveCategory] = useState('전체');
+    const [transactionType, setTransactionType] = useState('전체');
+    const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+    const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
+    const [activeGroup, setActiveGroup] = useState('한강 나들이 모임');
     const groupRefs = useRef({});
 
     const scrollToDate = (dateStr) => {
@@ -43,6 +47,7 @@ const ExpenseHistoryPage = () => {
                     time: '4/21',
                     amount: '32,800',
                     balance: '1,251,700',
+                    isDeposit: false,
                     participants: [
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix',
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Aneka',
@@ -63,6 +68,7 @@ const ExpenseHistoryPage = () => {
                     time: '4/20',
                     amount: '78,000',
                     balance: '1,284,500',
+                    isDeposit: false,
                     participants: [
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Max',
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Jack',
@@ -77,12 +83,27 @@ const ExpenseHistoryPage = () => {
             date: '4/19',
             items: [
                 {
+                    id: 5,
+                    category: '기타',
+                    name: '회비 입금',
+                    time: '4/19',
+                    amount: '50,000',
+                    balance: '1,380,700',
+                    isDeposit: true,
+                    participants: [
+                        'https://api.dicebear.com/7.x/avataaars/svg?seed=Jack'
+                    ],
+                    detail: '4월 정기 회비 입금',
+                    subAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sasha'
+                },
+                {
                     id: 3,
                     category: '교통',
                     name: '연인역 택시',
                     time: '4/19',
                     amount: '18,200',
-                    balance: '1,362,500',
+                    balance: '1,330,700',
+                    isDeposit: false,
                     participants: [
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix',
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Aneka'
@@ -96,7 +117,8 @@ const ExpenseHistoryPage = () => {
                     name: '편의점 마트',
                     time: '4/19',
                     amount: '32,000',
-                    balance: '1,380,700',
+                    balance: '1,312,500',
+                    isDeposit: false,
                     participants: [
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Max',
                         'https://api.dicebear.com/7.x/avataaars/svg?seed=Jack'
@@ -107,6 +129,27 @@ const ExpenseHistoryPage = () => {
             ]
         }
     ];
+
+    const filteredExpenses = expenses.map(group => ({
+        ...group,
+        items: group.items.filter(item => {
+            const categoryMatch = activeCategory === '전체' || item.category === activeCategory;
+            const typeMatch = transactionType === '전체' ||
+                (transactionType === '입금' && (item.isDeposit || false)) ||
+                (transactionType === '출금' && !(item.isDeposit || false));
+            return categoryMatch && typeMatch;
+        })
+    })).filter(group => group.items.length > 0);
+
+    const selectTransactionType = (type) => {
+        setTransactionType(type);
+        setIsTypeDropdownOpen(false);
+    };
+
+    const selectGroup = (groupName) => {
+        setActiveGroup(groupName);
+        setIsGroupDropdownOpen(false);
+    };
 
     const calendarDays = [
         { date: 1, hasExpense: false }, { date: 2, hasExpense: true, expense: '8k' }, { date: 3, hasExpense: false },
@@ -156,12 +199,18 @@ const ExpenseHistoryPage = () => {
     };
 
 
+    const categoryDistribution = [
+        { name: '식사', amount: '124,500', color: '#4A6D55', percentage: 33 },
+        { name: '카페', amount: '32,800', color: '#F28C4B', percentage: 9 },
+        { name: '교통', amount: '18,200', color: '#4285F4', percentage: 5 },
+        { name: '숙소', amount: '150,000', color: '#9C27B0', percentage: 40 },
+        { name: '기타', amount: '48,700', color: '#757575', percentage: 13 },
+    ];
+
     return (
         <div className="expense-history-container">
-            <header className="expense-header">
+            <header className="expense-header desktop-only-flex">
                 <div className="header-left">
-                    <h1>소비 내역</h1>
-                    <ChevronDown size={20} color="#1A1A1A" />
                 </div>
                 <div className="header-actions">
                     <Bell size={20} color="#1A1A1A" />
@@ -169,129 +218,178 @@ const ExpenseHistoryPage = () => {
                 </div>
             </header>
 
-
-            <div className="top-dashboard-row">
-                <section className="summary-card">
-                    <div className="summary-title">4월 총 소비</div>
-                    <div className="summary-amount">
-                        <span>₩</span>374,200
-                    </div>
-                    <div className="summary-balance">
-                        통장 잔고: ₩1,284,500
-                    </div>
-
-                    <div className="category-filters">
-                        {categories.map((cat) => (
-                            <button
-                                key={cat.name}
-                                className={`category-pill ${activeCategory === cat.name ? 'active' : ''}`}
-                                onClick={() => setActiveCategory(cat.name)}
-                            >
-                                {cat.icon}
-                                {cat.name}
-                            </button>
-                        ))}
-                    </div>
-
-                    <img src={charHeart} alt="Character" className="card-char-illustration" />
-                </section>
-
-                <section className="spending-calendar">
-                    <div className="calendar-header">
-                        <div className="month-selector">
-                            <ChevronLeft size={16} color="#AAA" />
-                            <span className="calendar-month">4월</span>
-                            <ChevronRight size={16} color="#AAA" />
-                        </div>
-                        <span className="calendar-more-link">지출 리포트</span>
-                    </div>
-                    <div className="calendar-grid">
-                        {weekLabels.map(label => (
-                            <div key={label} className="grid-label">{label}</div>
-                        ))}
-                        {/* 4월 1일이 수요일이라고 가정하고 빈 칸 3개 추가 (0:일, 1:월, 2:화) */}
-                        {[null, null, null].map((_, i) => <div key={`empty-${i}`} className="grid-empty"></div>)}
-                        {calendarDays.map((day, idx) => (
-                            <div
-                                key={idx}
-                                className={`grid-day-item ${day.isToday ? 'today' : ''} ${day.hasExpense ? 'has-expense' : ''}`}
-                                onClick={() => day.dateStr && scrollToDate(day.dateStr)}
-                            >
-                                <div className="date-circle">{day.date}</div>
-                                <div className="daily-amounts-box">
-                                    {day.income && <div className="daily-income">+{day.income}</div>}
-                                    {day.expense && <div className="daily-expense">-{day.expense}</div>}
+            <div className="page-layout-wrapper">
+                <aside className="sidebar-content">
+                    <section className="summary-card">
+                        <div className="card-top-info">
+                            <div className="card-title-area">
+                                <div className="card-header-group">
+                                    <div className="group-selector-header" onClick={() => setIsGroupDropdownOpen(!isGroupDropdownOpen)}>
+                                        <span className="group-name">{activeGroup}</span>
+                                        <ChevronDown size={20} className={isGroupDropdownOpen ? 'rotate' : ''} color="white" />
+                                    </div>
+                                    {isGroupDropdownOpen && (
+                                        <div className="group-dropdown-menu">
+                                            {['한강 나들이 모임', '동창회', '우리 가족'].map(name => (
+                                                <div
+                                                    key={name}
+                                                    className={`group-dropdown-item ${activeGroup === name ? 'active' : ''}`}
+                                                    onClick={() => selectGroup(name)}
+                                                >
+                                                    {name}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
+                                <span className="card-info-badge">다음 회비 납부 D-12</span>
                             </div>
+                            {/* Mobile Only Actions in Card */}
+                            <div className="card-top-actions mobile-only-flex">
+                                <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
+                                <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
+                            </div>
+                        </div>
 
-                        ))}
+                        <div className="summary-title">4월 총 소비</div>
+                        <div className="summary-amount">
+                            <span>₩</span>374,200
+                        </div>
+                        <div className="summary-balance">
+                            통장 잔고: ₩1,284,500
+                        </div>
+
+                        <div className="category-filters">
+                            {categories.map((cat) => (
+                                <button
+                                    key={cat.name}
+                                    className={`category-pill ${activeCategory === cat.name ? 'active' : ''}`}
+                                    onClick={() => setActiveCategory(cat.name)}
+                                >
+                                    {cat.icon}
+                                    {cat.name}
+                                </button>
+                            ))}
+                        </div>
+
+                        <img src={charHeart} alt="Character" className="card-char-illustration" />
+                    </section>
+
+                    <section className="spending-calendar">
+                        <div className="calendar-header">
+                            <div className="month-selector">
+                                <ChevronLeft size={16} color="#AAA" />
+                                <span className="calendar-month">4월</span>
+                                <ChevronRight size={16} color="#AAA" />
+                            </div>
+                        </div>
+                        <div className="calendar-grid">
+                            {weekLabels.map(label => (
+                                <div key={label} className="grid-label">{label}</div>
+                            ))}
+                            {[null, null, null].map((_, i) => <div key={`empty-${i}`} className="grid-empty"></div>)}
+                            {calendarDays.map((day, idx) => (
+                                <div
+                                    key={idx}
+                                    className={`grid-day-item ${day.isToday ? 'today' : ''} ${day.hasExpense ? 'has-expense' : ''}`}
+                                    onClick={() => day.dateStr && scrollToDate(day.dateStr)}
+                                >
+                                    <div className="date-circle">{day.date}</div>
+                                    <div className="daily-amounts-box">
+                                        {day.income && <div className="daily-income">+{day.income}</div>}
+                                        {day.expense && <div className="daily-expense">-{day.expense}</div>}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                </aside>
+
+                <main className="main-content">
+                    <div className="transaction-filters">
+                        <div className="type-selector-container">
+                            <div className="type-selector-header" onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}>
+                                <span>{transactionType}</span>
+                                <ChevronDown size={16} className={isTypeDropdownOpen ? 'rotate' : ''} />
+                            </div>
+                            {isTypeDropdownOpen && (
+                                <div className="type-dropdown-menu">
+                                    {['전체', '입금', '출금'].map(type => (
+                                        <div
+                                            key={type}
+                                            className={`type-dropdown-item ${transactionType === type ? 'active' : ''}`}
+                                            onClick={() => selectTransactionType(type)}
+                                        >
+                                            {type}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </section>
-            </div>
 
+                    <section className="expense-list">
+                        {filteredExpenses.map((group) => (
+                            <div
+                                key={group.date}
+                                className="expense-group"
+                                ref={el => groupRefs.current[group.date] = el}
+                            >
+                                <div className="group-date">{group.date}</div>
 
+                                {group.items.map((item) => (
+                                    <div key={item.id} className="expense-item-wrapper">
+                                        <div className="expense-item">
+                                            <div className={`icon-box ${getIconClass(item.category)}`}>
+                                                {getIcon(item.category)}
+                                            </div>
+                                            <div className="item-info">
+                                                <div className="item-name">{item.name}</div>
+                                                <div className="item-date">{item.time}</div>
+                                            </div>
+                                            <div className="participant-avatars">
+                                                {item.participants.slice(0, 2).map((avatar, idx) => (
+                                                    <img key={idx} src={avatar} alt="p" className="avatar" />
+                                                ))}
+                                                {item.participants.length > 2 && (
+                                                    <div className="avatar-more">
+                                                        +{item.participants.length - 2}
+                                                    </div>
+                                                )}
+                                            </div>
 
-            <section className="expense-list">
-                {expenses.map((group) => (
-                    <div
-                        key={group.date}
-                        className="expense-group"
-                        ref={el => groupRefs.current[group.date] = el}
-                    >
-                        <div className="group-date">{group.date}</div>
+                                            <div className="item-amount-col">
+                                                <div className={`item-amount ${item.isDeposit ? 'deposit' : ''}`}>
+                                                    <span>₩</span>{item.amount}
+                                                </div>
+                                                <div className="item-after-balance">
+                                                    잔액 ₩{item.balance}
+                                                </div>
+                                            </div>
+                                        </div>
 
-                        {group.items.map((item) => (
-                            <div key={item.id} className="expense-item-wrapper">
-                                <div className="expense-item">
-                                    <div className={`icon-box ${getIconClass(item.category)}`}>
-                                        {getIcon(item.category)}
-                                    </div>
-                                    <div className="item-info">
-                                        <div className="item-name">{item.name}</div>
-                                        <div className="item-date">{item.time}</div>
-                                    </div>
-                                    <div className="participant-avatars">
-                                        {item.participants.slice(0, 2).map((avatar, idx) => (
-                                            <img key={idx} src={avatar} alt="p" className="avatar" />
-                                        ))}
-                                        {item.participants.length > 2 && (
-                                            <div className="avatar-more">
-                                                +{item.participants.length - 2}
+                                        {item.detail && (
+                                            <div className="sub-row">
+                                                <div className="sub-info">
+                                                    <div className="detail-bullet">
+                                                        <ChevronRight size={12} color="white" />
+                                                    </div>
+                                                    {item.detail}
+                                                </div>
+                                                <button className="memory-button">
+                                                    추억새기기
+                                                    <ChevronRight size={14} />
+                                                </button>
                                             </div>
                                         )}
                                     </div>
-
-                                    <div className="item-amount-col">
-                                        <div className="item-amount">
-                                            <span>₩</span>{item.amount}
-                                        </div>
-                                        <div className="item-after-balance">
-                                            잔액 ₩{item.balance}
-                                        </div>
-                                    </div>
-                                </div>
-
-
-                                {item.detail && (
-                                    <div className="sub-row">
-                                        <div className="sub-info">
-                                            <div className="detail-bullet">
-                                                <ChevronRight size={12} color="white" />
-                                            </div>
-                                            {item.detail}
-                                        </div>
-                                        <button className="memory-button">
-                                            추억새기기
-                                            <ChevronRight size={14} />
-                                        </button>
-                                    </div>
-                                )}
-
+                                ))}
                             </div>
                         ))}
-                    </div>
-                ))}
-            </section>
+                    </section>
+                </main>
+            </div>
 
         </div>
     );
