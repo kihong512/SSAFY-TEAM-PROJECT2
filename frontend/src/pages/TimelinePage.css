@@ -166,9 +166,34 @@
     /* Pale orange/pink bg */
     border: 1px solid #F5DBD0;
     border-radius: 24px;
-    padding: 20px 16px;
+    padding: 48px 16px;
     text-align: center;
     margin-bottom: 32px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-height: 150px;
+}
+
+.summary-deco-left {
+    position: absolute;
+    left: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 85%;
+    object-fit: contain;
+}
+
+.summary-deco-right {
+    position: absolute;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 85%;
+    object-fit: contain;
 }
 
 .summary-date {

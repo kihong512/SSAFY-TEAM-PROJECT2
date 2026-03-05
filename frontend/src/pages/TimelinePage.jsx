@@ -14,6 +14,8 @@ import img7 from '../assets/풍경7.jpg';
 import img8 from '../assets/풍경8.jpg';
 import img9 from '../assets/풍경9.jpg';
 import img10 from '../assets/풍경10.jpg';
+import timelineBlue from '../assets/timeline_blue.png';
+import timelinePink from '../assets/timeline_pink.png';
 import './TimelinePage.css';
 
 const TimelinePage = () => {
@@ -168,8 +170,10 @@ const TimelinePage = () => {
 
             <div className="timeline-content">
                 <div className="timeline-summary">
+                    <img src={timelineBlue} alt="" className="summary-deco-left" />
                     <p className="summary-date">2026.07.25</p>
                     <p className="summary-text">또모다치 여름 바다 여행</p>
+                    <img src={timelinePink} alt="" className="summary-deco-right" />
                 </div>
 
                 <div className="timeline-list">
