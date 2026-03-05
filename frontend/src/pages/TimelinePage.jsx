@@ -208,7 +208,6 @@ const TimelinePage = () => {
                                         <div className="timeline-summary">
                                             <img src={timelineBlue} alt="" className="summary-deco-left" />
                                             <p className="summary-date">{item.date}</p>
-                                            <p className="summary-text">{item.summaryText}</p>
                                             <img src={timelinePink} alt="" className="summary-deco-right" />
                                         </div>
                                     )}

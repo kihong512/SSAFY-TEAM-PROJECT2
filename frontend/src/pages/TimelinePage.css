@@ -209,26 +209,33 @@
     transform: translateY(-50%);
     object-fit: contain;
     z-index: 0;
+    opacity: 0.5;
 }
 
 @media (min-width: 769px) {
     .summary-deco-left {
-        left: 64px;
+        left: 96px;
         height: 85%;
     }
 
     .summary-deco-right {
-        right: 64px;
+        right: 96px;
         height: 85%;
     }
 }
 
 @media (max-width: 768px) {
+    .summary-deco-left {
+        left: 24px;
+    }
+
+    .summary-deco-right {
+        right: 24px;
+    }
 
     .summary-deco-left,
     .summary-deco-right {
         height: 60%;
-        opacity: 0.4;
     }
 }
 
@@ -237,13 +244,7 @@
     /* Pinkish text */
     font-weight: 800;
     font-size: 1.3rem;
-    margin-bottom: 8px;
-}
-
-.summary-text {
-    color: var(--color-text-main);
-    font-weight: 700;
-    font-size: 1rem;
+    margin-bottom: 0;
 }
 
 .timeline-list {
