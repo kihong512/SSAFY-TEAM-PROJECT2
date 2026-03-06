@@ -33,6 +33,71 @@ const TimelinePage = () => {
     const [endDate, setEndDate] = useState(null);
     const [currentMonth, setCurrentMonth] = useState(new Date(2026, 6)); // Default to July 2026 as per data
 
+    // Edit states
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [editingItem, setEditingItem] = useState(null);
+
+    const initialTimelineData = [
+        {
+            id: 1,
+            date: '2026.07.25',
+            summaryText: '또모다치 여름 바다 여행',
+            images: [img1, img2, img3, img4],
+            imageIcon: cameraSvg,
+            imageText: '사진 업로드 하기',
+            iconUrl: '☕',
+            title: '해운대 카페',
+            time: '14:30',
+            category: '카페',
+            amount: '-₩32,500',
+            description: '바다가 보이는 예쁜 카페'
+        },
+        {
+            id: 2,
+            date: '2026.07.25',
+            summaryText: '또모다치 여름 바다 여행',
+            images: [],
+            imageIcon: cameraSvg,
+            imageText: '사진 업로드 하기',
+            iconUrl: '⛽',
+            title: '드라이브 주유소',
+            time: '16:00',
+            category: '교통',
+            amount: '-₩50,000',
+            description: '"해안 도로 드라이브"'
+        },
+        {
+            id: 3,
+            date: '2026.07.25',
+            summaryText: '또모다치 여름 바다 여행',
+            images: [img5, img6, img7, img8, img9, img10],
+            imageIcon: cameraSvg,
+            imageText: '사진 업로드 하기',
+            iconUrl: '🍰',
+            title: '서면카페',
+            time: '18:00',
+            category: '카페',
+            amount: '-₩18,000',
+            description: '서면역에서 또모다치 모임'
+        },
+        {
+            id: 4,
+            date: '2026.07.23',
+            summaryText: '우정 가득 캠핑 여행',
+            images: [img1, img2, img3, img4, img5, img6, img7, img8, img9, img10],
+            imageIcon: cameraSvg,
+            imageText: '사진 업로드 하기',
+            iconUrl: '🏝️',
+            title: '광안리 해변 산책',
+            time: '11:00',
+            category: '여행',
+            amount: '-₩15,000',
+            description: '여행 마지막 날, 광안리에서 보낸 즐거운 시간'
+        }
+    ];
+
+    const [timelineData, setTimelineData] = useState(initialTimelineData);
+
     const handleBack = () => {
         navigate(-1);
     };
@@ -101,65 +166,6 @@ const TimelinePage = () => {
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [isImgModalOpen, activeImageIndex, modalImages.length]);
-
-    const timelineData = [
-        {
-            id: 1,
-            date: '2026.07.25',
-            summaryText: '또모다치 여름 바다 여행',
-            images: [img1, img2, img3, img4],
-            imageIcon: cameraSvg,
-            imageText: '사진 업로드 하기',
-            iconUrl: '☕',
-            title: '해운대 카페',
-            time: '14:30',
-            category: '카페',
-            amount: '-₩32,500',
-            description: '바다가 보이는 예쁜 카페'
-        },
-        {
-            id: 2,
-            date: '2026.07.25',
-            summaryText: '또모다치 여름 바다 여행',
-            images: [],
-            imageIcon: cameraSvg,
-            imageText: '사진 업로드 하기',
-            iconUrl: '⛽',
-            title: '드라이브 주유소',
-            time: '16:00',
-            category: '교통',
-            amount: '-₩50,000',
-            description: '"해안 도로 드라이브"'
-        },
-        {
-            id: 3,
-            date: '2026.07.25',
-            summaryText: '또모다치 여름 바다 여행',
-            images: [img5, img6, img7, img8, img9, img10],
-            imageIcon: cameraSvg,
-            imageText: '사진 업로드 하기',
-            iconUrl: '🍰',
-            title: '서면카페',
-            time: '18:00',
-            category: '카페',
-            amount: '-₩18,000',
-            description: '서면역에서 또모다치 모임'
-        },
-        {
-            id: 4,
-            date: '2026.07.23',
-            summaryText: '우정 가득 캠핑 여행',
-            images: [img1, img2, img3, img4, img5, img6, img7, img8, img9, img10],
-            imageIcon: cameraSvg,
-            imageText: '사진 업로드 하기',
-            iconUrl: '🏝️',
-            title: '광안리 해변 산책',
-            time: '11:00',
-            category: '여행',
-            amount: '-₩15,000',
-            description: '여행 마지막 날, 광안리에서 보낸 즐거운 시간'
-        }
-    ];
 
     // Calendar logic
     const daysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
@@ -307,6 +313,39 @@ const TimelinePage = () => {
         }
     };
 
+    // Edit Post Logic
+    const openEditModal = (e, item) => {
+        e.stopPropagation();
+        setEditingItem({ ...item });
+        setIsEditModalOpen(true);
+    };
+
+    const closeEditModal = () => {
+        setIsEditModalOpen(false);
+        setEditingItem(null);
+    };
+
+    const handleEditChange = (field, value) => {
+        setEditingItem(prev => ({
+            ...prev,
+            [field]: value
+        }));
+    };
+
+    const handleSaveEdit = () => {
+        setTimelineData(prev => prev.map(item =>
+            item.id === editingItem.id ? editingItem : item
+        ));
+        closeEditModal();
+    };
+
+    const removeImage = (index) => {
+        setEditingItem(prev => ({
+            ...prev,
+            images: prev.images.filter((_, i) => i !== index)
+        }));
+    };
+
     // Grouping logic for rendering
     let lastDate = null;
 
@@ -380,6 +419,17 @@ const TimelinePage = () => {
                                                 {index === filteredData.length - 1 && <div className="timeline-line flex-rest"></div>}
                                             </div>
                                             <div className="timeline-card">
+                                                <div className="timeline-card-header">
+                                                    <div className="edit-post-container" title="게시글 수정" onClick={(e) => openEditModal(e, item)}>
+                                                        <button className="action-btn"></button>
+                                                        <div className="svg-container">
+                                                            <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
+                                                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                                                            </svg>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
                                                 <div className="timeline-card-image-area">
                                                     {item.images && item.images.length > 0 ? (
                                                         <div className="timeline-image-scroll">
@@ -491,6 +541,83 @@ const TimelinePage = () => {
                         <div className="calendar-modal-footer">
                             <button className="calendar-action-btn secondary" onClick={resetFilter}>초기화</button>
                             <button className="calendar-action-btn primary" onClick={() => setIsCalendarOpen(false)}>적용하기</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Modal */}
+            {isEditModalOpen && editingItem && (
+                <div className="edit-modal-overlay" onClick={closeEditModal}>
+                    <div className="edit-modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="edit-modal-header">
+                            <h2 className="edit-modal-title">게시글 수정</h2>
+                            <button className="edit-modal-close-btn" onClick={closeEditModal}>
+                                <X size={24} />
+                            </button>
+                        </div>
+                        <div className="edit-modal-body">
+                            <div className="edit-input-group">
+                                <label>제목</label>
+                                <input
+                                    type="text"
+                                    value={editingItem.title}
+                                    onChange={(e) => handleEditChange('title', e.target.value)}
+                                    placeholder="제목을 입력하세요"
+                                />
+                            </div>
+                            <div className="edit-row">
+                                <div className="edit-input-group flex-1">
+                                    <label>날짜</label>
+                                    <input
+                                        type="text"
+                                        value={editingItem.date}
+                                        onChange={(e) => handleEditChange('date', e.target.value)}
+                                        placeholder="YYYY.MM.DD"
+                                    />
+                                </div>
+                                <div className="edit-input-group flex-1">
+                                    <label>시간</label>
+                                    <input
+                                        type="text"
+                                        value={editingItem.time}
+                                        onChange={(e) => handleEditChange('time', e.target.value)}
+                                        placeholder="HH:MM"
+                                    />
+                                </div>
+                            </div>
+                            <div className="edit-input-group">
+                                <label>상세 내용</label>
+                                <textarea
+                                    value={editingItem.description}
+                                    onChange={(e) => handleEditChange('description', e.target.value)}
+                                    placeholder="내용을 입력하세요"
+                                    rows={4}
+                                />
+                            </div>
+                            <div className="edit-input-group">
+                                <label>사진 관리 ({editingItem.images.length}/10)</label>
+                                <div className="edit-image-list">
+                                    {editingItem.images.map((img, idx) => (
+                                        <div key={idx} className="edit-image-item">
+                                            <img src={img} alt="" />
+                                            <button className="remove-image-btn" onClick={() => removeImage(idx)}>
+                                                <X size={14} color="#FFF" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                    {editingItem.images.length < 10 && (
+                                        <div className="edit-add-image-placeholder">
+                                            <img src={plusSvg} alt="add" />
+                                            <span>추가</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="edit-modal-footer">
+                            <button className="edit-action-btn secondary" onClick={closeEditModal}>취소</button>
+                            <button className="edit-action-btn primary" onClick={handleSaveEdit}>저장하기</button>
                         </div>
                     </div>
                 </div>
