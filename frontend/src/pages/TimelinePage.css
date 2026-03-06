@@ -245,30 +245,36 @@
     font-weight: 800;
     font-size: 1.3rem;
     margin-bottom: 0;
+    transition: color 0.2s;
 }
 
 .summary-date-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     z-index: 1;
+    cursor: pointer;
+    transition: transform 0.3s;
+    padding: 4px 12px;
+    border-radius: 12px;
+}
+
+.summary-date-row:hover {
+    transform: scale(1.05);
+}
+
+.summary-date-row:hover .summary-date {
+    color: #E2886E;
 }
 
 .calendar-container {
     position: relative;
     width: 24px;
     height: 24px;
-    transition: .3s;
     display: flex;
     justify-content: center;
     align-items: center;
-    cursor: pointer;
     --icon-color: #D68571;
-    /* 날짜 텍스트와 동일한 색상 */
-}
-
-.calendar-container:hover {
-    transform: scale(1.1);
 }
 
 .calendar-container .svg-container {
@@ -284,9 +290,8 @@
     transition: fill 0.2s;
 }
 
-.calendar-container:hover .svg-outline {
+.summary-date-row:hover .calendar-container .svg-outline {
     fill: #E2886E;
-    /* 좀 더 강조된 오렌지 톤 */
 }
 
 .timeline-list {
@@ -870,6 +875,65 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 0;
+}
+
+.calendar-grid.months,
+.calendar-grid.years {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 10px 0;
+}
+
+.calendar-month-item,
+.calendar-year-item {
+    aspect-ratio: 2 / 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 12px;
+    background-color: #F8F6F2;
+    transition: all 0.2s;
+}
+
+.calendar-month-item:hover,
+.calendar-year-item:hover {
+    background-color: #F5F1EB;
+    transform: translateY(-2px);
+}
+
+.calendar-month-item.active,
+.calendar-year-item.active {
+    background-color: #E2886E;
+    color: white;
+}
+
+.calendar-current-month.clickable {
+    cursor: pointer;
+    padding: 6px 16px;
+    border-radius: 12px;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.calendar-current-month.clickable:hover {
+    transform: scale(1.05);
+    color: #E2886E;
+}
+
+.calendar-current-month.clickable:active {
+    transform: scale(0.95);
+}
+
+.calendar-header-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
 }
 
 .calendar-day {

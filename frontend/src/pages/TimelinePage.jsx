@@ -28,6 +28,7 @@ const TimelinePage = () => {
 
     // Filter states
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const [calendarView, setCalendarView] = useState('days'); // 'days', 'months', 'years'
     const [startDate, setStartDate] = useState(null);
     const [endDate, setEndDate] = useState(null);
     const [currentMonth, setCurrentMonth] = useState(new Date(2026, 6)); // Default to July 2026 as per data
@@ -202,32 +203,108 @@ const TimelinePage = () => {
         return true;
     });
 
+    const switchView = () => {
+        if (calendarView === 'days') setCalendarView('months');
+        else if (calendarView === 'months') setCalendarView('years');
+        else setCalendarView('days');
+    };
+
+    const handleMonthSelect = (monthIdx) => {
+        setCurrentMonth(new Date(currentMonth.getFullYear(), monthIdx));
+        setCalendarView('days');
+    };
+
+    const handleYearSelect = (year) => {
+        setCurrentMonth(new Date(year, currentMonth.getMonth()));
+        setCalendarView('months');
+    };
+
     const renderCalendar = () => {
         const year = currentMonth.getFullYear();
         const month = currentMonth.getMonth();
-        const totalDays = daysInMonth(year, month);
-        const startDay = firstDayOfMonth(year, month);
-        const days = [];
 
-        // Padding for empty days at start
-        for (let i = 0; i < startDay; i++) {
-            days.push(<div key={`empty-${i}`} className="calendar-day empty"></div>);
+        if (calendarView === 'days') {
+            const totalDays = daysInMonth(year, month);
+            const startDay = firstDayOfMonth(year, month);
+            const days = [];
+
+            for (let i = 0; i < startDay; i++) {
+                days.push(<div key={`empty-${i}`} className="calendar-day empty"></div>);
+            }
+
+            for (let d = 1; d <= totalDays; d++) {
+                const date = new Date(year, month, d);
+                days.push(
+                    <div
+                        key={d}
+                        className={`calendar-day ${isSelected(date)}`}
+                        onClick={() => handleDateClick(date)}
+                    >
+                        {d}
+                    </div>
+                );
+            }
+            return days;
         }
 
-        for (let d = 1; d <= totalDays; d++) {
-            const date = new Date(year, month, d);
-            days.push(
+        if (calendarView === 'months') {
+            const months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
+            return months.map((m, idx) => (
                 <div
-                    key={d}
-                    className={`calendar-day ${isSelected(date)}`}
-                    onClick={() => handleDateClick(date)}
+                    key={m}
+                    className={`calendar-month-item ${idx === month ? 'active' : ''}`}
+                    onClick={() => handleMonthSelect(idx)}
                 >
-                    {d}
+                    {m}
                 </div>
-            );
+            ));
         }
 
-        return days;
+        if (calendarView === 'years') {
+            const currentYear = new Date().getFullYear();
+            const years = [];
+            for (let y = currentYear - 5; y <= currentYear + 5; y++) {
+                years.push(
+                    <div
+                        key={y}
+                        className={`calendar-year-item ${y === year ? 'active' : ''}`}
+                        onClick={() => handleYearSelect(y)}
+                    >
+                        {y}
+                    </div>
+                );
+            }
+            return years;
+        }
+    };
+
+    const renderCalendarHeader = () => {
+        const year = currentMonth.getFullYear();
+        const month = currentMonth.getMonth();
+
+        if (calendarView === 'years') {
+            return <span className="calendar-header-title">년도 선택</span>;
+        }
+        if (calendarView === 'months') {
+            return <span className="calendar-header-title">{year}년</span>;
+        }
+        return <span className="calendar-header-title">{year}년 {month + 1}월</span>;
+    };
+
+    const handlePrev = () => {
+        if (calendarView === 'days') {
+            setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
+        } else if (calendarView === 'months') {
+            setCurrentMonth(new Date(currentMonth.getFullYear() - 1, currentMonth.getMonth()));
+        }
+    };
+
+    const handleNext = () => {
+        if (calendarView === 'days') {
+            setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
+        } else if (calendarView === 'months') {
+            setCurrentMonth(new Date(currentMonth.getFullYear() + 1, currentMonth.getMonth()));
+        }
     };
 
     // Grouping logic for rendering
@@ -281,9 +358,9 @@ const TimelinePage = () => {
                                         {isNewDate && (
                                             <div className="timeline-summary">
                                                 <img src={timelineBlue} alt="" className="summary-deco-left" />
-                                                <div className="summary-date-row">
+                                                <div className="summary-date-row" title="날짜 필터" onClick={() => { setIsCalendarOpen(true); setCalendarView('days'); }}>
                                                     <p className="summary-date">{item.date}</p>
-                                                    <div className="calendar-container" title="달력" onClick={() => setIsCalendarOpen(true)}>
+                                                    <div className="calendar-container">
                                                         <div className="svg-container">
                                                             <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
                                                                 <path d="M19 4H5C3.89 4 3 4.9 3 6V20C3 21.1 3.89 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM19 20H5V10H19V20ZM19 8H5V6H19V8ZM7 12H9V14H7V12ZM11 12H13V14H11V12ZM15 12H17V14H15V12ZM7 16H9V18H7V16ZM11 16H13V18H11V16ZM15 16H17V18H15V16Z"></path>
@@ -391,22 +468,24 @@ const TimelinePage = () => {
                 <div className="calendar-modal-overlay" onClick={() => setIsCalendarOpen(false)}>
                     <div className="calendar-modal-content" onClick={(e) => e.stopPropagation()}>
                         <div className="calendar-modal-header">
-                            <button className="nav-month-btn" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1))}>
+                            <button className="nav-month-btn" onClick={handlePrev}>
                                 <ChevronLeft size={20} />
                             </button>
-                            <h2 className="calendar-current-month">
-                                {currentMonth.getFullYear()}년 {currentMonth.getMonth() + 1}월
+                            <h2 className="calendar-current-month clickable" onClick={switchView}>
+                                {renderCalendarHeader()}
                             </h2>
-                            <button className="nav-month-btn" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1))}>
+                            <button className="nav-month-btn" onClick={handleNext}>
                                 <ChevronRight size={20} />
                             </button>
                         </div>
-                        <div className="calendar-weekdays">
-                            {['일', '월', '화', '수', '목', '금', '토'].map(day => (
-                                <div key={day} className="weekday">{day}</div>
-                            ))}
-                        </div>
-                        <div className="calendar-grid">
+                        {calendarView === 'days' && (
+                            <div className="calendar-weekdays">
+                                {['일', '월', '화', '수', '목', '금', '토'].map(day => (
+                                    <div key={day} className="weekday">{day}</div>
+                                ))}
+                            </div>
+                        )}
+                        <div className={`calendar-grid ${calendarView}`}>
                             {renderCalendar()}
                         </div>
                         <div className="calendar-modal-footer">
