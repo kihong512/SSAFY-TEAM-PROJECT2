@@ -46,6 +46,18 @@ const TimelinePage = () => {
     const editYearPickerRef = useRef(null);
     const editMonthPickerRef = useRef(null);
 
+    // Create states
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [newItem, setNewItem] = useState({
+        title: '',
+        date: '',
+        time: '',
+        category: '',
+        amount: '',
+        description: '',
+        images: []
+    });
+
     const initialTimelineData = [
         {
             id: 1,
@@ -109,7 +121,7 @@ const TimelinePage = () => {
 
     // 모달 오픈 시 배경 스크롤 방지
     useEffect(() => {
-        if (isEditModalOpen || isImgModalOpen || isCalendarOpen) {
+        if (isEditModalOpen || isCreateModalOpen || isImgModalOpen || isCalendarOpen) {
             document.body.style.overflow = 'hidden';
         } else {
             document.body.style.overflow = 'unset';
@@ -119,7 +131,7 @@ const TimelinePage = () => {
         return () => {
             document.body.style.overflow = 'unset';
         };
-    }, [isEditModalOpen, isImgModalOpen, isCalendarOpen]);
+    }, [isEditModalOpen, isCreateModalOpen, isImgModalOpen, isCalendarOpen]);
 
     // 모달 및 피커 외부 클릭 감지
     useEffect(() => {
@@ -370,16 +382,68 @@ const TimelinePage = () => {
         setIsEditModalOpen(false);
         setEditingItem(null);
         setEditViewDate(null);
-        setEditCalendarView('days');
         setIsEditDateCalendarOpen(false);
         setIsEditTimePickerOpen(false);
+        setEditCalendarView('days');
+    };
+
+    const openCreateModal = () => {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+
+        setNewItem({
+            title: '',
+            date: `${year}.${month}.${day}`,
+            time: `${hours}:${minutes}`,
+            category: '기타',
+            amount: '',
+            description: '',
+            images: []
+        });
+        setEditViewDate(now);
+        setEditCalendarView('days');
+        setIsCreateModalOpen(true);
+    };
+
+    const closeCreateModal = () => {
+        setIsCreateModalOpen(false);
+        setIsEditDateCalendarOpen(false);
+        setIsEditTimePickerOpen(false);
+        setEditCalendarView('days');
+    };
+
+    const handleCreateSave = () => {
+        if (!newItem.title.trim()) {
+            alert('제목을 입력해주세요.');
+            return;
+        }
+        const createdItem = {
+            ...newItem,
+            id: Date.now(),
+            imageIcon: cameraSvg,
+            imageText: '사진 업로드 하기',
+            iconUrl: '📝'
+        };
+        setTimelineData([createdItem, ...timelineData]);
+        closeCreateModal();
     };
 
     const handleEditChange = (field, value) => {
-        setEditingItem(prev => ({
-            ...prev,
-            [field]: value
-        }));
+        if (isEditModalOpen) {
+            setEditingItem(prev => ({
+                ...prev,
+                [field]: value
+            }));
+        } else if (isCreateModalOpen) {
+            setNewItem(prev => ({
+                ...prev,
+                [field]: value
+            }));
+        }
     };
 
     const handleSaveEdit = () => {
@@ -387,13 +451,6 @@ const TimelinePage = () => {
             item.id === editingItem.id ? editingItem : item
         ));
         closeEditModal();
-    };
-
-    const removeImage = (index) => {
-        setEditingItem(prev => ({
-            ...prev,
-            images: prev.images.filter((_, i) => i !== index)
-        }));
     };
 
     React.useEffect(() => {
@@ -407,47 +464,58 @@ const TimelinePage = () => {
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+    }, [isEditDateCalendarOpen, isEditTimePickerOpen]); // Added dependencies for clarity
 
     const handleEditDateSelect = (date) => {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const day = String(date.getDate()).padStart(2, '0');
-        setEditingItem({ ...editingItem, date: `${year}.${month}.${day}` });
+        const dateStr = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
+        handleEditChange('date', dateStr);
         setIsEditDateCalendarOpen(false);
     };
 
     const handleEditPrev = (e) => {
         e.stopPropagation();
         if (editCalendarView === 'days') {
-            setEditViewDate(new Date(editViewDate.getFullYear(), editViewDate.getMonth() - 1));
+            setEditViewDate(new Date(editViewDate.getFullYear(), editViewDate.getMonth() - 1, 1));
         } else if (editCalendarView === 'months') {
-            setEditViewDate(new Date(editViewDate.getFullYear() - 1, editViewDate.getMonth()));
+            setEditViewDate(new Date(editViewDate.getFullYear() - 1, editViewDate.getMonth(), 1));
         }
     };
 
     const handleEditNext = (e) => {
         e.stopPropagation();
         if (editCalendarView === 'days') {
-            setEditViewDate(new Date(editViewDate.getFullYear(), editViewDate.getMonth() + 1));
+            setEditViewDate(new Date(editViewDate.getFullYear(), editViewDate.getMonth() + 1, 1));
         } else if (editCalendarView === 'months') {
-            setEditViewDate(new Date(editViewDate.getFullYear() + 1, editViewDate.getMonth()));
+            setEditViewDate(new Date(editViewDate.getFullYear() + 1, editViewDate.getMonth(), 1));
         }
     };
 
     const handleEditMonthSelect = (idx) => {
-        setEditViewDate(new Date(editViewDate.getFullYear(), idx));
+        setEditViewDate(new Date(editViewDate.getFullYear(), idx, 1));
         setEditCalendarView('days');
     };
 
     const handleEditYearSelect = (year) => {
-        setEditViewDate(new Date(year, editViewDate.getMonth()));
+        setEditViewDate(new Date(year, editViewDate.getMonth(), 1));
         setEditCalendarView('months');
     };
 
+    const removeImage = (index) => {
+        if (isEditModalOpen) {
+            const newImages = [...editingItem.images];
+            newImages.splice(index, 1);
+            setEditingItem({ ...editingItem, images: newImages });
+        } else if (isCreateModalOpen) {
+            const newImages = [...newItem.images];
+            newImages.splice(index, 1);
+            setNewItem({ ...newItem, images: newImages });
+        }
+    };
+
     const renderEditCalendar = () => {
-        if (!editingItem || !editViewDate) return null;
-        const currentDate = new Date(editingItem.date.replace(/\./g, '-'));
+        const currentItem = isEditModalOpen ? editingItem : newItem;
+        if (!currentItem || !editViewDate) return null;
+        const currentDate = new Date(currentItem.date.replace(/\./g, '-'));
         const year = editViewDate.getFullYear();
         const month = editViewDate.getMonth();
 
@@ -502,9 +570,8 @@ const TimelinePage = () => {
                         for (let d = 1; d <= totalDays; d++) {
                             const date = new Date(year, month, d);
                             const isSelected = date.getDate() === currentDate.getDate() && date.getMonth() === currentDate.getMonth() && date.getFullYear() === currentDate.getFullYear();
-                            const isToday = date.toDateString() === new Date().toDateString();
                             days.push(
-                                <div key={d} className={`calendar-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}`} onClick={() => handleEditDateSelect(date)}>
+                                <div key={d} className={`calendar-day ${isSelected ? 'selected' : ''}`} onClick={() => handleEditDateSelect(date)}>
                                     {d}
                                 </div>
                             );
@@ -517,13 +584,14 @@ const TimelinePage = () => {
     };
 
     const renderTimePicker = () => {
+        const currentItem = isEditModalOpen ? editingItem : newItem;
         const times = [];
         for (let h = 0; h < 24; h++) {
             const hStr = String(h).padStart(2, '0');
             ['00', '30'].forEach(m => {
                 const timeStr = `${hStr}:${m}`;
                 times.push(
-                    <div key={timeStr} className={`time-picker-item ${editingItem.time === timeStr ? 'active' : ''}`} onClick={() => handleEditTimeSelect(timeStr)}>
+                    <div key={timeStr} className={`time-picker-item ${currentItem.time === timeStr ? 'active' : ''}`} onClick={() => handleEditTimeSelect(timeStr)}>
                         {timeStr}
                     </div>
                 );
@@ -533,7 +601,7 @@ const TimelinePage = () => {
     };
 
     const handleEditTimeSelect = (time) => {
-        setEditingItem({ ...editingItem, time: time });
+        handleEditChange('time', time);
         setIsEditTimePickerOpen(false);
     };
 
@@ -574,7 +642,7 @@ const TimelinePage = () => {
             result += ':';
         }
 
-        setEditingItem({ ...editingItem, time: result });
+        handleEditChange('time', result);
     };
 
     // Grouping logic for rendering
@@ -596,14 +664,14 @@ const TimelinePage = () => {
                             <span className="header-title-text">한강 나들이 모임</span>
                             <ChevronDown size={24} />
                         </h1>
-                        <button className="timeline-edit-btn desktop-only-flex">
+                        <button className="timeline-edit-btn desktop-only-flex" onClick={openCreateModal}>
                             <img src={pencilSvg} alt="edit" className="pencil-icon" />
                         </button>
                     </div>
                 </div>
 
                 <div className="header-actions mobile-only-flex">
-                    <button className="icon-btn-sm">
+                    <button className="icon-btn-sm" onClick={openCreateModal}>
                         <img src={pencilSvg} alt="edit" className="pencil-icon" style={{ width: '1.2rem', height: '1.2rem' }} />
                     </button>
                     <button className="icon-btn-sm"><Bell size={20} /></button>
@@ -841,7 +909,7 @@ const TimelinePage = () => {
                                     name="description"
                                     value={editingItem.description}
                                     onChange={(e) => handleEditChange('description', e.target.value)}
-                                    placeholder="어떤 일이 있었나요?"
+                                    placeholder="상세 내용을 작성해 보세요."
                                 />
                             </div>
 
@@ -922,6 +990,101 @@ const TimelinePage = () => {
                     </div>
                 )
             }
+
+            {/* Create Modal */}
+            {isCreateModalOpen && (
+                <div className="edit-modal-overlay">
+                    <div className="edit-modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="edit-modal-header">
+                            <h2 className="edit-modal-title">게시글 작성</h2>
+                            <button className="edit-modal-close-btn" onClick={closeCreateModal}>
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <div className="edit-modal-body">
+                            <div className="edit-input-group">
+                                <label>제목</label>
+                                <input
+                                    type="text"
+                                    className="edit-title-input"
+                                    value={newItem.title}
+                                    onChange={(e) => handleEditChange('title', e.target.value)}
+                                    placeholder="제목을 입력하세요"
+                                />
+                            </div>
+                            <div className="edit-row">
+                                <div className="edit-input-group flex-1 clickable" ref={editDateRef}>
+                                    <label>날짜</label>
+                                    <input
+                                        type="text"
+                                        value={newItem.date}
+                                        readOnly
+                                        onClick={() => {
+                                            setIsEditDateCalendarOpen(!isEditDateCalendarOpen);
+                                            setIsEditTimePickerOpen(false);
+                                            setEditCalendarView('days');
+                                        }}
+                                    />
+                                    {isEditDateCalendarOpen && (
+                                        <div className="edit-picker-container date-picker">
+                                            {renderEditCalendar()}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="edit-input-group flex-1 clickable" ref={editTimeRef}>
+                                    <label>시간</label>
+                                    <input
+                                        type="text"
+                                        value={newItem.time}
+                                        onChange={(e) => handleEditTimeChange(e.target.value)}
+                                        onClick={() => { setIsEditTimePickerOpen(!isEditTimePickerOpen); setIsEditDateCalendarOpen(false); }}
+                                        placeholder="00:00"
+                                        maxLength={5}
+                                    />
+                                    {isEditTimePickerOpen && (
+                                        <div className="edit-picker-container time-picker">
+                                            {renderTimePicker()}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="edit-input-group">
+                                <label>상세 내용</label>
+                                <textarea
+                                    name="description"
+                                    value={newItem.description}
+                                    onChange={(e) => handleEditChange('description', e.target.value)}
+                                    placeholder="상세 내용을 작성해 주세요"
+                                />
+                            </div>
+
+                            <div className="edit-input-group">
+                                <label>사진 관리 ({newItem.images.length}/10)</label>
+                                <div className="edit-image-list">
+                                    {newItem.images.map((img, idx) => (
+                                        <div key={idx} className="edit-image-item">
+                                            <img src={img} alt="" />
+                                            <button className="remove-image-btn" onClick={() => removeImage(idx)}>
+                                                <X size={14} color="#FFF" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                    {newItem.images.length < 10 && (
+                                        <div className="edit-add-image-placeholder">
+                                            <Plus size={24} />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="edit-modal-footer">
+                            <button className="edit-action-btn secondary" onClick={closeCreateModal}>취소</button>
+                            <button className="edit-action-btn primary" onClick={handleCreateSave}>저장하기</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div >
     );
 };

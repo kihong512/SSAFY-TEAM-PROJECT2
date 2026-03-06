@@ -1387,8 +1387,6 @@
 
 .edit-action-btn.primary:hover {
     background-color: #D67A60;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(226, 136, 110, 0.3);
 }
 
 .edit-action-btn.secondary {
@@ -1415,38 +1413,42 @@
     left: 0;
     background-color: white;
     border-radius: 20px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-    z-index: 1000;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
     border: 1px solid #F3F4F6;
-    animation: pickerSlide 0.2s ease-out;
+    z-index: 1000;
+    overflow: hidden;
+    animation: pickerFadeIn 0.2s ease-out;
 }
 
-@keyframes pickerSlide {
+@keyframes pickerFadeIn {
     from {
         opacity: 0;
-        margin-top: -10px;
+        transform: translateY(-10px);
     }
 
     to {
         opacity: 1;
-        margin-top: 0;
+        transform: translateY(0);
     }
 }
 
 .edit-picker-header {
+    padding: 12px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-bottom: 12px;
-    margin-bottom: 12px;
     border-bottom: 1px solid #F3F4F6;
-    position: relative;
 }
 
-.picker-header-title {
+.picker-header-center {
+    display: flex;
+    gap: 8px;
     font-size: 0.95rem;
     font-weight: 800;
     color: #111827;
+}
+
+.picker-header-title {
     cursor: pointer;
     padding: 0 4px;
     transition: color 0.2s;
@@ -1490,13 +1492,13 @@
 
 .year-picker-overlay {
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(-50%) translateY(0);
     top: 30px;
 }
 
 .month-picker-overlay {
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(-50%) translateY(0);
     top: 30px;
 }
 
@@ -1532,7 +1534,7 @@
 
 .edit-picker-container.time-picker {
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(-50%) translateY(0);
     width: 120px;
     max-height: 200px;
     overflow-y: auto;
@@ -1550,14 +1552,12 @@
     border-radius: 12px;
     cursor: pointer;
     font-size: 0.95rem;
-    font-weight: 600;
+    font-weight: 700;
     transition: all 0.2s;
-    color: #4B5563;
 }
 
 .time-picker-item:hover {
-    background-color: #F3F4F6;
-    color: #111827;
+    background-color: #F9FAFB;
 }
 
 .time-picker-item.active {
@@ -1570,6 +1570,7 @@
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 4px;
+    margin-top: 12px;
 }
 
 .edit-picker-container .calendar-day {
@@ -1577,23 +1578,20 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    cursor: pointer;
     border-radius: 50%;
     font-size: 0.85rem;
-    font-weight: 600;
+    font-weight: 700;
+    color: #4B5563;
+    cursor: pointer;
     transition: all 0.2s;
 }
 
 .edit-picker-container .calendar-day:hover:not(.empty) {
-    background-color: #F1DFD5;
+    background-color: #F3F4F6;
+    color: #111827;
 }
 
 .edit-picker-container .calendar-day.selected {
     background-color: #E2886E;
     color: white;
-}
-
-.edit-picker-container .calendar-day.today {
-    color: #E2886E;
-    font-weight: 800;
 }
