@@ -1558,6 +1558,11 @@
     cursor: grabbing;
 }
 
+.edit-image-item.drag-over {
+    opacity: 0.4;
+    transform: scale(0.96);
+}
+
 .drag-handle-indicator {
     position: absolute;
     bottom: 5px;

@@ -1263,10 +1263,11 @@ const TimelinePage = () => {
                                     {editingItem.images.map((img, idx) => (
                                         <div
                                             key={idx}
-                                            className={`edit-image-item${draggingIndex === idx ? ' dragging' : ''}`}
+                                            className={`edit-image-item${draggingIndex === idx ? ' dragging' : dragOverIndex === idx ? ' drag-over' : ''}`}
                                             draggable
                                             onDragStart={(e) => handleImageDragStart(e, idx)}
                                             onDragOver={(e) => handleImageDragOver(e, idx)}
+                                            onDragLeave={handleImageDragLeave}
                                             onDrop={(e) => handleImageDrop(e, idx)}
                                             onDragEnd={handleImageDragEnd}
                                         >
@@ -1428,10 +1429,11 @@ const TimelinePage = () => {
                                     {newItem.images.map((img, idx) => (
                                         <div
                                             key={idx}
-                                            className={`edit-image-item${draggingIndex === idx ? ' dragging' : ''}`}
+                                            className={`edit-image-item${draggingIndex === idx ? ' dragging' : dragOverIndex === idx ? ' drag-over' : ''}`}
                                             draggable
                                             onDragStart={(e) => handleImageDragStart(e, idx)}
                                             onDragOver={(e) => handleImageDragOver(e, idx)}
+                                            onDragLeave={handleImageDragLeave}
                                             onDrop={(e) => handleImageDrop(e, idx)}
                                             onDragEnd={handleImageDragEnd}
                                         >
