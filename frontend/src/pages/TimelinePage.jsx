@@ -8,7 +8,8 @@ import {
     ChevronDown,
     Trash2,
     Pencil,
-    MapPin
+    MapPin,
+    MessageSquare
 } from 'lucide-react';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
@@ -74,6 +75,39 @@ const TimelinePage = () => {
     const [deleteConfirm, setDeleteConfirm] = useState(null); // { timelineId, commentId }
     const [postToDelete, setPostToDelete] = useState(null); // postId
     const [expandedAddressId, setExpandedAddressId] = useState(null); // ID of expanded address
+
+    // Place Search states
+    const [isPlaceSearchOpen, setIsPlaceSearchOpen] = useState(false);
+    const [placeKeyword, setPlaceKeyword] = useState('');
+    const [placeResults, setPlaceResults] = useState([]);
+    const [placeSearchTarget, setPlaceSearchTarget] = useState('new'); // 'new' or 'editing'
+    const [isKakaoReady, setIsKakaoReady] = useState(false);
+
+    useEffect(() => {
+        const loadKakaoSDK = () => {
+            if (window.kakao && window.kakao.maps) {
+                window.kakao.maps.load(() => setIsKakaoReady(true));
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.id = 'kakao-maps-sdk';
+            script.type = 'text/javascript';
+            script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=02a6d797564dc39607bf845d519992b8&libraries=services&autoload=false`;
+
+            script.onload = () => {
+                window.kakao.maps.load(() => setIsKakaoReady(true));
+            };
+
+            script.onerror = () => {
+                console.error('Failed to load Kakao Maps SDK');
+            };
+
+            document.head.appendChild(script);
+        };
+
+        loadKakaoSDK();
+    }, []);
 
     const initialTimelineData = [
         {
@@ -582,27 +616,54 @@ const TimelinePage = () => {
         closeEditModal();
     };
 
-    const handleAddressSearch = () => {
-        const width = 500;
-        const height = 600;
+    const handleAddressSearch = (target) => {
+        setPlaceSearchTarget(target);
+        setPlaceKeyword('');
+        setPlaceResults([]);
+        setIsPlaceSearchOpen(true);
+    };
 
-        new window.daum.Postcode({
-            oncomplete: (data) => {
-                let fullAddress = data.roadAddress;
-                let extraAddress = '';
+    const searchPlaces = (keyword) => {
+        if (!keyword.trim()) return;
 
-                if (data.addressType === 'R') {
-                    if (data.bname !== '') extraAddress += data.bname;
-                    if (data.buildingName !== '') extraAddress += (extraAddress !== '' ? `, ${data.buildingName}` : data.buildingName);
-                    fullAddress += (extraAddress !== '' ? ` (${extraAddress})` : '');
-                }
-
-                handleEditChange('address', fullAddress);
+        const executeSearch = () => {
+            if (!window.kakao || !window.kakao.maps || !window.kakao.maps.services) {
+                alert('카카오 지도 서비스 라이브러리가 로드되지 않았습니다. 강력 새로고침(Ctrl+F5) 후 잠시만 기다려 주세요.');
+                return;
             }
-        }).open({
-            left: (window.screen.width / 2) - (width / 2),
-            top: (window.screen.height / 2) - (height / 2)
-        });
+            const ps = new window.kakao.maps.services.Places();
+            ps.keywordSearch(keyword, (data, status) => {
+                if (status === window.kakao.maps.services.Status.OK) {
+                    setPlaceResults(data);
+                } else if (status === window.kakao.maps.services.Status.ZERO_RESULT) {
+                    setPlaceResults([]);
+                    alert('검색 결과가 없습니다.');
+                } else {
+                    alert(`검색 중 오류가 발생했습니다. (상태: ${status})\n카카오 개발자 콘솔에 도메인이 올바르게 등록되었는지 확인이 필요합니다.`);
+                }
+            });
+        };
+
+        if (isKakaoReady && window.kakao && window.kakao.maps && window.kakao.maps.services) {
+            executeSearch();
+        } else if (window.kakao && window.kakao.maps) {
+            window.kakao.maps.load(executeSearch);
+        } else {
+            alert('카카오 지도 API를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+        }
+    };
+
+    const selectPlace = (place) => {
+        const address = place.road_address_name || place.address_name;
+        const placeName = place.place_name;
+        const displayAddress = `${placeName} (${address})`;
+
+        if (placeSearchTarget === 'new') {
+            setNewItem(prev => ({ ...prev, address: displayAddress }));
+        } else {
+            setEditingItem(prev => ({ ...prev, address: displayAddress }));
+        }
+        setIsPlaceSearchOpen(false);
     };
 
     const toggleAddressExpand = (e, id) => {
@@ -819,7 +880,7 @@ const TimelinePage = () => {
                     <div className="title-group">
                         <h1 className="header-title">
                             <span className="header-title-text">한강 나들이 모임</span>
-                            <ChevronDown size={24} />
+                            <ChevronDown size={24} className="chevron-down-icon" />
                         </h1>
                         <button className="timeline-edit-btn desktop-only-flex" onClick={openCreateModal}>
                             <img src={pencilSvg} alt="edit" className="pencil-icon" />
@@ -875,12 +936,13 @@ const TimelinePage = () => {
                                             </div>
                                             <div className="timeline-card">
                                                 <div className="timeline-card-header">
+                                                    <h3 className="info-title">{item.title}</h3>
                                                     <div className="card-top-actions">
                                                         <div className="edit-post-container" title="게시글 수정" onClick={(e) => openEditModal(e, item)}>
-                                                            <Pencil size={18} className="pencil-icon-lucide" />
+                                                            <Pencil size={22} className="pencil-icon-lucide" />
                                                         </div>
                                                         <div className="delete-post-container" title="게시글 삭제" onClick={() => handleDeletePostIconClick(item.id)}>
-                                                            <Trash2 size={18} className="trash-icon" />
+                                                            <Trash2 size={22} className="trash-icon" />
                                                         </div>
                                                     </div>
                                                 </div>
@@ -931,7 +993,6 @@ const TimelinePage = () => {
                                                     <div className="info-main">
                                                         <div className="info-left">
                                                             <div className="info-text-group">
-                                                                <h3 className="info-title">{item.title}</h3>
                                                                 <p
                                                                     className={`info-meta ${expandedAddressId === item.id ? 'expanded' : ''}`}
                                                                     onClick={(e) => toggleAddressExpand(e, item.id)}
@@ -949,13 +1010,7 @@ const TimelinePage = () => {
                                                     )}
                                                     <div className="timeline-card-actions">
                                                         <div className="comment-container" title="댓글" onClick={() => toggleComments(item.id)}>
-                                                            <button className="action-btn" id={`comment-${item.id}`}></button>
-                                                            <div className="svg-container">
-                                                                <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
-                                                                    <path d="M12 2C6.48 2 2 6.48 2 12C2 13.59 2.38 15.09 3.06 16.42L2 22L7.58 20.94C8.91 21.62 10.41 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C10.67 20 9.42 19.66 8.33 19.06L5.34 19.63L5.91 16.67C5.31 15.58 5 14.33 5 13C5 8.58 8.58 5 13 5C17.42 5 21 8.58 21 13C21 17.42 17.42 21 13 21H12Z">
-                                                                    </path>
-                                                                </svg>
-                                                            </div>
+                                                            <MessageSquare size={20} className="comment-icon-lucide" />
                                                             {item.comments && item.comments.length > 0 && (
                                                                 <span className="comment-count">+{item.comments.length}</span>
                                                             )}
@@ -1356,6 +1411,50 @@ const TimelinePage = () => {
                         <div className="delete-modal-footer">
                             <button className="delete-action-btn secondary" onClick={cancelDeletePost}>취소</button>
                             <button className="delete-action-btn danger" onClick={confirmDeletePost}>삭제하기</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Place Search Modal */}
+            {isPlaceSearchOpen && (
+                <div className="place-search-overlay" onClick={() => setIsPlaceSearchOpen(false)}>
+                    <div className="place-search-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="place-search-header">
+                            <h3 className="place-search-title">장소 검색</h3>
+                            <button className="place-search-close" onClick={() => setIsPlaceSearchOpen(false)}>
+                                <X size={20} />
+                            </button>
+                        </div>
+                        <div className="place-search-body">
+                            <div className="place-search-input-group">
+                                <input
+                                    type="text"
+                                    placeholder="장소나 주소를 입력하세요 (예: 강남역)"
+                                    value={placeKeyword}
+                                    onChange={(e) => setPlaceKeyword(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && searchPlaces(placeKeyword)}
+                                    autoFocus
+                                />
+                                <button className="place-search-btn" onClick={() => searchPlaces(placeKeyword)}>검색</button>
+                            </div>
+                            <div className="place-search-results">
+                                {placeResults.length > 0 ? (
+                                    placeResults.map((place, idx) => (
+                                        <div key={idx} className="place-result-item" onClick={() => selectPlace(place)}>
+                                            <div className="place-info-top">
+                                                <span className="place-name">{place.place_name}</span>
+                                                <span className="place-category">{place.category_name.split(' > ').pop()}</span>
+                                            </div>
+                                            <div className="place-address">{place.road_address_name || place.address_name}</div>
+                                        </div>
+                                    ))
+                                ) : (
+                                    <div className="place-no-results">
+                                        <p>검색 결과가 없습니다.</p>
+                                        <span>장소명이나 주소로 검색해 보세요!</span>
+                                    </div>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>

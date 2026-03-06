@@ -52,13 +52,16 @@
 .header-title {
     font-size: 1.25rem;
     font-weight: 800;
-    color: var(--color-text-main);
+    color: #111827;
     display: flex;
     align-items: center;
     gap: 4px;
-    /* Tighter gap for icon adjacency */
     min-width: 0;
     max-width: 100%;
+}
+
+.header-title svg {
+    color: #111827;
 }
 
 .header-title-text {
@@ -356,13 +359,25 @@
 }
 
 .timeline-card-header {
-    height: 52px;
+    padding: 16px 20px;
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
-    padding: 0 20px;
     background-color: white;
     border-bottom: 1px solid #F9FAFB;
+    gap: 12px;
+}
+
+.timeline-card-header .info-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .timeline-card-image-area {
@@ -488,19 +503,21 @@
 }
 
 .timeline-card-info {
-    padding: 20px 24px;
+    padding: 16px 24px 20px;
 }
 
 .info-main {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
 }
 
 .info-left {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 12px;
+    flex: 1;
+    min-width: 0;
 }
 
 .info-icon {
@@ -516,20 +533,31 @@
 
 .info-text-group {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
 }
 
 .info-title {
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 800;
-    color: var(--color-text-main);
-    margin-bottom: 4px;
+    color: #111827;
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .info-meta {
-    font-size: 0.75rem;
-    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    color: #6B7280;
     font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .info-right {
@@ -538,10 +566,11 @@
 }
 
 .info-amount {
-    color: #D67D8C;
-    /* Pink color for amount in the image */
+    color: #E2886E;
     font-weight: 800;
     font-size: 0.95rem;
+    white-space: nowrap;
+    margin-left: 12px;
 }
 
 .info-description {
@@ -1646,10 +1675,12 @@
 
 /* Address Ellipsis and Desktop Full View */
 .info-meta {
+    font-size: 0.8rem;
+    color: #6B7280;
+    font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 200px;
     display: inline-block;
     vertical-align: middle;
     cursor: pointer;
@@ -1675,6 +1706,56 @@
     display: block;
 }
 
+.delete-post-container {
+    padding: 6px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #EF4444;
+}
+
+.delete-post-container:hover {
+    transform: scale(1.15);
+    background-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #EF4444 !important;
+}
+
+.delete-post-container:active {
+    transform: scale(0.95);
+    color: #EF4444 !important;
+}
+
+.edit-post-container {
+    padding: 6px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: #6B7280;
+}
+
+.edit-post-container:hover {
+    transform: scale(1.15);
+    background-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.comment-icon-lucide {
+    color: #9CA3AF;
+    transition: all 0.2s;
+}
+
+.comment-container:hover .comment-icon-lucide {
+    color: #E2886E;
+    transform: scale(1.1);
+}
+
 /* Mobile Layout for Price and Meta */
 @media (max-width: 600px) {
     .info-main {
@@ -1685,11 +1766,11 @@
 
     .info-right {
         align-self: flex-start;
-        padding-top: 4px;
     }
 
     .info-amount {
-        font-size: 1.1rem;
+        font-size: 1rem;
+        margin-left: 0;
     }
 }
 
@@ -1965,4 +2046,128 @@
         opacity: 1;
         transform: translateY(0);
     }
+}
+
+/* Place Search Modal Styles */
+.place-search-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 6000;
+}
+
+.place-search-content {
+    width: 450px;
+    height: 600px;
+    background: white;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.place-search-header {
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #F3F4F6;
+}
+
+.place-search-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #111827;
+}
+
+.place-search-close {
+    background: none;
+    border: none;
+    color: #9CA3AF;
+    cursor: pointer;
+    padding: 4px;
+    transition: color 0.2s;
+}
+
+.place-search-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    min-height: 0;
+}
+
+.place-search-input-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.place-search-input-group input {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid #E5E7EB;
+    font-size: 0.95rem;
+}
+
+.place-search-btn {
+    padding: 0 20px;
+    background-color: #E2886E;
+    color: white;
+    border-radius: 12px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.place-search-results {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.place-result-item {
+    padding: 16px;
+    background-color: #F9FAFB;
+    border-radius: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.place-result-item:hover {
+    background-color: #FEF4ED;
+    border-color: #F5DBD0;
+}
+
+@media (max-width: 600px) {
+    .place-search-content {
+        width: 95%;
+        height: 80vh;
+    }
+}
+
+/* --- Final UI Refinements Overlay --- */
+.header-title .chevron-down-icon {
+    color: #111827 !important;
+}
+
+.comment-action-btn.delete {
+    color: #EF4444 !important;
+}
+
+.comment-action-btn.delete:hover,
+.comment-action-btn.delete:active {
+    color: #EF4444 !important;
+    text-decoration: underline;
 }
