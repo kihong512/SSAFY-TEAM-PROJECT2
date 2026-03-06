@@ -67,6 +67,7 @@ button {
   border: none;
   background: none;
   transition: all 0.2s ease-in-out;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:active {
