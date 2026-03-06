@@ -60,7 +60,7 @@ const TimelinePage = () => {
         title: '',
         date: '',
         time: '',
-        category: '',
+        address: '',
         amount: '',
         description: '',
         images: []
@@ -84,7 +84,7 @@ const TimelinePage = () => {
             iconUrl: '☕',
             title: '해운대 카페',
             time: '14:30',
-            category: '카페',
+            address: '부산광역시 해운대구 우동 1234',
             amount: '-₩32,500',
             description: '바다가 보이는 예쁜 카페',
             comments: [
@@ -102,7 +102,7 @@ const TimelinePage = () => {
             iconUrl: '⛽',
             title: '드라이브 주유소',
             time: '16:00',
-            category: '교통',
+            address: '부산광역시 기장군 해안로 567',
             amount: '-₩50,000',
             description: '"해안 도로 드라이브"',
             comments: []
@@ -117,7 +117,7 @@ const TimelinePage = () => {
             iconUrl: '🍰',
             title: '서면카페',
             time: '18:00',
-            category: '카페',
+            address: '부산광역시 부산진구 중앙대로 789',
             amount: '-₩18,000',
             description: '서면역에서 또모다치 모임',
             comments: [
@@ -134,7 +134,7 @@ const TimelinePage = () => {
             iconUrl: '🏝️',
             title: '광안리 해변 산책',
             time: '11:00',
-            category: '여행',
+            address: '부산광역시 수영구 광안해변로 123',
             amount: '-₩15,000',
             description: '여행 마지막 날, 광안리에서 보낸 즐거운 시간'
         }
@@ -422,7 +422,7 @@ const TimelinePage = () => {
             title: '',
             date: `${year}.${month}.${day}`,
             time: `${hours}:${minutes}`,
-            category: '기타',
+            address: '',
             amount: '',
             description: '',
             images: []
@@ -902,7 +902,7 @@ const TimelinePage = () => {
                                                         <div className="info-left">
                                                             <div className="info-text-group">
                                                                 <h3 className="info-title">{item.title}</h3>
-                                                                <p className="info-meta">{item.time} · {item.category}</p>
+                                                                <p className="info-meta">{item.time} · {item.address}</p>
                                                             </div>
                                                         </div>
                                                         <div className="info-right">
