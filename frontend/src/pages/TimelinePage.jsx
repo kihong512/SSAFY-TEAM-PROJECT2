@@ -16,32 +16,37 @@ import img9 from '../assets/풍경9.jpg';
 import img10 from '../assets/풍경10.jpg';
 import timelineBlue from '../assets/timeline_blue.png';
 import timelinePink from '../assets/timeline_pink.png';
-import calendarSvg from '../assets/calendar.svg';
 import './TimelinePage.css';
 
 const TimelinePage = () => {
     const navigate = useNavigate();
 
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isImgModalOpen, setIsImgModalOpen] = useState(false);
     const [modalImages, setModalImages] = useState([]);
     const [activeImageIndex, setActiveImageIndex] = useState(0);
     const modalScrollRef = useRef(null);
+
+    // Filter states
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const [startDate, setStartDate] = useState(null);
+    const [endDate, setEndDate] = useState(null);
+    const [currentMonth, setCurrentMonth] = useState(new Date(2026, 6)); // Default to July 2026 as per data
 
     const handleBack = () => {
         navigate(-1);
     };
 
-    const openModal = (images, index) => {
+    const openImgModal = (images, index) => {
         setModalImages(images);
         setActiveImageIndex(index);
-        setIsModalOpen(true);
+        setIsImgModalOpen(true);
     };
 
-    const closeModal = () => {
-        setIsModalOpen(false);
+    const closeImgModal = () => {
+        setIsImgModalOpen(false);
     };
 
-    const handleModalScroll = () => {
+    const handleImgModalScroll = () => {
         if (modalScrollRef.current) {
             const scrollLeft = modalScrollRef.current.scrollLeft;
             const itemWidth = modalScrollRef.current.clientWidth;
@@ -73,28 +78,28 @@ const TimelinePage = () => {
     };
 
     React.useEffect(() => {
-        if (isModalOpen && modalScrollRef.current) {
+        if (isImgModalOpen && modalScrollRef.current) {
             const itemWidth = modalScrollRef.current.clientWidth;
             modalScrollRef.current.scrollLeft = activeImageIndex * itemWidth;
         }
-    }, [isModalOpen]);
+    }, [isImgModalOpen]);
 
     React.useEffect(() => {
         const handleKeyDown = (e) => {
-            if (!isModalOpen) return;
+            if (!isImgModalOpen) return;
 
             if (e.key === 'ArrowRight') {
                 nextImage();
             } else if (e.key === 'ArrowLeft') {
                 prevImage();
             } else if (e.key === 'Escape') {
-                closeModal();
+                closeImgModal();
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isModalOpen, activeImageIndex, modalImages.length]);
+    }, [isImgModalOpen, activeImageIndex, modalImages.length]);
 
     const timelineData = [
         {
@@ -155,12 +160,81 @@ const TimelinePage = () => {
         }
     ];
 
+    // Calendar logic
+    const daysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
+    const firstDayOfMonth = (year, month) => new Date(year, month, 1).getDay();
+
+    const handleDateClick = (date) => {
+        if (!startDate || (startDate && endDate)) {
+            setStartDate(date);
+            setEndDate(null);
+        } else if (startDate && !endDate) {
+            if (date < startDate) {
+                setEndDate(startDate);
+                setStartDate(date);
+            } else {
+                setEndDate(date);
+            }
+        }
+    };
+
+    const isSelected = (date) => {
+        if (startDate && date.getTime() === startDate.getTime()) return 'selected start';
+        if (endDate && date.getTime() === endDate.getTime()) return 'selected end';
+        if (startDate && endDate && date > startDate && date < endDate) return 'in-range';
+        return '';
+    };
+
+    const resetFilter = () => {
+        setStartDate(null);
+        setEndDate(null);
+    };
+
+    const filteredData = timelineData.filter(item => {
+        if (!startDate) return true;
+        const itemDate = new Date(item.date.replace(/\./g, '-'));
+        if (startDate && !endDate) {
+            return itemDate.getTime() === startDate.getTime();
+        }
+        if (startDate && endDate) {
+            return itemDate >= startDate && itemDate <= endDate;
+        }
+        return true;
+    });
+
+    const renderCalendar = () => {
+        const year = currentMonth.getFullYear();
+        const month = currentMonth.getMonth();
+        const totalDays = daysInMonth(year, month);
+        const startDay = firstDayOfMonth(year, month);
+        const days = [];
+
+        // Padding for empty days at start
+        for (let i = 0; i < startDay; i++) {
+            days.push(<div key={`empty-${i}`} className="calendar-day empty"></div>);
+        }
+
+        for (let d = 1; d <= totalDays; d++) {
+            const date = new Date(year, month, d);
+            days.push(
+                <div
+                    key={d}
+                    className={`calendar-day ${isSelected(date)}`}
+                    onClick={() => handleDateClick(date)}
+                >
+                    {d}
+                </div>
+            );
+        }
+
+        return days;
+    };
+
     // Grouping logic for rendering
     let lastDate = null;
 
     return (
         <div className="timeline-page">
-            {/* Desktop-only fixed top bar for social actions */}
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
@@ -168,7 +242,6 @@ const TimelinePage = () => {
                 </div>
             </header>
 
-            {/* Timeline navigation header - sticky on both but structure matches GroupDetailPage on mobile */}
             <header className="timeline-header">
                 <div className="timeline-header-left">
                     <div className="title-group">
@@ -182,7 +255,6 @@ const TimelinePage = () => {
                     </div>
                 </div>
 
-                {/* Mobile-only social actions (Pencil, Bell, Menu) to match GroupDetailPage mobile layout */}
                 <div className="header-actions mobile-only-flex">
                     <button className="icon-btn-sm">
                         <img src={pencilSvg} alt="edit" className="pencil-icon" style={{ width: '1.2rem', height: '1.2rem' }} />
@@ -194,119 +266,161 @@ const TimelinePage = () => {
 
             <div className="timeline-content">
                 <div className="timeline-list">
-                    {timelineData
-                        .sort((a, b) => {
-                            if (b.date !== a.date) return b.date.localeCompare(a.date);
-                            return b.time.localeCompare(a.time);
-                        })
-                        .map((item, index) => {
-                            const isNewDate = item.date !== lastDate;
-                            lastDate = item.date;
+                    {filteredData.length > 0 ? (
+                        filteredData
+                            .sort((a, b) => {
+                                if (b.date !== a.date) return b.date.localeCompare(a.date);
+                                return b.time.localeCompare(a.time);
+                            })
+                            .map((item, index) => {
+                                const isNewDate = item.date !== lastDate;
+                                lastDate = item.date;
 
-                            return (
-                                <React.Fragment key={item.id}>
-                                    {isNewDate && (
-                                        <div className="timeline-summary">
-                                            <img src={timelineBlue} alt="" className="summary-deco-left" />
-                                            <div className="summary-date-row">
-                                                <p className="summary-date">{item.date}</p>
-                                                <img src={calendarSvg} alt="calendar" className="summary-calendar-icon" />
-                                            </div>
-                                            <img src={timelinePink} alt="" className="summary-deco-right" />
-                                        </div>
-                                    )}
-                                    <div className="timeline-item">
-                                        <div className="timeline-line-container">
-                                            <div className="timeline-dot-wrapper">
-                                                <div className="timeline-dot"></div>
-                                            </div>
-                                            {/* Fix line connectivity: only show line if NOT the last item in the WHOLE sorted list */}
-                                            {index !== timelineData.length - 1 && <div className="timeline-line"></div>}
-                                            {index === timelineData.length - 1 && <div className="timeline-line flex-rest"></div>}
-                                        </div>
-                                        <div className="timeline-card">
-                                            <div className="timeline-card-image-area">
-                                                {item.images && item.images.length > 0 ? (
-                                                    <div className="timeline-image-scroll">
-                                                        <div className="timeline-image-wrapper first-image">
-                                                            <img
-                                                                src={item.images[0]}
-                                                                alt="타임라인 대표 사진"
-                                                                className="timeline-gallery-img main-image"
-                                                                onClick={() => openModal(item.images, 0)}
-                                                            />
-                                                            {item.images.length > 1 && (
-                                                                <div className="image-count-badge">
-                                                                    +{item.images.length - 1}
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        {/* Other images for desktop/tablet but hidden on mobile via CSS */}
-                                                        {item.images.slice(1, 10).map((imgUrl, imgIndex) => (
-                                                            <div key={imgIndex + 1} className="timeline-image-wrapper desktop-only-flex">
-                                                                <img
-                                                                    src={imgUrl}
-                                                                    alt={`타임라인 사진 ${imgIndex + 2}`}
-                                                                    className="timeline-gallery-img"
-                                                                    onClick={() => openModal(item.images, imgIndex + 1)}
-                                                                />
-                                                            </div>
-                                                        ))}
-
-                                                        {item.images.length < 10 && (
-                                                            <div className="timeline-add-photo-btn">
-                                                                <img src={plusSvg} alt="plus" className="add-photo-icon" />
-                                                                <span className="add-photo-text">사진 추가하기</span>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <div className="timeline-card-placeholder">
-                                                        <img src={item.imageIcon} alt="camera" className="image-icon" />
-                                                        <p className="image-text">{item.imageText}</p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="timeline-card-info">
-                                                <div className="info-main">
-                                                    <div className="info-left">
-                                                        <div className="info-text-group">
-                                                            <h3 className="info-title">{item.title}</h3>
-                                                            <p className="info-meta">{item.time} · {item.category}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="info-right">
-                                                        <span className="info-amount">{item.amount}</span>
-                                                    </div>
-                                                </div>
-                                                {item.description && (
-                                                    <p className="info-description">{item.description}</p>
-                                                )}
-                                                <div className="timeline-card-actions">
-                                                    <div className="comment-container" title="댓글">
-                                                        <button className="action-btn" id={`comment-${item.id}`}></button>
+                                return (
+                                    <React.Fragment key={item.id}>
+                                        {isNewDate && (
+                                            <div className="timeline-summary">
+                                                <img src={timelineBlue} alt="" className="summary-deco-left" />
+                                                <div className="summary-date-row">
+                                                    <p className="summary-date">{item.date}</p>
+                                                    <div className="calendar-container" title="달력" onClick={() => setIsCalendarOpen(true)}>
                                                         <div className="svg-container">
                                                             <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
-                                                                <path d="M12 2C6.48 2 2 6.48 2 12C2 13.59 2.38 15.09 3.06 16.42L2 22L7.58 20.94C8.91 21.62 10.41 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C10.67 20 9.42 19.66 8.33 19.06L5.34 19.63L5.91 16.67C5.31 15.58 5 14.33 5 13C5 8.58 8.58 5 13 5C17.42 5 21 8.58 21 13C21 17.42 17.42 21 13 21H12Z">
-                                                                </path>
+                                                                <path d="M19 4H5C3.89 4 3 4.9 3 6V20C3 21.1 3.89 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM19 20H5V10H19V20ZM19 8H5V6H19V8ZM7 12H9V14H7V12ZM11 12H13V14H11V12ZM15 12H17V14H15V12ZM7 16H9V18H7V16ZM11 16H13V18H11V16ZM15 16H17V18H15V16Z"></path>
                                                             </svg>
                                                         </div>
                                                     </div>
                                                 </div>
+                                                <img src={timelinePink} alt="" className="summary-deco-right" />
+                                            </div>
+                                        )}
+                                        <div className="timeline-item">
+                                            <div className="timeline-line-container">
+                                                <div className="timeline-dot-wrapper">
+                                                    <div className="timeline-dot"></div>
+                                                </div>
+                                                {index !== filteredData.length - 1 && <div className="timeline-line"></div>}
+                                                {index === filteredData.length - 1 && <div className="timeline-line flex-rest"></div>}
+                                            </div>
+                                            <div className="timeline-card">
+                                                <div className="timeline-card-image-area">
+                                                    {item.images && item.images.length > 0 ? (
+                                                        <div className="timeline-image-scroll">
+                                                            <div className="timeline-image-wrapper first-image">
+                                                                <img
+                                                                    src={item.images[0]}
+                                                                    alt="타임라인 대표 사진"
+                                                                    className="timeline-gallery-img main-image"
+                                                                    onClick={() => openImgModal(item.images, 0)}
+                                                                />
+                                                                {item.images.length > 1 && (
+                                                                    <div className="image-count-badge">
+                                                                        +{item.images.length - 1}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            {item.images.slice(1, 10).map((imgUrl, imgIndex) => (
+                                                                <div key={imgIndex + 1} className="timeline-image-wrapper desktop-only-flex">
+                                                                    <img
+                                                                        src={imgUrl}
+                                                                        alt={`타임라인 사진 ${imgIndex + 2}`}
+                                                                        className="timeline-gallery-img"
+                                                                        onClick={() => openImgModal(item.images, imgIndex + 1)}
+                                                                    />
+                                                                </div>
+                                                            ))}
+
+                                                            {item.images.length < 10 && (
+                                                                <div className="timeline-add-photo-btn">
+                                                                    <img src={plusSvg} alt="plus" className="add-photo-icon" />
+                                                                    <span className="add-photo-text">사진 추가하기</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="timeline-card-placeholder">
+                                                            <img src={item.imageIcon} alt="camera" className="image-icon" />
+                                                            <p className="image-text">{item.imageText}</p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="timeline-card-info">
+                                                    <div className="info-main">
+                                                        <div className="info-left">
+                                                            <div className="info-text-group">
+                                                                <h3 className="info-title">{item.title}</h3>
+                                                                <p className="info-meta">{item.time} · {item.category}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="info-right">
+                                                            <span className="info-amount">{item.amount}</span>
+                                                        </div>
+                                                    </div>
+                                                    {item.description && (
+                                                        <p className="info-description">{item.description}</p>
+                                                    )}
+                                                    <div className="timeline-card-actions">
+                                                        <div className="comment-container" title="댓글">
+                                                            <button className="action-btn" id={`comment-${item.id}`}></button>
+                                                            <div className="svg-container">
+                                                                <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
+                                                                    <path d="M12 2C6.48 2 2 6.48 2 12C2 13.59 2.38 15.09 3.06 16.42L2 22L7.58 20.94C8.91 21.62 10.41 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C10.67 20 9.42 19.66 8.33 19.06L5.34 19.63L5.91 16.67C5.31 15.58 5 14.33 5 13C5 8.58 8.58 5 13 5C17.42 5 21 8.58 21 13C21 17.42 17.42 21 13 21H12Z">
+                                                                    </path>
+                                                                </svg>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                </React.Fragment>
-                            );
-                        })}
+                                    </React.Fragment>
+                                );
+                            })
+                    ) : (
+                        <div className="no-filter-results">
+                            <p>선택한 기간에 해당하는 타임라인이 없습니다.</p>
+                            <button className="reset-filter-btn" onClick={resetFilter}>전체 보기</button>
+                        </div>
+                    )}
                 </div>
             </div>
 
+            {/* Calendar Modal */}
+            {isCalendarOpen && (
+                <div className="calendar-modal-overlay" onClick={() => setIsCalendarOpen(false)}>
+                    <div className="calendar-modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="calendar-modal-header">
+                            <button className="nav-month-btn" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1))}>
+                                <ChevronLeft size={20} />
+                            </button>
+                            <h2 className="calendar-current-month">
+                                {currentMonth.getFullYear()}년 {currentMonth.getMonth() + 1}월
+                            </h2>
+                            <button className="nav-month-btn" onClick={() => setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1))}>
+                                <ChevronRight size={20} />
+                            </button>
+                        </div>
+                        <div className="calendar-weekdays">
+                            {['일', '월', '화', '수', '목', '금', '토'].map(day => (
+                                <div key={day} className="weekday">{day}</div>
+                            ))}
+                        </div>
+                        <div className="calendar-grid">
+                            {renderCalendar()}
+                        </div>
+                        <div className="calendar-modal-footer">
+                            <button className="calendar-action-btn secondary" onClick={resetFilter}>초기화</button>
+                            <button className="calendar-action-btn primary" onClick={() => setIsCalendarOpen(false)}>적용하기</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Image Modal */}
-            {isModalOpen && (
-                <div className="image-modal-overlay" onClick={closeModal}>
-                    <button className="modal-close-btn" onClick={closeModal}>
+            {isImgModalOpen && (
+                <div className="image-modal-overlay" onClick={closeImgModal}>
+                    <button className="modal-close-btn" onClick={closeImgModal}>
                         <X size={24} color="#FFF" />
                     </button>
                     <div
@@ -323,7 +437,7 @@ const TimelinePage = () => {
                         <div
                             className="modal-image-container"
                             ref={modalScrollRef}
-                            onScroll={handleModalScroll}
+                            onScroll={handleImgModalScroll}
                         >
                             {modalImages.map((img, idx) => (
                                 <div key={idx} className="modal-image-wrapper">
