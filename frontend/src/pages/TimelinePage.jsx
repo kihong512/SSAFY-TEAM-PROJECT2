@@ -7,7 +7,8 @@ import {
     ChevronRight,
     ChevronDown,
     Trash2,
-    Pencil
+    Pencil,
+    MapPin
 } from 'lucide-react';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
@@ -72,6 +73,7 @@ const TimelinePage = () => {
     const [editingComment, setEditingComment] = useState(null); // { timelineId, commentId, text }
     const [deleteConfirm, setDeleteConfirm] = useState(null); // { timelineId, commentId }
     const [postToDelete, setPostToDelete] = useState(null); // postId
+    const [expandedAddressId, setExpandedAddressId] = useState(null); // ID of expanded address
 
     const initialTimelineData = [
         {
@@ -580,6 +582,34 @@ const TimelinePage = () => {
         closeEditModal();
     };
 
+    const handleAddressSearch = () => {
+        const width = 500;
+        const height = 600;
+
+        new window.daum.Postcode({
+            oncomplete: (data) => {
+                let fullAddress = data.roadAddress;
+                let extraAddress = '';
+
+                if (data.addressType === 'R') {
+                    if (data.bname !== '') extraAddress += data.bname;
+                    if (data.buildingName !== '') extraAddress += (extraAddress !== '' ? `, ${data.buildingName}` : data.buildingName);
+                    fullAddress += (extraAddress !== '' ? ` (${extraAddress})` : '');
+                }
+
+                handleEditChange('address', fullAddress);
+            }
+        }).open({
+            left: (window.screen.width / 2) - (width / 2),
+            top: (window.screen.height / 2) - (height / 2)
+        });
+    };
+
+    const toggleAddressExpand = (e, id) => {
+        e.stopPropagation();
+        setExpandedAddressId(expandedAddressId === id ? null : id);
+    };
+
     React.useEffect(() => {
         const handleClickOutside = (event) => {
             if (editDateRef.current && !editDateRef.current.contains(event.target)) {
@@ -902,7 +932,12 @@ const TimelinePage = () => {
                                                         <div className="info-left">
                                                             <div className="info-text-group">
                                                                 <h3 className="info-title">{item.title}</h3>
-                                                                <p className="info-meta">{item.time} · {item.address}</p>
+                                                                <p
+                                                                    className={`info-meta ${expandedAddressId === item.id ? 'expanded' : ''}`}
+                                                                    onClick={(e) => toggleAddressExpand(e, item.id)}
+                                                                >
+                                                                    {item.time} · {item.address}
+                                                                </p>
                                                             </div>
                                                         </div>
                                                         <div className="info-right">
@@ -1048,6 +1083,18 @@ const TimelinePage = () => {
                                     placeholder="제목을 입력하세요"
                                 />
                             </div>
+                            <div className="edit-input-group">
+                                <label>주소</label>
+                                <div className="edit-input-with-icon" onClick={() => handleAddressSearch('editing')}>
+                                    <MapPin size={16} className="input-icon" />
+                                    <input
+                                        type="text"
+                                        value={editingItem.address || ''}
+                                        readOnly
+                                        placeholder="주소 검색을 위해 클릭하세요"
+                                    />
+                                </div>
+                            </div>
                             <div className="edit-row">
                                 <div className="edit-input-group flex-1 clickable" ref={editDateRef}>
                                     <label>날짜</label>
@@ -1123,55 +1170,53 @@ const TimelinePage = () => {
             )}
 
             {/* Image Modal */}
-            {
-                isImgModalOpen && (
-                    <div className="image-modal-overlay" onClick={closeImgModal}>
-                        <button className="modal-close-btn" onClick={closeImgModal}>
-                            <X size={24} color="#FFF" />
+            {isImgModalOpen && (
+                <div className="image-modal-overlay" onClick={closeImgModal}>
+                    <button className="modal-close-btn" onClick={closeImgModal}>
+                        <X size={24} color="#FFF" />
+                    </button>
+                    <div
+                        className="modal-content"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <button
+                            className={`modal-nav-btn prev ${activeImageIndex === 0 ? 'hidden' : ''}`}
+                            onClick={prevImage}
+                            disabled={activeImageIndex === 0}
+                        >
+                            <ChevronLeft size={32} color="#FFF" />
                         </button>
                         <div
-                            className="modal-content"
-                            onClick={(e) => e.stopPropagation()}
+                            className="modal-image-container"
+                            ref={modalScrollRef}
+                            onScroll={handleImgModalScroll}
                         >
-                            <button
-                                className={`modal-nav-btn prev ${activeImageIndex === 0 ? 'hidden' : ''}`}
-                                onClick={prevImage}
-                                disabled={activeImageIndex === 0}
-                            >
-                                <ChevronLeft size={32} color="#FFF" />
-                            </button>
-                            <div
-                                className="modal-image-container"
-                                ref={modalScrollRef}
-                                onScroll={handleImgModalScroll}
-                            >
-                                {modalImages.map((img, idx) => (
-                                    <div key={idx} className="modal-image-wrapper">
-                                        <img src={img} alt={`확대 사진 ${idx + 1}`} className="modal-full-img" />
-                                    </div>
+                            {modalImages.map((img, idx) => (
+                                <div key={idx} className="modal-image-wrapper">
+                                    <img src={img} alt={`확대 사진 ${idx + 1}`} className="modal-full-img" />
+                                </div>
+                            ))}
+                        </div>
+                        <button
+                            className={`modal-nav-btn next ${activeImageIndex === modalImages.length - 1 ? 'hidden' : ''}`}
+                            onClick={nextImage}
+                            disabled={activeImageIndex === modalImages.length - 1}
+                        >
+                            <ChevronRight size={32} color="#FFF" />
+                        </button>
+                        {modalImages.length > 1 && (
+                            <div className="modal-pagination">
+                                {modalImages.map((_, idx) => (
+                                    <div
+                                        key={idx}
+                                        className={`pagination-dot ${idx === activeImageIndex ? 'active' : ''}`}
+                                    />
                                 ))}
                             </div>
-                            <button
-                                className={`modal-nav-btn next ${activeImageIndex === modalImages.length - 1 ? 'hidden' : ''}`}
-                                onClick={nextImage}
-                                disabled={activeImageIndex === modalImages.length - 1}
-                            >
-                                <ChevronRight size={32} color="#FFF" />
-                            </button>
-                            {modalImages.length > 1 && (
-                                <div className="modal-pagination">
-                                    {modalImages.map((_, idx) => (
-                                        <div
-                                            key={idx}
-                                            className={`pagination-dot ${idx === activeImageIndex ? 'active' : ''}`}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        )}
                     </div>
-                )
-            }
+                </div>
+            )}
 
             {/* Create Modal */}
             {isCreateModalOpen && (
@@ -1193,6 +1238,18 @@ const TimelinePage = () => {
                                     onChange={(e) => handleEditChange('title', e.target.value)}
                                     placeholder="제목을 입력하세요"
                                 />
+                            </div>
+                            <div className="edit-input-group">
+                                <label>주소</label>
+                                <div className="edit-input-with-icon" onClick={() => handleAddressSearch('new')}>
+                                    <MapPin size={16} className="input-icon" />
+                                    <input
+                                        type="text"
+                                        value={newItem.address || ''}
+                                        readOnly
+                                        placeholder="주소를 검색해 주세요"
+                                    />
+                                </div>
                             </div>
                             <div className="edit-row">
                                 <div className="edit-input-group flex-1 clickable" ref={editDateRef}>
