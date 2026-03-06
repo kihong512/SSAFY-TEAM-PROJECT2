@@ -1,6 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, Menu, X, ChevronLeft, ChevronRight, ChevronDown, Plus } from 'lucide-react';
+import {
+    ArrowLeft, Bell, Menu, Plus,
+    X,
+    ChevronLeft,
+    ChevronRight,
+    ChevronDown,
+    Trash2,
+    Pencil
+} from 'lucide-react';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
 import pencilSvg from '../assets/pencil.svg';
@@ -63,6 +71,7 @@ const TimelinePage = () => {
     const [commentText, setCommentText] = useState({});
     const [editingComment, setEditingComment] = useState(null); // { timelineId, commentId, text }
     const [deleteConfirm, setDeleteConfirm] = useState(null); // { timelineId, commentId }
+    const [postToDelete, setPostToDelete] = useState(null); // postId
 
     const initialTimelineData = [
         {
@@ -135,7 +144,7 @@ const TimelinePage = () => {
 
     // Lock body scroll when any modal is open
     useEffect(() => {
-        if (isEditModalOpen || isCreateModalOpen || isImgModalOpen || isCalendarOpen || !!deleteConfirm) {
+        if (isEditModalOpen || isCreateModalOpen || isImgModalOpen || isCalendarOpen || !!deleteConfirm || !!postToDelete) {
             document.body.style.overflow = 'hidden';
         } else {
             document.body.style.overflow = 'auto';
@@ -145,7 +154,7 @@ const TimelinePage = () => {
         return () => {
             document.body.style.overflow = 'auto';
         };
-    }, [isEditModalOpen, isCreateModalOpen, isImgModalOpen, isCalendarOpen, deleteConfirm]);
+    }, [isEditModalOpen, isCreateModalOpen, isImgModalOpen, isCalendarOpen, deleteConfirm, postToDelete]);
 
     // 모달 및 피커 외부 클릭 감지
     useEffect(() => {
@@ -444,6 +453,20 @@ const TimelinePage = () => {
         };
         setTimelineData([createdItem, ...timelineData]);
         closeCreateModal();
+    };
+
+    const handleDeletePostIconClick = (id) => {
+        setPostToDelete(id);
+    };
+
+    const confirmDeletePost = () => {
+        if (!postToDelete) return;
+        setTimelineData(prev => prev.filter(item => item.id !== postToDelete));
+        setPostToDelete(null);
+    };
+
+    const cancelDeletePost = () => {
+        setPostToDelete(null);
     };
 
     const toggleComments = (id) => {
@@ -791,9 +814,8 @@ const TimelinePage = () => {
                                 if (b.date !== a.date) return b.date.localeCompare(a.date);
                                 return b.time.localeCompare(a.time);
                             })
-                            .map((item, index) => {
-                                const isNewDate = item.date !== lastDate;
-                                lastDate = item.date;
+                            .map((item, index, array) => {
+                                const isNewDate = index === 0 || item.date !== array[index - 1].date;
 
                                 return (
                                     <React.Fragment key={item.id}>
@@ -823,12 +845,12 @@ const TimelinePage = () => {
                                             </div>
                                             <div className="timeline-card">
                                                 <div className="timeline-card-header">
-                                                    <div className="edit-post-container" title="게시글 수정" onClick={(e) => openEditModal(e, item)}>
-                                                        <button className="action-btn"></button>
-                                                        <div className="svg-container">
-                                                            <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
-                                                                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
-                                                            </svg>
+                                                    <div className="card-top-actions">
+                                                        <div className="edit-post-container" title="게시글 수정" onClick={(e) => openEditModal(e, item)}>
+                                                            <Pencil size={18} className="pencil-icon-lucide" />
+                                                        </div>
+                                                        <div className="delete-post-container" title="게시글 삭제" onClick={() => handleDeletePostIconClick(item.id)}>
+                                                            <Trash2 size={18} className="trash-icon" />
                                                         </div>
                                                     </div>
                                                 </div>
@@ -1259,6 +1281,24 @@ const TimelinePage = () => {
                         <div className="delete-modal-footer">
                             <button className="delete-action-btn secondary" onClick={cancelDeleteComment}>취소</button>
                             <button className="delete-action-btn danger" onClick={performDeleteComment}>삭제하기</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Post Delete Confirmation Modal */}
+            {postToDelete && (
+                <div className="delete-modal-overlay" onClick={cancelDeletePost}>
+                    <div className="delete-modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="delete-modal-header">
+                            <h3 className="delete-modal-title">게시글 삭제</h3>
+                        </div>
+                        <div className="delete-modal-body">
+                            <p className="delete-modal-message">게시글을 삭제하시겠습니까?</p>
+                            <p className="delete-modal-sub">이 작업은 되돌릴 수 없습니다.</p>
+                        </div>
+                        <div className="delete-modal-footer">
+                            <button className="delete-action-btn secondary" onClick={cancelDeletePost}>취소</button>
+                            <button className="delete-action-btn danger" onClick={confirmDeletePost}>삭제하기</button>
                         </div>
                     </div>
                 </div>
