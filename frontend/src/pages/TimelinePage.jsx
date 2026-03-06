@@ -58,6 +58,12 @@ const TimelinePage = () => {
         images: []
     });
 
+    // Comment states
+    const [openComments, setOpenComments] = useState({}); // Stores open state per timeline id
+    const [commentText, setCommentText] = useState({});
+    const [editingComment, setEditingComment] = useState(null); // { timelineId, commentId, text }
+    const [deleteConfirm, setDeleteConfirm] = useState(null); // { timelineId, commentId }
+
     const initialTimelineData = [
         {
             id: 1,
@@ -71,7 +77,11 @@ const TimelinePage = () => {
             time: '14:30',
             category: '카페',
             amount: '-₩32,500',
-            description: '바다가 보이는 예쁜 카페'
+            description: '바다가 보이는 예쁜 카페',
+            comments: [
+                { id: 1, author: '김싸피', text: '여기 카페 진짜 예쁘네요! 다음에 같이 가요.', date: '2026.07.25', time: '14:45' },
+                { id: 2, author: '이루다', text: '오 사진 잘 나왔다 ㅎㅎ', date: '2026.07.25', time: '15:10' }
+            ]
         },
         {
             id: 2,
@@ -85,7 +95,8 @@ const TimelinePage = () => {
             time: '16:00',
             category: '교통',
             amount: '-₩50,000',
-            description: '"해안 도로 드라이브"'
+            description: '"해안 도로 드라이브"',
+            comments: []
         },
         {
             id: 3,
@@ -99,7 +110,10 @@ const TimelinePage = () => {
             time: '18:00',
             category: '카페',
             amount: '-₩18,000',
-            description: '서면역에서 또모다치 모임'
+            description: '서면역에서 또모다치 모임',
+            comments: [
+                { id: 3, author: '박지성', text: '케이크 맛있어 보여요!', date: '2026.07.25', time: '18:30' }
+            ]
         },
         {
             id: 4,
@@ -119,19 +133,19 @@ const TimelinePage = () => {
 
     const [timelineData, setTimelineData] = useState(initialTimelineData);
 
-    // 모달 오픈 시 배경 스크롤 방지
+    // Lock body scroll when any modal is open
     useEffect(() => {
-        if (isEditModalOpen || isCreateModalOpen || isImgModalOpen || isCalendarOpen) {
+        if (isEditModalOpen || isCreateModalOpen || isImgModalOpen || isCalendarOpen || !!deleteConfirm) {
             document.body.style.overflow = 'hidden';
         } else {
-            document.body.style.overflow = 'unset';
+            document.body.style.overflow = 'auto';
         }
 
         // 컴포넌트 언마운트 시 초기화
         return () => {
-            document.body.style.overflow = 'unset';
+            document.body.style.overflow = 'auto';
         };
-    }, [isEditModalOpen, isCreateModalOpen, isImgModalOpen, isCalendarOpen]);
+    }, [isEditModalOpen, isCreateModalOpen, isImgModalOpen, isCalendarOpen, deleteConfirm]);
 
     // 모달 및 피커 외부 클릭 감지
     useEffect(() => {
@@ -430,6 +444,96 @@ const TimelinePage = () => {
         };
         setTimelineData([createdItem, ...timelineData]);
         closeCreateModal();
+    };
+
+    const toggleComments = (id) => {
+        setOpenComments(prev => ({
+            ...prev,
+            [id]: !prev[id]
+        }));
+    };
+
+    const handleCommentChange = (id, text) => {
+        setCommentText({ ...commentText, [id]: text });
+    };
+
+    const submitComment = (id) => {
+        const text = commentText[id];
+        if (!text || !text.trim()) return;
+
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        const updatedData = timelineData.map(item => {
+            if (item.id === id) {
+                const newComment = {
+                    id: Date.now(),
+                    author: '나',
+                    text: text,
+                    date: dateStr,
+                    time: timeStr
+                };
+                return { ...item, comments: [...(item.comments || []), newComment] };
+            }
+            return item;
+        });
+
+        setTimelineData(updatedData);
+        setCommentText({ ...commentText, [id]: '' });
+    };
+
+    const handleDeleteComment = (timelineId, commentId) => {
+        setDeleteConfirm({ timelineId, commentId });
+    };
+
+    const performDeleteComment = () => {
+        if (!deleteConfirm) return;
+        const { timelineId, commentId } = deleteConfirm;
+
+        const updatedData = timelineData.map(item => {
+            if (item.id === timelineId) {
+                return {
+                    ...item,
+                    comments: item.comments.filter(c => c.id !== commentId)
+                };
+            }
+            return item;
+        });
+        setTimelineData(updatedData);
+        setDeleteConfirm(null);
+    };
+
+    const cancelDeleteComment = () => {
+        setDeleteConfirm(null);
+    };
+
+    const handleStartEditComment = (timelineId, commentId, text) => {
+        setEditingComment({ timelineId, commentId, text });
+    };
+
+    const handleCancelEditComment = () => {
+        setEditingComment(null);
+    };
+
+    const handleUpdateComment = () => {
+        if (!editingComment) return;
+        const { timelineId, commentId, text } = editingComment;
+        if (!text || !text.trim()) return;
+
+        const updatedData = timelineData.map(item => {
+            if (item.id === timelineId) {
+                return {
+                    ...item,
+                    comments: item.comments.map(c =>
+                        c.id === commentId ? { ...c, text } : c
+                    )
+                };
+            }
+            return item;
+        });
+        setTimelineData(updatedData);
+        setEditingComment(null);
     };
 
     const handleEditChange = (field, value) => {
@@ -787,7 +891,7 @@ const TimelinePage = () => {
                                                         <p className="info-description">{item.description}</p>
                                                     )}
                                                     <div className="timeline-card-actions">
-                                                        <div className="comment-container" title="댓글">
+                                                        <div className="comment-container" title="댓글" onClick={() => toggleComments(item.id)}>
                                                             <button className="action-btn" id={`comment-${item.id}`}></button>
                                                             <div className="svg-container">
                                                                 <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
@@ -795,7 +899,63 @@ const TimelinePage = () => {
                                                                     </path>
                                                                 </svg>
                                                             </div>
+                                                            {item.comments && item.comments.length > 0 && (
+                                                                <span className="comment-count">+{item.comments.length}</span>
+                                                            )}
                                                         </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Comments Section */}
+                                                <div className={`timeline-comments-section ${openComments[item.id] ? 'open' : ''}`}>
+                                                    <div className="comments-list">
+                                                        {item.comments && item.comments.length > 0 ? (
+                                                            item.comments.map(comment => (
+                                                                <div key={comment.id} className="comment-item">
+                                                                    <div className="comment-header">
+                                                                        <div className="comment-meta-left">
+                                                                            <span className="comment-author">{comment.author}</span>
+                                                                            <span className="comment-time">{comment.date} {comment.time}</span>
+                                                                        </div>
+                                                                        {comment.author === '나' && (
+                                                                            <div className="comment-actions">
+                                                                                <button className="comment-action-btn" onClick={() => handleStartEditComment(item.id, comment.id, comment.text)}>수정</button>
+                                                                                <button className="comment-action-btn delete" onClick={() => handleDeleteComment(item.id, comment.id)}>삭제</button>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                    {editingComment && editingComment.commentId === comment.id ? (
+                                                                        <div className="comment-edit-area">
+                                                                            <input
+                                                                                type="text"
+                                                                                value={editingComment.text}
+                                                                                onChange={(e) => setEditingComment({ ...editingComment, text: e.target.value })}
+                                                                                onKeyPress={(e) => e.key === 'Enter' && handleUpdateComment()}
+                                                                                autoFocus
+                                                                            />
+                                                                            <div className="comment-edit-buttons">
+                                                                                <button className="comment-edit-save" onClick={handleUpdateComment}>저장</button>
+                                                                                <button className="comment-edit-cancel" onClick={handleCancelEditComment}>취소</button>
+                                                                            </div>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <p className="comment-text">{comment.text}</p>
+                                                                    )}
+                                                                </div>
+                                                            ))
+                                                        ) : (
+                                                            <p className="no-comments">아직 댓글이 없습니다.</p>
+                                                        )}
+                                                    </div>
+                                                    <div className="comment-input-area">
+                                                        <input
+                                                            type="text"
+                                                            placeholder="댓글을 남겨보세요..."
+                                                            value={commentText[item.id] || ''}
+                                                            onChange={(e) => handleCommentChange(item.id, e.target.value)}
+                                                            onKeyPress={(e) => e.key === 'Enter' && submitComment(item.id)}
+                                                        />
+                                                        <button className="comment-submit-btn" onClick={() => submitComment(item.id)}>등록</button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1081,6 +1241,24 @@ const TimelinePage = () => {
                         <div className="edit-modal-footer">
                             <button className="edit-action-btn secondary" onClick={closeCreateModal}>취소</button>
                             <button className="edit-action-btn primary" onClick={handleCreateSave}>저장하기</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Delete Confirmation Modal */}
+            {deleteConfirm && (
+                <div className="delete-modal-overlay" onClick={cancelDeleteComment}>
+                    <div className="delete-modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="delete-modal-header">
+                            <h3 className="delete-modal-title">댓글 삭제</h3>
+                        </div>
+                        <div className="delete-modal-body">
+                            <p className="delete-modal-message">댓글을 삭제하시겠습니까?</p>
+                            <p className="delete-modal-sub">이 작업은 되돌릴 수 없습니다.</p>
+                        </div>
+                        <div className="delete-modal-footer">
+                            <button className="delete-action-btn secondary" onClick={cancelDeleteComment}>취소</button>
+                            <button className="delete-action-btn danger" onClick={performDeleteComment}>삭제하기</button>
                         </div>
                     </div>
                 </div>

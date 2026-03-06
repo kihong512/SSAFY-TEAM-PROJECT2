@@ -1,3 +1,7 @@
+:root {
+    scrollbar-gutter: stable;
+}
+
 .timeline-page {
     display: flex;
     flex-direction: column;
@@ -1101,7 +1105,182 @@
 }
 
 .comment-container:hover .svg-outline {
-    fill: var(--color-primary);
+    fill: #E2886E;
+}
+
+.comment-count {
+    position: absolute;
+    right: -24px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #E2886E;
+    pointer-events: none;
+}
+
+/* --- Comments Section --- */
+.timeline-comments-section {
+    max-height: 0;
+    overflow: hidden;
+    background-color: #F9FAFB;
+    border-radius: 0 0 24px 24px;
+    margin-top: -12px;
+}
+
+.timeline-comments-section.open {
+    max-height: 500px;
+    padding: 24px 20px 20px;
+}
+
+.comments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.comment-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 12px;
+    /* 추가된 왼쪽 여백 */
+}
+
+.comment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.comment-meta-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.comment-author {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: #111827;
+}
+
+.comment-time {
+    font-size: 0.75rem;
+    color: #9CA3AF;
+}
+
+.comment-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.comment-action-btn {
+    background: none;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #9CA3AF;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.comment-action-btn:hover {
+    color: #E2886E;
+}
+
+.comment-action-btn.delete:hover {
+    color: #EF4444;
+}
+
+.comment-text {
+    font-size: 0.9rem;
+    color: #4B5563;
+    line-height: 1.4;
+    font-weight: 500;
+}
+
+.no-comments {
+    text-align: center;
+    color: #9CA3AF;
+    font-size: 0.85rem;
+    padding: 20px 0;
+}
+
+.comment-input-area {
+    display: flex;
+    gap: 10px;
+    background: white;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1.5px solid #F3F4F6;
+    transition: border-color 0.2s;
+}
+
+.comment-input-area:focus-within {
+    border-color: #E2886E;
+}
+
+.comment-input-area input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    background: transparent;
+}
+
+.comment-submit-btn {
+    background: none;
+    border: none;
+    color: #E2886E;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 0 4px;
+}
+
+.comment-submit-btn:hover {
+    color: #D67A60;
+}
+
+.comment-edit-area {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: white;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1.5px solid #E2886E;
+}
+
+.comment-edit-area input {
+    border: none;
+    outline: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.comment-edit-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.comment-edit-save,
+.comment-edit-cancel {
+    background: none;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.comment-edit-save {
+    color: #E2886E;
+}
+
+.comment-edit-cancel {
+    color: #9CA3AF;
 }
 
 /* --- Edit Post Button --- */
@@ -1594,4 +1773,114 @@
 .edit-picker-container .calendar-day.selected {
     background-color: #E2886E;
     color: white;
+}
+
+/* --- Delete Confirmation Modal --- */
+.delete-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    animation: modalFadeIn 0.2s ease-out;
+}
+
+.delete-modal-content {
+    background-color: white;
+    width: 90%;
+    max-width: 320px;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+    animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.delete-modal-header {
+    margin-bottom: 12px;
+}
+
+.delete-modal-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+}
+
+.delete-modal-body {
+    margin-bottom: 24px;
+}
+
+.delete-modal-message {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #4B5563;
+    margin: 0 0 4px 0;
+}
+
+.delete-modal-sub {
+    font-size: 0.85rem;
+    color: #9CA3AF;
+    margin: 0;
+}
+
+.delete-modal-footer {
+    display: flex;
+    gap: 12px;
+}
+
+.delete-action-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+}
+
+.delete-action-btn.secondary {
+    background-color: #F3F4F6;
+    color: #4B5563;
+}
+
+.delete-action-btn.secondary:hover {
+    background-color: #E5E7EB;
+}
+
+.delete-action-btn.danger {
+    background-color: #EF4444;
+    color: white;
+}
+
+.delete-action-btn.danger:hover {
+    background-color: #DC2626;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modalSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
