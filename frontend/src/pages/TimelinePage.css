@@ -1211,10 +1211,18 @@
     display: flex;
     gap: 10px;
     background: white;
-    padding: 8px 12px;
+    padding: 8px 16px;
+    /* 일관된 우측 여백 확보 */
     border-radius: 12px;
     border: 1.5px solid #F3F4F6;
     transition: border-color 0.2s;
+    width: 100%;
+    /* 너비 100% 고정 */
+    max-width: 100%;
+    box-sizing: border-box;
+    /* 패딩 포함 너비 계산 */
+    align-items: center;
+    position: relative;
 }
 
 .comment-input-area:focus-within {
@@ -1223,6 +1231,8 @@
 
 .comment-input-area input {
     flex: 1;
+    min-width: 0;
+    /* 플렉스 자식의 최소 너비 제한 해제 */
     border: none;
     outline: none;
     font-size: 0.85rem;
@@ -1238,6 +1248,11 @@
     font-size: 0.85rem;
     cursor: pointer;
     padding: 0 4px;
+    white-space: nowrap;
+    /* 줄바꿈 방지 */
+    flex-shrink: 0;
+    /* 버튼 크기 고정 */
+    min-width: 32px;
 }
 
 .comment-submit-btn:hover {
