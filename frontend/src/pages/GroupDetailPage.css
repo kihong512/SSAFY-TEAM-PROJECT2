@@ -23,6 +23,12 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    color: white;
+    /* Default to white since it's mostly on green background */
+}
+
+.header-title svg {
+    color: white !important;
 }
 
 .header-actions {
@@ -104,7 +110,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    /* box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); */
+    margin-bottom: 20px;
+    /* Add space below sticky header */
 }
 
 @media (min-width: 768px) {
@@ -121,7 +128,8 @@
     z-index: 1;
     background: #2A8C57;
     border-radius: 0;
-    padding: var(--spacing-lg);
+    padding: 60px var(--spacing-lg) var(--spacing-lg);
+    /* Increased top padding to avoid sticky header overlap */
     padding-bottom: 100px;
     color: white;
     overflow: hidden;
@@ -129,21 +137,25 @@
 }
 
 
+.card-title-area {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    /* Increased gap between title and badge */
+    margin-top: 10px;
+}
+
 .info-badge {
     background-color: rgba(255, 255, 255, 0.2);
-    padding: 4px 12px;
+    padding: 6px 12px;
     border-radius: 16px;
     font-size: 0.75rem;
     font-weight: 600;
-}
-
-/* 데스크탑에서는 info-badge를 우측 상단으로 이동 */
-@media (min-width: 768px) {
-    .info-badge {
-        position: absolute;
-        top: var(--spacing-xl);
-        right: var(--spacing-xl);
-    }
+    color: white;
+    line-height: 1.2;
+    display: inline-block;
+    white-space: nowrap;
 }
 
 .balance-info {
@@ -482,15 +494,20 @@
     gap: 8px;
     box-shadow: none;
     cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
+    transition: all 0.1s ease-out;
     font-weight: 700;
     font-size: 0.875rem;
     color: var(--color-text-main);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    outline: none;
+    will-change: transform, background-color, opacity;
 }
 
 .action-card-btn:active {
-    transform: scale(0.96);
-    background-color: #FAFAFA;
+    transform: scale(0.92);
+    background-color: #F0F0F0;
+    opacity: 0.8;
 }
 
 .action-card-btn .action-icon {
@@ -548,6 +565,16 @@
     display: flex;
     align-items: center;
     gap: 16px;
+    cursor: pointer;
+    transition: transform 0.1s ease-out, background-color 0.1s;
+    border-radius: var(--radius-md);
+    padding: var(--spacing-sm);
+    margin: -var(--spacing-sm);
+}
+
+.expense-item:active {
+    transform: scale(0.98);
+    background-color: rgba(0, 0, 0, 0.02);
 }
 
 .expense-icon {
