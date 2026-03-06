@@ -369,7 +369,7 @@
 }
 
 .timeline-card-header .info-title {
-    font-size: 1.05rem;
+    font-size: 17px;
     font-weight: 800;
     color: #111827;
     margin: 0;
@@ -540,7 +540,7 @@
 }
 
 .info-title {
-    font-size: 1.05rem;
+    font-size: 17px;
     font-weight: 800;
     color: #111827;
     margin: 0;
@@ -552,7 +552,7 @@
 }
 
 .info-meta {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: #6B7280;
     font-weight: 600;
     white-space: nowrap;
@@ -575,7 +575,7 @@
 
 .info-description {
     margin-top: 12px;
-    font-size: 0.875rem;
+    font-size: 0.9rem;
     color: var(--color-text-muted);
     font-style: italic;
     padding-left: 0;
@@ -1189,13 +1189,13 @@
 }
 
 .comment-author {
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 800;
     color: #111827;
 }
 
 .comment-time {
-    font-size: 0.75rem;
+    font-size: 0.775rem;
     color: #9CA3AF;
 }
 
@@ -1675,7 +1675,7 @@
 
 /* Address Ellipsis and Desktop Full View */
 .info-meta {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: #6B7280;
     font-weight: 600;
     white-space: nowrap;
@@ -1714,6 +1714,9 @@
     cursor: pointer;
     transition: all 0.2s;
     color: #EF4444;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
 }
 
 .delete-post-container:hover {
@@ -1730,8 +1733,15 @@
 }
 
 .delete-post-container .trash-icon {
+    width: 17px !important;
+    height: 17px !important;
     color: #EF4444 !important;
     stroke: #EF4444 !important;
+}
+
+.pencil-icon-lucide {
+    width: 17px !important;
+    height: 17px !important;
 }
 
 .edit-post-container {
@@ -1742,6 +1752,9 @@
     cursor: pointer;
     transition: all 0.2s;
     color: #6B7280;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
 }
 
 .edit-post-container:hover {

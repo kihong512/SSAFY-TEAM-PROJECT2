@@ -945,10 +945,10 @@ const TimelinePage = () => {
                                                     <h3 className="info-title">{item.title}</h3>
                                                     <div className="card-top-actions">
                                                         <div className="edit-post-container" title="게시글 수정" onClick={(e) => openEditModal(e, item)}>
-                                                            <Pencil size={22} className="pencil-icon-lucide" />
+                                                            <Pencil size={17} className="pencil-icon-lucide" />
                                                         </div>
                                                         <div className="delete-post-container" title="게시글 삭제" onClick={() => handleDeletePostIconClick(item.id)}>
-                                                            <Trash2 size={22} className="trash-icon" />
+                                                            <Trash2 size={17} className="trash-icon" />
                                                         </div>
                                                     </div>
                                                 </div>
