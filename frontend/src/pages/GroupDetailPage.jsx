@@ -43,8 +43,8 @@ const GroupDetailPage = () => {
     const renderStickyHeader = () => {
         return (
             <div className="dynamic-sticky-header visible">
-                <div className="header-title" style={{ margin: 0, fontSize: '1.1rem' }}>
-                    한강 나들이 모임 <ChevronDown size={20} />
+                <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white' }}>
+                    한강 나들이 모임 <ChevronDown size={20} color="white" />
                 </div>
                 <div className="header-actions">
                     <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
@@ -72,8 +72,8 @@ const GroupDetailPage = () => {
                 <section className="dashboard-main-card">
                     <div className="card-top-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div className="card-title-area">
-                            <div className="header-title" style={{ margin: 0, textShadow: '0 2px 4px rgba(0,0,0,0.1)', marginBottom: '15px' }}>
-                                한강 나들이 모임 <ChevronDown size={24} />
+                            <div className="header-title desktop-only" style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                                한강 나들이 모임 <ChevronDown size={24} color="white" />
                             </div>
                             <span className="info-badge">다음 회비 납부 D-12</span>
                         </div>
@@ -201,10 +201,10 @@ const GroupDetailPage = () => {
                     {/* Mobile Action Buttons for Map & Expenses */}
                     <div className="mobile-only">
                         <div className="mobile-action-grid">
-                            <button className="action-card-btn">
+                            <Link to={`/groups/${id}/expenses`} className="action-card-btn">
                                 <Receipt size={24} className="action-icon" />
                                 <span>소비 내역</span>
-                            </button>
+                            </Link>
                             <button className="action-card-btn">
                                 <MapPin size={24} className="action-icon" />
                                 <span>지도 보기</span>
