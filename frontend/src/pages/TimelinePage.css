@@ -1729,6 +1729,11 @@
     color: #EF4444 !important;
 }
 
+.delete-post-container .trash-icon {
+    color: #EF4444 !important;
+    stroke: #EF4444 !important;
+}
+
 .edit-post-container {
     padding: 6px;
     display: flex;

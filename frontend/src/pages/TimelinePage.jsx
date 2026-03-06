@@ -627,29 +627,35 @@ const TimelinePage = () => {
         if (!keyword.trim()) return;
 
         const executeSearch = () => {
-            if (!window.kakao || !window.kakao.maps || !window.kakao.maps.services) {
-                alert('카카오 지도 서비스 라이브러리가 로드되지 않았습니다. 강력 새로고침(Ctrl+F5) 후 잠시만 기다려 주세요.');
-                return;
-            }
-            const ps = new window.kakao.maps.services.Places();
-            ps.keywordSearch(keyword, (data, status) => {
-                if (status === window.kakao.maps.services.Status.OK) {
-                    setPlaceResults(data);
-                } else if (status === window.kakao.maps.services.Status.ZERO_RESULT) {
-                    setPlaceResults([]);
-                    alert('검색 결과가 없습니다.');
-                } else {
-                    alert(`검색 중 오류가 발생했습니다. (상태: ${status})\n카카오 개발자 콘솔에 도메인이 올바르게 등록되었는지 확인이 필요합니다.`);
+            try {
+                if (!window.kakao || !window.kakao.maps || !window.kakao.maps.services) {
+                    throw new Error('Kakao services missing');
                 }
-            });
+                const ps = new window.kakao.maps.services.Places();
+                ps.keywordSearch(keyword, (data, status) => {
+                    if (status === window.kakao.maps.services.Status.OK) {
+                        setPlaceResults(data);
+                    } else if (status === window.kakao.maps.services.Status.ZERO_RESULT) {
+                        setPlaceResults([]);
+                        alert('검색 결과가 없습니다.');
+                    } else {
+                        alert(`장소 검색 실패 (상태: ${status})\n카카오 개발자 콘솔에서 도메인(localhost:5174) 등록을 확인해 주세요.`);
+                    }
+                });
+            } catch (err) {
+                console.error('Kakao search error:', err);
+                alert('카카오 지도 라이브러리 초기화에 실패했습니다. [Ctrl+F5]를 눌러 새로고침 후 다시 시도해 주세요.');
+            }
         };
 
-        if (isKakaoReady && window.kakao && window.kakao.maps && window.kakao.maps.services) {
+        if (window.kakao && window.kakao.maps && window.kakao.maps.services) {
             executeSearch();
         } else if (window.kakao && window.kakao.maps) {
             window.kakao.maps.load(executeSearch);
         } else {
-            alert('카카오 지도 API를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+            // SDK가 아예 없는 경우 다시 한번 로드를 시도하거나 안내
+            console.warn('Kakao SDK not found. Attempting to check script tag...');
+            alert('카카오 지도 API를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.\n지속적으로 발생할 경우 인터넷 연결과 도메인 등록을 확인해 주세요.');
         }
     };
 
