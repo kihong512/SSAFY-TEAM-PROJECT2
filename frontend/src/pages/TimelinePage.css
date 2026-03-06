@@ -1537,6 +1537,39 @@
     object-fit: cover;
 }
 
+/* 드래그 앤 드롭 피드백 */
+.edit-image-item {
+    cursor: grab;
+    transition: opacity 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.edit-image-item:hover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    border: 2px solid #E2886E;
+    pointer-events: none;
+}
+
+.edit-image-item.dragging {
+    opacity: 0.4;
+    transform: scale(0.96);
+    cursor: grabbing;
+}
+
+.drag-handle-indicator {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.75);
+    border-radius: 999px;
+    pointer-events: none;
+}
+
 .remove-image-btn {
     position: absolute;
     top: 4px;
@@ -2187,5 +2220,5 @@
 .comment-action-btn.delete:hover,
 .comment-action-btn.delete:active {
     color: #EF4444 !important;
-    text-decoration: underline;
+    text-decoration: none !important;
 }

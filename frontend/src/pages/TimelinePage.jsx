@@ -55,6 +55,9 @@ const TimelinePage = () => {
     const editTimeRef = useRef(null);
     const editYearPickerRef = useRef(null);
     const editMonthPickerRef = useRef(null);
+    const draggedIndex = useRef(null);
+    const [draggingIndex, setDraggingIndex] = useState(null);
+    const [dragOverIndex, setDragOverIndex] = useState(null);
 
     // Create states
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -736,6 +739,57 @@ const TimelinePage = () => {
         }
     };
 
+    const handleImageDragStart = (e, index) => {
+        draggedIndex.current = index;
+        setDraggingIndex(index);
+        e.dataTransfer.effectAllowed = 'move';
+    };
+
+    const handleImageDragOver = (e, index) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (draggedIndex.current !== null && draggedIndex.current !== index) {
+            setDragOverIndex(index);
+        }
+    };
+
+    const handleImageDragLeave = (e) => {
+        // relatedTarget이 자식 요소가 아닐 때만 초기화
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+            setDragOverIndex(null);
+        }
+    };
+
+    const handleImageDrop = (e, index) => {
+        e.preventDefault();
+        const from = draggedIndex.current;
+        setDragOverIndex(null);
+        if (from === null || from === index) {
+            setDraggingIndex(null);
+            draggedIndex.current = null;
+            return;
+        }
+        const reorder = (arr) => {
+            const newArr = [...arr];
+            const [moved] = newArr.splice(from, 1);
+            newArr.splice(index, 0, moved);
+            return newArr;
+        };
+        if (isEditModalOpen) {
+            setEditingItem(prev => ({ ...prev, images: reorder(prev.images) }));
+        } else if (isCreateModalOpen) {
+            setNewItem(prev => ({ ...prev, images: reorder(prev.images) }));
+        }
+        draggedIndex.current = null;
+        setDraggingIndex(null);
+    };
+
+    const handleImageDragEnd = () => {
+        draggedIndex.current = null;
+        setDraggingIndex(null);
+        setDragOverIndex(null);
+    };
+
     const renderEditCalendar = () => {
         const currentItem = isEditModalOpen ? editingItem : newItem;
         if (!currentItem || !editViewDate) return null;
@@ -1207,11 +1261,20 @@ const TimelinePage = () => {
                                 <label>사진 관리 ({editingItem.images.length}/10)</label>
                                 <div className="edit-image-list">
                                     {editingItem.images.map((img, idx) => (
-                                        <div key={idx} className="edit-image-item">
-                                            <img src={img} alt="" />
+                                        <div
+                                            key={idx}
+                                            className={`edit-image-item${draggingIndex === idx ? ' dragging' : ''}`}
+                                            draggable
+                                            onDragStart={(e) => handleImageDragStart(e, idx)}
+                                            onDragOver={(e) => handleImageDragOver(e, idx)}
+                                            onDrop={(e) => handleImageDrop(e, idx)}
+                                            onDragEnd={handleImageDragEnd}
+                                        >
+                                            <img src={img} alt="" draggable={false} />
                                             <button className="remove-image-btn" onClick={() => removeImage(idx)}>
                                                 <X size={14} color="#FFF" />
                                             </button>
+                                            <div className="drag-handle-indicator" />
                                         </div>
                                     ))}
                                     {editingItem.images.length < 10 && (
@@ -1363,11 +1426,20 @@ const TimelinePage = () => {
                                 <label>사진 관리 ({newItem.images.length}/10)</label>
                                 <div className="edit-image-list">
                                     {newItem.images.map((img, idx) => (
-                                        <div key={idx} className="edit-image-item">
-                                            <img src={img} alt="" />
+                                        <div
+                                            key={idx}
+                                            className={`edit-image-item${draggingIndex === idx ? ' dragging' : ''}`}
+                                            draggable
+                                            onDragStart={(e) => handleImageDragStart(e, idx)}
+                                            onDragOver={(e) => handleImageDragOver(e, idx)}
+                                            onDrop={(e) => handleImageDrop(e, idx)}
+                                            onDragEnd={handleImageDragEnd}
+                                        >
+                                            <img src={img} alt="" draggable={false} />
                                             <button className="remove-image-btn" onClick={() => removeImage(idx)}>
                                                 <X size={14} color="#FFF" />
                                             </button>
+                                            <div className="drag-handle-indicator" />
                                         </div>
                                     ))}
                                     {newItem.images.length < 10 && (
