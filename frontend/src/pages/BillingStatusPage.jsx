@@ -460,40 +460,41 @@ const BillingStatusPage = () => {
                         </div>
                     </section>
 
-                    <section className="billing-filter-section" aria-label="청구 타입 필터">
-                        <div className="billing-filter-chips">
-                            {CHARGE_TYPES.map((type) => (
-                                <button
-                                    type="button"
-                                    key={type.value}
-                                    className={selectedChargeType === type.value ? 'active' : ''}
-                                    onClick={() => setSelectedChargeType(type.value)}
-                                >
-                                    <span>{CHARGE_TYPE_LABELS[type.value]}</span>
-                                    <strong>
-                                        {type.value === 'all'
-                                            ? allChargesSorted.length
-                                            : chargeCounts[type.value] || 0}
-                                    </strong>
-                                </button>
-                            ))}
-                        </div>
-                    </section>
+                    <div className="billing-scrollable-widgets-wrapper">
+                        <section className="billing-filter-section" aria-label="청구 타입 필터">
+                            <div className="billing-filter-chips">
+                                {CHARGE_TYPES.map((type) => (
+                                    <button
+                                        type="button"
+                                        key={type.value}
+                                        className={selectedChargeType === type.value ? 'active' : ''}
+                                        onClick={() => setSelectedChargeType(type.value)}
+                                    >
+                                        <span>{CHARGE_TYPE_LABELS[type.value]}</span>
+                                        <strong>
+                                            {type.value === 'all'
+                                                ? allChargesSorted.length
+                                                : chargeCounts[type.value] || 0}
+                                        </strong>
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
 
-                    {filteredCharges.length === 0 ? (
-                        <Card className="billing-empty-card">
-                            <h2>해당 타입의 청구 건이 없습니다.</h2>
-                            <p>상단에서 타입을 변경하거나 월을 이동해 보세요.</p>
-                        </Card>
-                    ) : (
-                        <section className="billing-charges-list">
-                            {filteredCharges.map((charge) => {
-                                const detail = resolveChargeOverview(charge);
-                                const isExpanded = expandedCharges[charge.id];
-                                const isMemberExpanded = expandedMemberCharges[charge.id];
+                        {filteredCharges.length === 0 ? (
+                            <Card className="billing-empty-card">
+                                <h2>해당 타입의 청구 건이 없습니다.</h2>
+                                <p>상단에서 타입을 변경하거나 월을 이동해 보세요.</p>
+                            </Card>
+                        ) : (
+                            <section className="billing-charges-list">
+                                {filteredCharges.map((charge) => {
+                                    const detail = resolveChargeOverview(charge);
+                                    const isExpanded = expandedCharges[charge.id];
+                                    const isMemberExpanded = expandedMemberCharges[charge.id];
 
-                                return (
-                                    <Card key={charge.id} className="billing-charge-card">
+                                    return (
+                                        <Card key={charge.id} className="billing-charge-card">
                                         <div className="billing-charge-top-row">
                                             <span className={`billing-type-badge ${getChargeTypeBadgeClass(charge.type)}`}>
                                                 {CHARGE_TYPE_LABELS[charge.type]}
@@ -619,11 +620,12 @@ const BillingStatusPage = () => {
                                                 )}
                                             </div>
                                         )}
-                                    </Card>
-                                );
-                            })}
-                        </section>
-                    )}
+                                        </Card>
+                                    );
+                                })}
+                            </section>
+                        )}
+                    </div>
                 </div>
             )}
         </div>
