@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Shield, LogOut, RefreshCw, ChevronRight } from 'lucide-react';
+import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
 import cardImg from '../assets/char-card.png';
@@ -18,6 +18,13 @@ const ProfilePage = () => {
 
     return (
         <div className="profile-page">
+            {/* Desktop Header */}
+            <header className="detail-header desktop-only-flex">
+                <div className="header-actions">
+                    <button className="icon-btn-sm"><Bell size={20} /></button>
+                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                </div>
+            </header>
             <header className="page-header">
                 <h1 className="page-title">내 정보</h1>
             </header>

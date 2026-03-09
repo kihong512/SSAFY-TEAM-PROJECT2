@@ -4,6 +4,55 @@
     gap: var(--spacing-lg);
 }
 
+.detail-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: #F8F9FA;
+    padding: 8px 0;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.icon-btn-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-main);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.icon-btn-sm:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.desktop-only-flex {
+    display: none !important;
+}
+
+@media (min-width: 768px) {
+    .desktop-only-flex {
+        display: flex !important;
+    }
+}
+
 .page-header {
     display: flex;
     justify-content: space-between;
