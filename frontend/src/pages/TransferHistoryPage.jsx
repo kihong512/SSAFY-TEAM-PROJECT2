@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronDown, ChevronRight, Bell, Menu, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import cardImg from '../assets/card.png';
+import charHighfive from '../assets/char-highfive.png';
 import './TransferHistoryPage.css';
 
 const TransferHistoryPage = () => {
@@ -176,6 +177,22 @@ const TransferHistoryPage = () => {
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
+    // 모바일 전용 고정 헤더
+    const renderStickyHeader = () => {
+        return (
+            <div className="dynamic-sticky-header visible">
+                <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={() => navigate(-1)}>
+                    <ChevronLeft size={20} color="white" />
+                    이체 내역
+                </div>
+                <div className="header-actions">
+                    <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
+                    <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
+                </div>
+            </div>
+        );
+    };
+
     return (
         <div className="transfer-history-container">
             {/* Desktop Header */}
@@ -191,43 +208,57 @@ const TransferHistoryPage = () => {
             </header>
 
             {/* Mobile Sticky Header */}
-            <div className="th-mobile-header mobile-only">
-                <button className="th-back-btn" onClick={() => navigate(-1)}>
-                    <ChevronLeft size={20} color="white" />
-                </button>
-                <span className="th-mobile-title">이체 내역</span>
-                <div className="header-actions">
-                    <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
-                    <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
-                </div>
+            <div className="mobile-only">
+                {renderStickyHeader()}
             </div>
 
-            <div className="th-page-layout">
-                {/* Sidebar / Card area */}
-                <aside className="th-sidebar">
-                    {/* Account Card - CSS style matching ProfilePage */}
-                    <section className="th-account-card-section">
-                        <div className="th-card-wrapper">
-                            {/* TOP: 은행명 + 계좌번호 */}
-                            <div className="th-card-top-group">
-                                <div className="th-card-bank">{accountInfo.bank}</div>
-                                <div className="th-card-account-number">{accountInfo.number}</div>
-                            </div>
+            <div className="page-layout-wrapper">
+                <aside className="sidebar-content">
+                    {/* Summary Card for Mobile & Account Card for Desktop */}
+                    <section className="summary-card">
+                        <div className="desktop-only">
+                            <div className="th-card-wrapper">
+                                {/* TOP: 은행명 + 계좌번호 */}
+                                <div className="th-card-top-group">
+                                    <div className="th-card-bank">{accountInfo.bank}</div>
+                                    <div className="th-card-account-number">{accountInfo.number}</div>
+                                </div>
 
-                            {/* BOTTOM: 총 이체 + 금액 + 잔액 */}
-                            <div className="th-card-bottom-group">
-                                <div className="th-card-period-label">{currentYear}년 {currentMonth}월 총 이체내역</div>
-                                <div className="th-card-balance">₩{accountInfo.balance}</div>
-                                <div className="th-card-balance-label">통장 잔액: ₩{accountInfo.balance}</div>
-                            </div>
+                                {/* BOTTOM: 총 이체 + 금액 + 잔액 */}
+                                <div className="th-card-bottom-group">
+                                    <div className="th-card-period-label">{currentYear}년 {currentMonth}월 총 이체내역</div>
+                                    <div className="th-card-balance">₩{accountInfo.balance}</div>
+                                    <div className="th-card-balance-label">통장 잔액: ₩{accountInfo.balance}</div>
+                                </div>
 
-                            <img src={cardImg} alt="" className="th-card-deco" />
+                                <img src={cardImg} alt="" className="th-card-deco" />
+                            </div>
+                        </div>
+
+                        {/* Mobile Summary Info */}
+                        <div className="mobile-only">
+                            <div className="card-top-info">
+                                <div className="card-title-area">
+                                    <div className="card-header-group">
+                                        <div className="group-name">{accountInfo.bank}</div>
+                                        <div className="th-card-account-number" style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem' }}>{accountInfo.number}</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="summary-title">{currentYear}년 {currentMonth}월 총 이체내역</div>
+                            <div className="summary-amount">
+                                <span>₩</span>{accountInfo.balance}
+                            </div>
+                            <div className="summary-balance">
+                                통장 잔고: ₩{accountInfo.balance}
+                            </div>
+                            <img src={charHighfive} alt="Character" className="card-char-illustration" />
                         </div>
                     </section>
 
                     {/* Calendar */}
-                    <section className="th-calendar-section">
-                        <div className="th-calendar-header">
+                    <section className="spending-calendar">
+                        <div className="calendar-header">
                             <div className="month-selector">
                                 <button onClick={handlePrevMonth} className="month-btn">
                                     <ChevronLeft size={16} color="#AAA" />
@@ -294,7 +325,7 @@ const TransferHistoryPage = () => {
                 </aside>
 
                 {/* Main list */}
-                <main className="th-main">
+                <main className="main-content">
                     <div className="transaction-filters">
                         <div className="type-selector-container">
                             <div className="type-selector-header" onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}>
@@ -315,14 +346,14 @@ const TransferHistoryPage = () => {
                         </div>
                     </div>
 
-                    <section className="th-transfer-list">
+                    <section className="expense-list">
                         {displayedGroups.map(group => (
                             <div key={group.date} className="expense-group" ref={el => groupRefs.current[group.date] = el}>
                                 <div className="group-date">{group.date}</div>
                                 {group.items.map(item => (
-                                    <div key={item.id} className="th-item-wrapper">
-                                        <div className="th-item">
-                                            <div className={`th-item-icon ${item.type === 'in' ? 'th-icon-in' : 'th-icon-out'}`}>
+                                    <div key={item.id} className="expense-item-wrapper">
+                                        <div className="expense-item">
+                                            <div className={`icon-box ${item.type === 'in' ? 'deposit' : 'etc'}`}>
                                                 {item.type === 'in'
                                                     ? <ArrowDownLeft size={20} />
                                                     : <ArrowUpRight size={20} />}
