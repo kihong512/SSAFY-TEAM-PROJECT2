@@ -1,8 +1,8 @@
 .profile-page {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    /* Reduced from var(--spacing-lg) */
+    gap: 8px;
+    /* Further reduced from 12px */
 }
 
 .detail-header {
@@ -13,7 +13,8 @@
     top: 0;
     z-index: 1000;
     background-color: #F8F9FA;
-    padding: 8px 0;
+    padding: 4px 0;
+    /* Reduced from 8px */
     max-width: 1200px;
     margin-left: auto;
     margin-right: auto;
@@ -58,8 +59,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 0 4px;
-    /* Reduced bottom padding */
+    padding: 4px 0 0px;
+    /* Further reduced from 8px 0 0px */
 }
 
 .page-title {
@@ -68,8 +69,8 @@
 }
 
 .profile-summary {
-    padding: 4px 0 16px;
-    /* Reduced top padding */
+    padding: 0 0 16px;
+    /* Reduced top padding to 0 */
 }
 
 .profile-info-row {

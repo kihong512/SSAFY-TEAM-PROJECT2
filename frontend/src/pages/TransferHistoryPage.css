@@ -425,6 +425,11 @@
     margin-left: -8px;
 }
 
+.th-type-selector-wrap {
+    position: relative;
+    display: inline-block;
+}
+
 .th-type-selector-header span {
     font-size: 16px;
     font-weight: 800;
@@ -583,7 +588,11 @@
     }
 }
 
-/* Picker Dropdowns */
+.th-year-picker-wrap,
+.th-month-picker-wrap {
+    position: relative;
+}
+
 .th-picker-dropdown {
     position: absolute;
     top: 100%;
@@ -594,8 +603,11 @@
     border-radius: 12px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
     z-index: 1000;
-    min-width: 80px;
+    min-width: 90px;
     padding: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
 }
 
 .th-picker-item {
@@ -606,6 +618,7 @@
     cursor: pointer;
     border-radius: 8px;
     text-align: center;
+    white-space: nowrap;
 }
 
 .th-picker-item.active {

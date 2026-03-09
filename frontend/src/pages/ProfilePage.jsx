@@ -77,7 +77,7 @@ const ProfilePage = () => {
                             <div className="account-card-bottom-row">
                                 <div className="account-card-bottom-left">
                                     <div className="account-balance-label">잔액</div>
-                                    <div className="account-balance">₩{accountInfo.balance}</div>
+                                    <div className="account-balance">₩ {accountInfo.balance}</div>
                                 </div>
                             </div>
                         </div>
