@@ -171,3 +171,203 @@ input:checked+.slider:before {
 .slider.round:before {
     border-radius: 50%;
 }
+
+/* ── Account Card Section ── */
+.account-card-section {
+    padding: 0;
+}
+
+.account-card-wrapper {
+    position: relative;
+    width: 48%;
+    aspect-ratio: 1.586 / 1;
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    background: linear-gradient(135deg, #236b45 0%, #2A8C57 55%, #3db370 100%);
+    box-shadow: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    padding: 20px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Noise texture */
+.account-card-wrapper::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.06;
+    pointer-events: none;
+}
+
+.account-card-wrapper:hover {
+    transform: translateY(-3px) scale(1.01);
+    box-shadow: none;
+}
+
+/* Watermark character — right side, faded */
+.account-card-deco {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    width: 55%;
+    height: 100%;
+    object-fit: contain;
+    object-position: right bottom;
+    pointer-events: none;
+    opacity: 0.18;
+}
+
+/* ── Top row: bank + card name / last4 ── */
+.account-card-top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    position: relative;
+    z-index: 1;
+}
+
+.account-card-name-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.account-bank-name {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: white;
+    letter-spacing: 0.01em;
+}
+
+.account-card-label {
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+}
+
+.account-card-last4 {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.75);
+    letter-spacing: 0.1em;
+}
+
+/* ── Chip ── */
+.account-card-chip {
+    position: relative;
+    z-index: 1;
+    width: 44px;
+    height: 34px;
+    background: linear-gradient(135deg, #d4a843 0%, #f0cc6e 40%, #c49330 100%);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.chip-inner {
+    position: relative;
+    width: 30px;
+    height: 22px;
+}
+
+.chip-line {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 1px;
+}
+
+.chip-line.h {
+    width: 100%;
+    height: 1.5px;
+    top: 50%;
+    left: 0;
+    transform: translateY(-50%);
+}
+
+.chip-line.v {
+    width: 1.5px;
+    height: 100%;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* ── Card number ── */
+.account-card-number-row {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.9);
+    letter-spacing: 0.18em;
+    position: relative;
+    z-index: 1;
+    font-family: 'Courier New', monospace;
+}
+
+/* ── Bottom row: balance / auto-transfer btn ── */
+.account-card-bottom-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    position: relative;
+    z-index: 1;
+}
+
+.account-card-bottom-left {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.account-balance-label {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.65);
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.account-balance {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: white;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+}
+
+.auto-transfer-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 5px 12px;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.auto-transfer-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.account-card-hint {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    padding-left: 2px;
+}

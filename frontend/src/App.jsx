@@ -10,6 +10,7 @@ import GroupDetailPage from './pages/GroupDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import TimelinePage from './pages/TimelinePage';
 import ExpenseHistoryPage from './pages/ExpenseHistoryPage';
+import TransferHistoryPage from './pages/TransferHistoryPage';
 
 
 function App() {
@@ -30,6 +31,7 @@ function App() {
           <Route path="groups/:id" element={<GroupDetailPage />} />
 
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="profile/history" element={<TransferHistoryPage />} />
           <Route path="timeline" element={<TimelinePage />} />
 
         </Route>
