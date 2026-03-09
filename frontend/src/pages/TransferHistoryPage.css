@@ -142,7 +142,7 @@
 @media (max-width: 767px) {
     .th-summary-card {
         padding: 60px 24px 100px;
-        margin-top: -16px;
+        margin-top: 0;
     }
 }
 
@@ -240,7 +240,7 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    margin-bottom: 20px;
+    margin-bottom: 0px;
 }
 
 .th-card-title-area {
@@ -446,7 +446,7 @@
 .th-group-date {
     font-size: 14px;
     color: #999;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
     padding-left: 4px;
 }
 
@@ -491,29 +491,33 @@
 }
 
 .th-item-name {
-    font-size: 0.95rem;
+    font-size: 17px;
     font-weight: 700;
     color: #1A1A1A;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .th-item-date {
-    font-size: 0.775rem;
+    font-size: 13px;
     color: #999;
-    margin-top: 2px;
+    margin-top: 1px;
+    white-space: nowrap;
 }
 
 .th-item-amount-col {
-    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     flex-shrink: 0;
 }
 
 .th-item-amount {
-    font-size: 1rem;
-    font-weight: 800;
-    color: #E2886E;
+    font-size: 20px;
+    font-weight: 850;
+    color: #1A1A1A;
+    letter-spacing: -0.5px;
 }
 
 .th-item-amount.deposit {
@@ -521,14 +525,23 @@
 }
 
 .th-item-after-balance {
-    font-size: 0.72rem;
-    color: #AAA;
-    margin-top: 2px;
+    font-size: 12.5px;
+    color: #A0A0A0;
+    margin-top: 0;
+    font-weight: 500;
 }
 
 /* Proxy Utilities */
 .th-mobile-only {
     display: none;
+}
+
+.th-desktop-only {
+    display: block;
+}
+
+.th-desktop-only-flex {
+    display: flex;
 }
 
 @media (max-width: 767px) {
@@ -537,13 +550,37 @@
     }
 
     .th-desktop-only {
-        display: none;
+        display: none !important;
+    }
+
+    .th-desktop-only-flex {
+        display: none !important;
+    }
+
+    .th-page-layout-wrapper {
+        padding-top: 0;
+        /* Align card to top */
+    }
+
+    .th-summary-card {
+        margin-top: 0;
+        /* Reset negative margin if wrapper padding is 0 */
+        padding-top: 60px;
+        /* Space for the fixed header */
     }
 }
 
 @media (min-width: 768px) {
+    .th-desktop-only {
+        display: block !important;
+    }
+
     .th-desktop-only-flex {
         display: flex !important;
+    }
+
+    .th-mobile-only {
+        display: none !important;
     }
 }
 

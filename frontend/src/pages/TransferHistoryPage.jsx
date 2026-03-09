@@ -252,7 +252,7 @@ const TransferHistoryPage = () => {
                             <div className="th-summary-balance">
                                 통장 잔고: ₩{accountInfo.balance}
                             </div>
-                            <img src={charHighfive} alt="Character" className="th-card-char-illustration" />
+                            <img src={cardImg} alt="Character" className="th-card-char-illustration" />
                         </div>
                     </section>
 
