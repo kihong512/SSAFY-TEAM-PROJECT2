@@ -1,0 +1,326 @@
+.security-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-md) 0;
+}
+
+.page-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--color-text-main);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+}
+
+.security-hero {
+    background:
+        radial-gradient(circle at top right, rgba(242, 140, 75, 0.16), transparent 38%),
+        linear-gradient(135deg, #ffffff 0%, #f5f8f6 100%);
+}
+
+.security-hero-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+}
+
+.security-hero h2 {
+    margin-top: 14px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+}
+
+.security-hero p {
+    margin-top: 10px;
+    max-width: 640px;
+    color: var(--color-text-sub);
+    line-height: 1.7;
+}
+
+.security-state-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+
+.security-state-pill.enabled {
+    background-color: rgba(31, 110, 67, 0.1);
+    color: var(--color-primary-dark);
+}
+
+.security-state-pill.disabled {
+    background-color: rgba(242, 140, 75, 0.14);
+    color: var(--color-secondary-dark);
+}
+
+.security-device-card {
+    min-width: 220px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background-color: rgba(31, 110, 67, 0.06);
+    color: var(--color-primary-dark);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+}
+
+.security-highlight-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: var(--spacing-lg);
+}
+
+.security-highlight-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    color: var(--color-text-sub);
+    font-size: 0.92rem;
+    font-weight: 600;
+    border: 1px solid var(--color-border);
+}
+
+.security-feedback {
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    font-size: 0.94rem;
+    line-height: 1.6;
+}
+
+.security-feedback.success {
+    background-color: rgba(40, 167, 69, 0.08);
+    color: #166534;
+}
+
+.security-feedback.error {
+    background-color: rgba(220, 53, 69, 0.08);
+    color: #9d2330;
+}
+
+.security-feedback.info {
+    background-color: rgba(31, 110, 67, 0.08);
+    color: var(--color-primary-dark);
+}
+
+.security-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    padding-bottom: var(--spacing-xxl);
+}
+
+.security-section-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.security-section-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.security-section-heading h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+}
+
+.security-section-heading p {
+    margin-top: 6px;
+    color: var(--color-text-sub);
+    line-height: 1.6;
+}
+
+.security-heading-icon {
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
+.security-heading-icon.danger {
+    color: var(--color-danger);
+}
+
+.security-status-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-md);
+}
+
+.security-status-box {
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background-color: #f7f9f8;
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.security-status-box span {
+    color: var(--color-text-sub);
+    font-size: 0.9rem;
+}
+
+.security-status-box strong {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+}
+
+.security-muted {
+    color: var(--color-text-sub);
+    line-height: 1.6;
+}
+
+.security-setup-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 260px) 1fr;
+    gap: var(--spacing-lg);
+    align-items: center;
+}
+
+.security-qr-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: var(--spacing-md);
+    border-radius: 28px;
+    background: linear-gradient(180deg, #ffffff 0%, #f6f8f7 100%);
+    border: 1px solid var(--color-border);
+}
+
+.security-qr-image {
+    width: 220px;
+    height: 220px;
+    border-radius: 20px;
+    background-color: var(--color-surface);
+}
+
+.security-setup-details {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.security-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--color-text-main);
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.security-manual-key {
+    padding: 16px 18px;
+    border-radius: 20px;
+    border: 1px dashed var(--color-primary-light);
+    background-color: rgba(31, 110, 67, 0.04);
+    color: var(--color-primary-dark);
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    word-break: break-all;
+}
+
+.security-inline-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.security-code-input {
+    max-width: 260px;
+    border-radius: 18px;
+    padding: 14px 16px;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    text-align: center;
+}
+
+.security-code-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.security-code-card {
+    padding: 16px;
+    border-radius: 20px;
+    border: 1px solid var(--color-border);
+    background-color: #f7f9f8;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+    text-align: center;
+}
+
+@media (max-width: 1023px) {
+    .security-hero-header {
+        flex-direction: column;
+    }
+
+    .security-device-card {
+        min-width: auto;
+        width: 100%;
+    }
+
+    .security-status-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .security-setup-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767px) {
+    .security-highlight-list {
+        flex-direction: column;
+    }
+
+    .security-section-heading {
+        flex-direction: column;
+    }
+
+    .security-code-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .security-qr-image {
+        width: min(220px, 100%);
+        height: auto;
+        aspect-ratio: 1 / 1;
+    }
+}

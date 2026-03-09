@@ -4,6 +4,18 @@
     gap: var(--spacing-lg);
 }
 
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-md) 0;
+}
+
+.page-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
 .profile-summary {
     padding: var(--spacing-lg) 0;
 }
@@ -12,6 +24,18 @@
     display: flex;
     align-items: center;
     gap: var(--spacing-md);
+}
+
+.profile-provider-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background-color: rgba(31, 110, 67, 0.08);
+    color: var(--color-primary-dark);
+    font-size: 0.82rem;
+    font-weight: 800;
 }
 
 .profile-text {
@@ -28,6 +52,15 @@
 .profile-text p {
     color: var(--color-text-sub);
     font-size: 0.875rem;
+}
+
+.profile-alert-error {
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background-color: rgba(220, 53, 69, 0.08);
+    color: #9d2330;
+    font-size: 0.92rem;
+    line-height: 1.5;
 }
 
 .edit-btn {
@@ -75,6 +108,16 @@
 
 .settings-item:hover {
     background-color: var(--color-background);
+}
+
+.settings-action-button {
+    width: 100%;
+    text-align: left;
+}
+
+.settings-action-button:disabled {
+    cursor: wait;
+    opacity: 0.7;
 }
 
 .settings-item.border-none {

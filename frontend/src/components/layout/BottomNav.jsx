@@ -1,36 +1,58 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { Home, Users, PlusCircle, AlignLeft, User } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { AlignLeft, Home, PlusCircle, User, Users } from 'lucide-react';
 
 const BottomNav = () => {
+    const location = useLocation();
     const navItems = [
-        { name: '홈', path: '/', icon: <Home size={24} /> },
-        { name: '모임', path: '/groups', icon: <Users size={24} /> },
+        { id: 'home', name: '홈', path: '/groups', icon: <Home size={24} /> },
+        { id: 'groups', name: '모임', path: '/groups', icon: <Users size={24} /> },
         {
+            id: 'create',
             name: '추가',
             path: '/create',
-            icon: <div style={{
-                background: 'var(--color-secondary)',
-                color: 'white',
-                borderRadius: '50%',
-                padding: '8px',
-                marginTop: '-24px',
-                boxShadow: 'var(--shadow-md)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-            }}>
-                <PlusCircle size={28} />
-            </div>,
-            isCenterAction: true
+            icon: (
+                <div
+                    style={{
+                        background: 'var(--color-secondary)',
+                        color: 'white',
+                        borderRadius: '50%',
+                        padding: '8px',
+                        marginTop: '-24px',
+                        boxShadow: 'var(--shadow-md)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <PlusCircle size={28} />
+                </div>
+            ),
+            isCenterAction: true,
         },
-        { name: '타임라인', path: '/timeline', icon: <AlignLeft size={24} /> },
-        { name: '마이페이지', path: '/profile', icon: <User size={24} /> },
+        { id: 'timeline', name: '타임라인', path: '/timeline', icon: <AlignLeft size={24} /> },
+        { id: 'profile', name: '프로필', path: '/profile', icon: <User size={24} /> },
     ];
+
+    function getNavItemClassName(item) {
+        if (item.id === 'home') {
+            return location.pathname === '/groups' ? 'nav-item active' : 'nav-item';
+        }
+
+        if (item.id === 'groups') {
+            const isGroupDetailRoute =
+                location.pathname.startsWith('/groups/') &&
+                location.pathname !== '/groups';
+
+            return isGroupDetailRoute ? 'nav-item active' : 'nav-item';
+        }
+
+        return location.pathname.startsWith(item.path) ? 'nav-item active' : 'nav-item';
+    }
 
     return (
         <nav className="bottom-nav">
-            {navItems.map((item, idx) => (
+            {navItems.map((item, idx) =>
                 item.isCenterAction ? (
                     <NavLink
                         key={idx}
@@ -44,13 +66,13 @@ const BottomNav = () => {
                     <NavLink
                         key={idx}
                         to={item.path}
-                        className={({ isActive }) => isActive ? "nav-item active" : "nav-item"}
+                        className={getNavItemClassName(item)}
                     >
                         {item.icon}
                         <span>{item.name}</span>
                     </NavLink>
-                )
-            ))}
+                ),
+            )}
         </nav>
     );
 };
