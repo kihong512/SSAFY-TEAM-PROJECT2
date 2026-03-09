@@ -434,14 +434,14 @@ const BillingStatusPage = () => {
                             {monthlyHeroSummary ? (
                                 <>
                                     <div className="balance-amount">
-                                        {formatNumber(monthlyHeroSummary.totalPaid || 0)} / {formatNumber(monthlyHeroSummary.totalDue || 0)}
+                                        {formatNumber(monthlyHeroSummary.totalPaid || 0)}
                                     </div>
                                     <div className="billing-monthly-summary-row">
                                         <div className="monthly-fee">
                                             청구 건수 {monthlyHeroSummary.totalCount}개 · 미납 {monthlyHeroSummary.unpaidCount}개
                                         </div>
                                         <p className="billing-hero-progress-text">
-                                            {formatMoney(monthlyHeroSummary.totalPaid || 0)} 수금
+                                            {formatNumber(monthlyHeroSummary.totalPaid || 0)} / {formatNumber(monthlyHeroSummary.totalDue || 0)}
                                         </p>
                                     </div>
                                     <div className="billing-progress-track">

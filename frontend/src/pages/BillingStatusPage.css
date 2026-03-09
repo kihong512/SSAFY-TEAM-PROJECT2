@@ -62,8 +62,7 @@
     z-index: 1;
     background: #2a8c57;
     border-radius: 0;
-    padding: 60px var(--spacing-lg) var(--spacing-lg);
-    padding-bottom: 100px;
+    padding: 46px var(--spacing-lg) 84px;
     color: #fff;
     overflow: hidden;
     box-shadow: 0 12px 32px rgba(31, 110, 67, 0.25);
@@ -81,7 +80,7 @@
 .billing-top-title {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
 }
 
 .billing-group-title-mobile {
@@ -120,7 +119,7 @@
     align-items: center;
     gap: 8px;
     color: #fff;
-    margin-top: 8px;
+    margin-top: 4px;
 }
 
 .billing-month-btn {
@@ -153,9 +152,12 @@
 }
 
 .balance-info {
-    margin-top: 20px;
+    margin-top: 16px;
     position: relative;
     z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .balance-label {
@@ -169,7 +171,7 @@
     line-height: 1.05;
     font-weight: 800;
     letter-spacing: -0.02em;
-    margin-top: 2px;
+    margin: 0;
 }
 
 .billing-hero-empty {
@@ -183,6 +185,7 @@
     align-items: center;
     gap: 10px;
     width: 100%;
+    margin-top: 2px;
 }
 
 .monthly-fee {
@@ -199,7 +202,7 @@
 }
 
 .billing-hero-progress-description {
-    margin: 6px 0 0;
+    margin: 0;
     color: rgba(255, 255, 255, 0.88);
     font-size: 0.78rem;
 }
@@ -256,7 +259,7 @@
 .character-standing {
     width: 150px;
     object-fit: contain;
-    margin-bottom: 0;
+    margin-bottom: 10px;
 }
 
 .billing-filter-chips {
@@ -589,16 +592,15 @@
         position: relative;
         z-index: auto;
         border-radius: var(--radius-xl);
-        padding: var(--spacing-xl);
-        padding-bottom: var(--spacing-xl);
+        padding: 32px var(--spacing-xl);
     }
 
     .balance-info {
-        margin-top: var(--spacing-xl);
+        margin-top: 18px;
     }
 
     .card-illustration {
-        bottom: 34px;
+        bottom: 26px;
     }
 
     .character-standing {
@@ -618,7 +620,7 @@
 
     .card-illustration {
         right: 2px;
-        bottom: 40px;
+        bottom: 26px;
     }
 
     .character-standing {
