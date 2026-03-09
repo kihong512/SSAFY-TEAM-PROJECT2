@@ -147,6 +147,23 @@ const TransferHistoryPage = () => {
 
     const displayedGroups = useMemo(() => filteredTransfers.slice(0, visibleGroupsCount), [filteredTransfers, visibleGroupsCount]);
 
+    const totalOutAmount = useMemo(() => {
+        const total = transfers.reduce((acc, group) => {
+            const [m] = group.date.split('/').map(Number);
+            if (m === currentMonth) {
+                const groupSum = group.items.reduce((sum, item) => {
+                    if (item.type === 'out') {
+                        return sum + parseInt(item.amount.replace(/,/g, ''));
+                    }
+                    return sum;
+                }, 0);
+                return acc + groupSum;
+            }
+            return acc;
+        }, 0);
+        return total.toLocaleString();
+    }, [transfers, currentMonth]);
+
     const calendarDays = [
         { date: 1, has: false }, { date: 2, has: false }, { date: 3, has: false },
         { date: 4, has: false }, { date: 5, has: true, inp: '100,000', dateStr: '4/05' }, { date: 6, has: false },
@@ -226,8 +243,8 @@ const TransferHistoryPage = () => {
 
                                 {/* BOTTOM: 총 이체 + 금액 + 잔액 */}
                                 <div className="th-card-bottom-group">
-                                    <div className="th-card-period-label">{currentYear}년 {currentMonth}월 총 이체내역</div>
-                                    <div className="th-card-balance">₩{accountInfo.balance}</div>
+                                    <div className="th-card-period-label">{currentYear}년 {currentMonth}월 총 이체 금액</div>
+                                    <div className="th-card-balance">₩{totalOutAmount}</div>
                                     <div className="th-card-balance-label">통장 잔액: ₩{accountInfo.balance}</div>
                                 </div>
 
@@ -245,9 +262,9 @@ const TransferHistoryPage = () => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="th-summary-title">{currentYear}년 {currentMonth}월 총 이체내역</div>
+                            <div className="th-summary-title">{currentYear}년 {currentMonth}월 총 이체 금액</div>
                             <div className="th-summary-amount">
-                                <span>₩</span>{accountInfo.balance}
+                                <span>₩</span>{totalOutAmount}
                             </div>
                             <div className="th-summary-balance">
                                 통장 잔고: ₩{accountInfo.balance}
