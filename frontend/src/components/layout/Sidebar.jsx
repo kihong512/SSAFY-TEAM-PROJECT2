@@ -1,11 +1,12 @@
-import React from 'react';
-import { AlignLeft, Home, PlusSquare, Shield, User } from 'lucide-react';
+﻿import React from 'react';
+import { AlignLeft, Home, PlusSquare, Shield, User, Wallet } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 const Sidebar = () => {
     const navItems = [
-        { name: '대시보드', path: '/groups', icon: <Home size={20} /> },
-        { name: '새 모임 만들기', path: '/create', icon: <PlusSquare size={20} /> },
+        { name: '홈', path: '/groups', icon: <Home size={20} /> },
+        { name: '그룹 생성', path: '/create', icon: <PlusSquare size={20} /> },
+        { name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
         { name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
         { name: '프로필', path: '/profile', icon: <User size={20} /> },
         { name: '보안 설정', path: '/profile/security', icon: <Shield size={20} /> },
@@ -31,7 +32,7 @@ const Sidebar = () => {
                     tt
                 </div>
                 <div>
-                    <div style={{ fontSize: '1rem', color: '#1A1A1A' }}>또모다치</div>
+                    <div style={{ fontSize: '1rem', color: '#1A1A1A' }}>떼모다치</div>
                     <div style={{ fontSize: '0.75rem', color: '#999999', fontWeight: 500 }}>Ttomodachi</div>
                 </div>
             </div>
