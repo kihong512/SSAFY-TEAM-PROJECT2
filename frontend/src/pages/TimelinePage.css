@@ -82,21 +82,54 @@
     cursor: pointer;
     background: none;
     border: none;
-    padding: 0;
-    opacity: 0.7;
-    transition: opacity 0.2s;
+    padding: 2px;
+    opacity: 1;
+    transition: transform 0.15s;
     flex-shrink: 0;
     margin-left: 4px;
 }
 
 .timeline-edit-btn:hover {
+    transform: scale(1.1);
+}
+
+/* Header calendar button */
+.header-calendar-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
     opacity: 1;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+}
+
+.header-calendar-btn:hover {
+    transform: scale(1.1);
+}
+
+.header-calendar-svg {
+    width: 21px;
+    height: 21px;
+    fill: #111827;
+}
+
+/* timeline-header-top: wraps left+actions in a single row (used for structure) */
+.timeline-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
 }
 
 .pencil-icon {
-    width: 1.3rem;
-    height: 1.3rem;
-    opacity: 0.8;
+    width: 21px;
+    height: 21px;
+    opacity: 1;
+    filter: brightness(0);
 }
 
 /* Header actions (Bell, Menu, etc.) */
@@ -117,11 +150,31 @@
     }
 
     .timeline-header {
-        padding: 16px 24px;
+        padding: 12px 16px 12px 16px;
         margin-bottom: 0;
         position: sticky;
         top: 0;
         z-index: 999;
+        /* 2-row mobile layout */
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    /* Row 1: icons (right-aligned) */
+    .timeline-header .header-actions.mobile-only-flex {
+        align-self: flex-end;
+        margin-bottom: 0;
+        margin-top: 0;
+    }
+
+    /* Row 2: title group (left-aligned) */
+    .timeline-header .timeline-header-top {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .timeline-header .timeline-header-left {
+        width: 100%;
     }
 
     .timeline-content {
@@ -579,6 +632,19 @@
     color: var(--color-text-muted);
     font-style: italic;
     padding-left: 0;
+    word-break: break-all;
+}
+
+.info-description.truncatable {
+    cursor: pointer;
+}
+
+.desc-toggle {
+    font-style: normal;
+    font-weight: 700;
+    color: #E2886E;
+    white-space: nowrap;
+    margin-left: 6px;
 }
 
 .timeline-add-photo-btn {

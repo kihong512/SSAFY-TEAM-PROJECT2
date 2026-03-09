@@ -78,6 +78,7 @@ const TimelinePage = () => {
     const [deleteConfirm, setDeleteConfirm] = useState(null); // { timelineId, commentId }
     const [postToDelete, setPostToDelete] = useState(null); // postId
     const [expandedAddressId, setExpandedAddressId] = useState(null); // ID of expanded address
+    const [expandedDescriptions, setExpandedDescriptions] = useState({}); // ID of expanded description
 
     // Place Search states
     const [isPlaceSearchOpen, setIsPlaceSearchOpen] = useState(false);
@@ -936,24 +937,35 @@ const TimelinePage = () => {
             </header>
 
             <header className="timeline-header">
-                <div className="timeline-header-left">
-                    <div className="title-group">
-                        <h1 className="header-title">
-                            <span className="header-title-text">한강 나들이 모임</span>
-                            <ChevronDown size={24} className="chevron-down-icon" />
-                        </h1>
-                        <button className="timeline-edit-btn desktop-only-flex" onClick={openCreateModal}>
-                            <img src={pencilSvg} alt="edit" className="pencil-icon" />
-                        </button>
+                <div className="timeline-header-top">
+                    <div className="timeline-header-left">
+                        <div className="title-group">
+                            <h1 className="header-title">
+                                <span className="header-title-text">한강 나들이 모임</span>
+                                <ChevronDown size={24} className="chevron-down-icon" />
+                            </h1>
+                            <button
+                                className="header-calendar-btn"
+                                title="날짜 필터"
+                                onClick={() => { setIsCalendarOpen(true); setCalendarView('days'); }}
+                            >
+                                <svg viewBox="0 0 24 24" className="header-calendar-svg" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M19 4H5C3.89 4 3 4.9 3 6V20C3 21.1 3.89 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM19 20H5V10H19V20ZM19 8H5V6H19V8ZM7 12H9V14H7V12ZM11 12H13V14H11V12ZM15 12H17V14H15V12ZM7 16H9V18H7V16ZM11 16H13V18H11V16ZM15 16H17V18H15V16Z" />
+                                </svg>
+                            </button>
+                            <button className="timeline-edit-btn desktop-only-flex" onClick={openCreateModal}>
+                                <img src={pencilSvg} alt="edit" className="pencil-icon" />
+                            </button>
+                        </div>
                     </div>
-                </div>
 
-                <div className="header-actions mobile-only-flex">
-                    <button className="icon-btn-sm" onClick={openCreateModal}>
-                        <img src={pencilSvg} alt="edit" className="pencil-icon" style={{ width: '1.2rem', height: '1.2rem' }} />
-                    </button>
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <div className="header-actions mobile-only-flex">
+                        <button className="icon-btn-sm" onClick={openCreateModal}>
+                            <img src={pencilSvg} alt="edit" className="pencil-icon" style={{ width: '1.2rem', height: '1.2rem' }} />
+                        </button>
+                        <button className="icon-btn-sm"><Bell size={20} /></button>
+                        <button className="icon-btn-sm"><Menu size={20} /></button>
+                    </div>
                 </div>
             </header>
 
@@ -973,15 +985,8 @@ const TimelinePage = () => {
                                         {isNewDate && (
                                             <div className="timeline-summary">
                                                 <img src={timelineBlue} alt="" className="summary-deco-left" />
-                                                <div className="summary-date-row" title="날짜 필터" onClick={() => { setIsCalendarOpen(true); setCalendarView('days'); }}>
+                                                <div className="summary-date-row">
                                                     <p className="summary-date">{item.date}</p>
-                                                    <div className="calendar-container">
-                                                        <div className="svg-container">
-                                                            <svg viewBox="0 0 24 24" className="svg-outline" xmlns="http://www.w3.org/2000/svg">
-                                                                <path d="M19 4H5C3.89 4 3 4.9 3 6V20C3 21.1 3.89 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM19 20H5V10H19V20ZM19 8H5V6H19V8ZM7 12H9V14H7V12ZM11 12H13V14H11V12ZM15 12H17V14H15V12ZM7 16H9V18H7V16ZM11 16H13V18H11V16ZM15 16H17V18H15V16Z"></path>
-                                                            </svg>
-                                                        </div>
-                                                    </div>
                                                 </div>
                                                 <img src={timelinePink} alt="" className="summary-deco-right" />
                                             </div>
@@ -1065,9 +1070,28 @@ const TimelinePage = () => {
                                                             <span className="info-amount">{item.amount}</span>
                                                         </div>
                                                     </div>
-                                                    {item.description && (
-                                                        <p className="info-description">{item.description}</p>
-                                                    )}
+                                                    {item.description && (() => {
+                                                        const MAX = 300;
+                                                        const isLong = item.description.length > MAX;
+                                                        const isExpanded = expandedDescriptions[item.id];
+                                                        const displayText = isLong && !isExpanded
+                                                            ? item.description.slice(0, MAX)
+                                                            : item.description;
+                                                        return (
+                                                            <p
+                                                                className={`info-description${isLong ? ' truncatable' : ''}`}
+                                                                onClick={() => isLong && setExpandedDescriptions(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
+                                                            >
+                                                                {displayText}
+                                                                {isLong && !isExpanded && (
+                                                                    <span className="desc-toggle">... 더보기</span>
+                                                                )}
+                                                                {isLong && isExpanded && (
+                                                                    <span className="desc-toggle"> 접기</span>
+                                                                )}
+                                                            </p>
+                                                        );
+                                                    })()}
                                                     <div className="timeline-card-actions">
                                                         <div className="comment-container" title="댓글" onClick={() => toggleComments(item.id)}>
                                                             <MessageSquare size={20} className="comment-icon-lucide" />
