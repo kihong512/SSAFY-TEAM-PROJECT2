@@ -208,14 +208,19 @@ const TransferHistoryPage = () => {
                     {/* Account Card - CSS style matching ProfilePage */}
                     <section className="th-account-card-section">
                         <div className="th-card-wrapper">
-                            <div className="th-card-top-row">
+                            {/* TOP: 은행명 + 계좌번호 */}
+                            <div className="th-card-top-group">
                                 <div className="th-card-bank">{accountInfo.bank}</div>
+                                <div className="th-card-account-number">{accountInfo.number}</div>
                             </div>
-                            <div className="th-card-body">
-                                <div className="th-card-balance-label">잔액</div>
+
+                            {/* BOTTOM: 총 이체 + 금액 + 잔액 */}
+                            <div className="th-card-bottom-group">
+                                <div className="th-card-period-label">{currentYear}년 {currentMonth}월 총 이체내역</div>
                                 <div className="th-card-balance">₩{accountInfo.balance}</div>
-                                <div className="th-card-number">{accountInfo.number}</div>
+                                <div className="th-card-balance-label">통장 잔액: ₩{accountInfo.balance}</div>
                             </div>
+
                             <img src={cardImg} alt="" className="th-card-deco" />
                         </div>
                     </section>

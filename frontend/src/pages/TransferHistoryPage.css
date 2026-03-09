@@ -145,23 +145,50 @@
 }
 
 .th-card-bank {
-    font-size: 1rem;
+    font-size: 1.2rem;
     font-weight: 800;
     color: white;
 }
 
-.th-card-body {
+.th-card-account-number {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.8);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-top: 3px;
+}
+
+/* Top group: 은행명 + 계좌번호 */
+.th-card-top-group {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
     position: relative;
     z-index: 1;
 }
 
-.th-card-balance-label {
+/* Bottom group: 총 이체 + 금액 + 잔액 */
+.th-card-bottom-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+}
+
+.th-card-period-label {
     font-size: 0.8rem;
     color: rgba(255, 255, 255, 0.7);
     font-weight: 500;
+    margin-bottom: 2px;
+}
+
+.th-card-balance-label {
+    font-size: 0.78rem;
+    color: rgba(255, 255, 255, 0.65);
+    font-weight: 500;
+    margin-top: 4px;
 }
 
 .th-card-balance {
@@ -172,13 +199,6 @@
     line-height: 1.1;
 }
 
-.th-card-number {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.65);
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    margin-top: 4px;
-}
 
 .th-card-deco {
     position: absolute;
