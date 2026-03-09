@@ -1,7 +1,8 @@
 .profile-page {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-lg);
+    gap: 12px;
+    /* Reduced from var(--spacing-lg) */
 }
 
 .detail-header {
@@ -57,7 +58,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: var(--spacing-md) 0;
+    padding: 12px 0 4px;
+    /* Reduced bottom padding */
 }
 
 .page-title {
@@ -66,7 +68,8 @@
 }
 
 .profile-summary {
-    padding: var(--spacing-lg) 0;
+    padding: 4px 0 16px;
+    /* Reduced top padding */
 }
 
 .profile-info-row {
@@ -127,7 +130,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-lg);
-    padding-bottom: var(--spacing-xxl);
+    padding-bottom: var(--spacing-lg);
+    /* Reduced from xxl */
 }
 
 .settings-card {
@@ -265,13 +269,17 @@ input:checked+.slider:before {
 }
 
 /* ── Account Card Section ── */
-.account-card-section {
-    padding: 0;
+.account-card-container {
+    padding: var(--spacing-lg);
+    background-color: var(--color-surface);
 }
 
 .account-card-wrapper {
     position: relative;
-    width: 48%;
+    width: 100%;
+    /* Changed from 48% to fill Card width */
+    max-width: 450px;
+    /* Limit width for desktop */
     aspect-ratio: 1.586 / 1;
     border-radius: 20px;
     overflow: hidden;

@@ -41,78 +41,66 @@ const ProfilePage = () => {
                 </div>
             </section>
 
-            {/* Account Card */}
-            <section className="account-card-section">
-                <div className="settings-group-title" style={{ padding: '0 4px 10px' }}>금융 및 계좌</div>
-                <div
-                    className="account-card-wrapper"
-                    onClick={() => navigate('/profile/history')}
-                >
-                    {/* Watermark character image */}
-                    <img src={cardImg} alt="" className="account-card-deco" />
-
-                    {/* Top row: 은행명 + 자동이체 버튼 */}
-                    <div className="account-card-top-row">
-                        <div className="account-card-name-group">
-                            <div className="account-bank-name">{accountInfo.bank}</div>
-                            <div className="account-card-label">내 계좌</div>
-                        </div>
-                        <button
-                            className="auto-transfer-btn"
-                            onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
-                        >
-                            <RefreshCw size={11} />
-                            자동이체 설정
-                        </button>
-                    </div>
-
-                    {/* Chip */}
-                    <div className="account-card-chip">
-                        <div className="chip-inner">
-                            <div className="chip-line h" />
-                            <div className="chip-line v" />
-                        </div>
-                    </div>
-
-                    {/* Card number */}
-                    <div className="account-card-number-row">
-                        {accountInfo.number.replace(/-/g, ' ')}
-                    </div>
-
-                    {/* Bottom row: 잔액만 */}
-                    <div className="account-card-bottom-row">
-                        <div className="account-card-bottom-left">
-                            <div className="account-balance-label">잔액</div>
-                            <div className="account-balance">₩{accountInfo.balance}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="account-card-hint">
-                    <ChevronRight size={14} />
-                    카드를 누르면 이체 내역을 볼 수 있어요
-                </div>
-            </section>
-
-            {/* Main Settings Sections */}
+            {/* Account Card Section - Unified Design */}
+            {/* Main Content Sections - Unified in one list */}
             <div className="settings-list">
+                <Card className="settings-card" noShadow padding="none">
+                    <div className="settings-group-title">금융 및 계좌</div>
+                    <div className="account-card-container">
+                        <div
+                            className="account-card-wrapper"
+                            onClick={() => navigate('/profile/history')}
+                        >
+                            <img src={cardImg} alt="" className="account-card-deco" />
+                            <div className="account-card-top-row">
+                                <div className="account-card-name-group">
+                                    <div className="account-bank-name">{accountInfo.bank}</div>
+                                    <div className="account-card-label">내 계좌</div>
+                                </div>
+                                <button
+                                    className="auto-transfer-btn"
+                                    onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
+                                >
+                                    <RefreshCw size={11} />
+                                    자동이체 설정
+                                </button>
+                            </div>
+                            <div className="account-card-chip">
+                                <div className="chip-inner">
+                                    <div className="chip-line h" />
+                                    <div className="chip-line v" />
+                                </div>
+                            </div>
+                            <div className="account-card-number-row">
+                                {accountInfo.number.replace(/-/g, ' ')}
+                            </div>
+                            <div className="account-card-bottom-row">
+                                <div className="account-card-bottom-left">
+                                    <div className="account-balance-label">잔액</div>
+                                    <div className="account-balance">₩{accountInfo.balance}</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="account-card-hint">
+                            <ChevronRight size={14} />
+                            카드를 누르면 이체 내역을 볼 수 있어요
+                        </div>
+                    </div>
+                </Card>
 
                 <Card className="settings-card" noShadow padding="none">
                     <div className="settings-group-title">앱 설정</div>
-
                     <div className="settings-item">
                         <div className="item-icon-wrapper"><Bell size={20} /></div>
                         <div className="item-content">
                             <h4>푸시 알림</h4>
                             <p>모임 공지 및 N빵 알림 수신</p>
                         </div>
-                        {/* Toggle Switch */}
                         <label className="toggle-switch">
                             <input type="checkbox" checked={pushEnabled} onChange={() => setPushEnabled(!pushEnabled)} />
                             <span className="slider round"></span>
                         </label>
                     </div>
-
                     <div className="settings-item border-none" onClick={() => navigate('/profile/security')}>
                         <div className="item-icon-wrapper"><Shield size={20} /></div>
                         <div className="item-content">
@@ -125,7 +113,6 @@ const ProfilePage = () => {
 
                 <Card className="settings-card" noShadow padding="none">
                     <div className="settings-group-title">기타</div>
-
                     <div className="settings-item">
                         <div className="item-icon-wrapper text-danger"><LogOut size={20} /></div>
                         <div className="item-content text-danger">
