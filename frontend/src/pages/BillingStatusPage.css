@@ -259,7 +259,7 @@
 .character-standing {
     width: 150px;
     object-fit: contain;
-    margin-bottom: 10px;
+    margin-bottom: 70px;
 }
 
 .billing-filter-chips {
@@ -590,6 +590,43 @@
     text-align: center;
 }
 
+.billing-dynamic-sticky-header {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    z-index: 100;
+    background-color: #2a8c57;
+    color: #fff;
+    padding: var(--spacing-md);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.billing-sticky-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+.billing-sticky-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.billing-card-icon-btn {
+    color: #fff !important;
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.billing-desktop-only-flex {
+    display: none !important;
+}
+
 .billing-status-page {
     gap: 0;
     padding-bottom: var(--spacing-xxl);
@@ -647,6 +684,14 @@
 }
 
 @media (min-width: 768px) {
+    .billing-dynamic-sticky-header {
+        display: none !important;
+    }
+
+    .billing-desktop-only-flex {
+        display: flex !important;
+    }
+
     .dashboard-main-card {
         position: relative;
         z-index: auto;
@@ -717,6 +762,7 @@
 @media (max-width: 767px) {
     .dashboard-main-card {
         border-radius: var(--radius-lg);
+        /* padding-top: 60px; */
     }
 
     .card-illustration {
@@ -725,7 +771,7 @@
     }
 
     .character-standing {
-        width: 110px;
+        width: 150px;
     }
 
     .billing-filter-section,

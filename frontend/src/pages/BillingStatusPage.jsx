@@ -361,7 +361,22 @@ const BillingStatusPage = () => {
 
     return (
         <div className="billing-status-page">
-            <div className="billing-page-actions">
+            <div className="billing-dynamic-sticky-header">
+                <div className="billing-sticky-title">
+                    {group?.name || '그룹 미선택'}
+                    <ChevronDown size={20} />
+                </div>
+                <div className="billing-sticky-actions">
+                    <button className="billing-icon-btn billing-card-icon-btn" type="button" aria-label="알림">
+                        <Bell size={18} />
+                    </button>
+                    <button className="billing-icon-btn billing-card-icon-btn" type="button" aria-label="메뉴">
+                        <Menu size={18} />
+                    </button>
+                </div>
+            </div>
+
+            <div className="billing-page-actions billing-desktop-only-flex">
                 <button className="billing-icon-btn" type="button" aria-label="알림">
                     <Bell size={18} />
                 </button>
