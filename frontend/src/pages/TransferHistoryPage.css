@@ -1,4 +1,4 @@
-/* TransferHistoryPage.css - mirrors ExpenseHistoryPage structure for mobile & desktop consistency */
+/* TransferHistoryPage.css - Isolated with th- prefix to avoid collisions with ExpenseHistoryPage */
 
 .transfer-history-container {
     padding: 0;
@@ -41,14 +41,14 @@
     background: rgba(0, 0, 0, 0.04);
 }
 
-.header-actions {
+.th-header-actions {
     display: flex;
     align-items: center;
     gap: 16px;
 }
 
-/* Mobile Sticky Header (matches dynamic-sticky-header) */
-.dynamic-sticky-header {
+/* Mobile Sticky Header */
+.th-dynamic-sticky-header {
     position: fixed;
     left: 0;
     width: 100%;
@@ -63,12 +63,12 @@
 }
 
 @media (min-width: 768px) {
-    .dynamic-sticky-header {
+    .th-dynamic-sticky-header {
         display: none !important;
     }
 }
 
-.card-icon-btn {
+.th-card-icon-btn {
     color: white !important;
     background-color: rgba(255, 255, 255, 0.1) !important;
     width: 36px;
@@ -80,7 +80,7 @@
 }
 
 /* ── Page Layout Wrapper ── */
-.page-layout-wrapper {
+.th-page-layout-wrapper {
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -89,13 +89,13 @@
     padding: 16px;
 }
 
-.main-content {
+.th-main-content {
     flex: 1;
     position: relative;
     z-index: 10;
 }
 
-.sidebar-content {
+.th-sidebar-content {
     display: flex;
     flex-direction: column;
     gap: 32px;
@@ -106,18 +106,18 @@
         padding: 8px 0;
     }
 
-    .page-layout-wrapper {
+    .th-page-layout-wrapper {
         flex-direction: row;
         align-items: flex-start;
         padding: 24px 0 16px;
     }
 
-    .main-content {
+    .th-main-content {
         flex: 1;
         min-width: 0;
     }
 
-    .sidebar-content {
+    .th-sidebar-content {
         width: 560px;
         position: sticky;
         top: 64px;
@@ -126,7 +126,7 @@
 }
 
 /* ── Summary Card (Mobile Overlap) ── */
-.summary-card {
+.th-summary-card {
     background: #2A8C57;
     border-radius: 0;
     padding: 60px 18px 100px;
@@ -140,14 +140,14 @@
 }
 
 @media (max-width: 767px) {
-    .summary-card {
+    .th-summary-card {
         padding: 60px 24px 100px;
         margin-top: -16px;
     }
 }
 
 @media (min-width: 1024px) {
-    .summary-card {
+    .th-summary-card {
         background: transparent;
         padding: 0;
         margin: 0;
@@ -163,7 +163,6 @@
     border-radius: 20px;
     overflow: hidden;
     background: #236b45;
-    /* Lightened dark green per profile page */
     background: linear-gradient(135deg, #236b45 0%, #2A8C57 50%, #3db370 100%);
     padding: 25px;
     display: flex;
@@ -237,26 +236,26 @@
 }
 
 /* Mobile Summary Contents */
-.card-top-info {
+.th-card-top-info {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     margin-bottom: 20px;
 }
 
-.card-title-area {
+.th-card-title-area {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.group-name {
+.th-group-name {
     font-size: 1.25rem;
     font-weight: 800;
     color: white;
 }
 
-.summary-title {
+.th-summary-title {
     font-size: 15px;
     font-weight: 500;
     opacity: 0.8;
@@ -264,7 +263,7 @@
     margin-bottom: 2px;
 }
 
-.summary-amount {
+.th-summary-amount {
     font-size: 34px;
     font-weight: 850;
     margin-bottom: 4px;
@@ -273,19 +272,19 @@
     gap: 6px;
 }
 
-.summary-amount span {
+.th-summary-amount span {
     font-size: 24px;
     font-weight: 600;
 }
 
-.summary-balance {
+.th-summary-balance {
     font-size: 13px;
     opacity: 0.7;
     margin-bottom: 12px;
     font-weight: 500;
 }
 
-.card-char-illustration {
+.th-card-char-illustration {
     position: absolute;
     right: 5px;
     bottom: 110px;
@@ -296,7 +295,7 @@
 }
 
 /* ── Spending Calendar (Mobile Overlap) ── */
-.spending-calendar {
+.th-spending-calendar {
     background: white;
     border-radius: 20px;
     padding: 12px;
@@ -314,7 +313,7 @@
 }
 
 @media (min-width: 1024px) {
-    .spending-calendar {
+    .th-spending-calendar {
         margin-top: 0;
         border-radius: 20px;
         margin-left: 0;
@@ -324,24 +323,24 @@
     }
 }
 
-.calendar-header {
+.th-calendar-header {
     margin-bottom: 12px;
 }
 
-.month-selector {
+.th-month-selector {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.picker-container {
+.th-picker-container {
     display: flex;
     align-items: center;
     gap: 4px;
 }
 
-.calendar-year-label,
-.calendar-month-label {
+.th-calendar-year-label,
+.th-calendar-month-label {
     font-size: 16px;
     font-weight: 800;
     color: #1A1A1A;
@@ -350,20 +349,20 @@
     border-radius: 4px;
 }
 
-.calendar-grid {
+.th-calendar-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 6px 2px;
     text-align: center;
 }
 
-.grid-label {
+.th-grid-label {
     font-size: 12px;
     font-weight: 600;
     color: #BBB;
 }
 
-.grid-day-item {
+.th-grid-day-item {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -371,7 +370,7 @@
     cursor: pointer;
 }
 
-.date-circle {
+.th-date-circle {
     width: 24px;
     height: 24px;
     display: flex;
@@ -382,17 +381,17 @@
     border-radius: 50%;
 }
 
-.grid-day-item.today .date-circle {
+.th-grid-day-item.today .th-date-circle {
     background-color: var(--color-primary);
     color: white;
 }
 
-.grid-day-item.selected:not(.today) .date-circle {
+.th-grid-day-item.selected:not(.today) .th-date-circle {
     background-color: #E6F3EA;
     color: var(--color-primary);
 }
 
-.daily-amounts-box {
+.th-daily-amounts-box {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -400,25 +399,25 @@
     min-height: 24px;
 }
 
-.daily-expense {
+.th-daily-expense {
     color: #444;
     font-size: 10px;
     font-weight: 700;
 }
 
-.daily-income {
+.th-daily-income {
     color: #2A8C57;
     font-size: 10px;
     font-weight: 700;
 }
 
 /* ── Transaction Filters ── */
-.transaction-filters {
+.th-transaction-filters {
     margin-bottom: 24px;
     margin-top: 10px;
 }
 
-.type-selector-header {
+.th-type-selector-header {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -427,31 +426,31 @@
     margin-left: -8px;
 }
 
-.type-selector-header span {
+.th-type-selector-header span {
     font-size: 16px;
     font-weight: 800;
     color: #1A1A1A;
 }
 
-/* ── Expense List (Transfer List Reused) ── */
-.expense-list {
+/* ── Transfer List (th-prefixed) ── */
+.th-transfer-list {
     display: flex;
     flex-direction: column;
 }
 
-.expense-group {
+.th-transfer-group {
     margin-top: 12px;
     margin-bottom: 4px;
 }
 
-.group-date {
+.th-group-date {
     font-size: 14px;
     color: #999;
     margin-bottom: 6px;
     padding-left: 4px;
 }
 
-.expense-item-wrapper {
+.th-item-card-wrapper {
     background: white;
     border-radius: 20px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
@@ -459,14 +458,14 @@
     overflow: hidden;
 }
 
-.expense-item {
+.th-item-item {
     display: flex;
     align-items: center;
     padding: 14px 16px;
     gap: 12px;
 }
 
-.icon-box {
+.th-icon-box {
     width: 40px;
     height: 40px;
     border-radius: 12px;
@@ -476,22 +475,22 @@
     flex-shrink: 0;
 }
 
-.icon-box.deposit {
+.th-icon-box.deposit {
     background: #E8F5EE;
     color: #2A8C57;
 }
 
-.icon-box.etc {
+.th-icon-box.etc {
     background: #FFF0EB;
     color: #E2886E;
 }
 
-.item-info {
+.th-item-info {
     flex: 1;
     min-width: 0;
 }
 
-.item-name {
+.th-item-name {
     font-size: 0.95rem;
     font-weight: 700;
     color: #1A1A1A;
@@ -500,56 +499,56 @@
     white-space: nowrap;
 }
 
-.item-date {
+.th-item-date {
     font-size: 0.775rem;
     color: #999;
     margin-top: 2px;
 }
 
-.item-amount-col {
+.th-item-amount-col {
     text-align: right;
     flex-shrink: 0;
 }
 
-.item-amount {
+.th-item-amount {
     font-size: 1rem;
     font-weight: 800;
     color: #E2886E;
 }
 
-.item-amount.deposit {
+.th-item-amount.deposit {
     color: #2A8C57;
 }
 
-.item-after-balance {
+.th-item-after-balance {
     font-size: 0.72rem;
     color: #AAA;
     margin-top: 2px;
 }
 
-/* Utility */
-.mobile-only {
+/* Proxy Utilities */
+.th-mobile-only {
     display: none;
 }
 
 @media (max-width: 767px) {
-    .mobile-only {
+    .th-mobile-only {
         display: block;
     }
 
-    .desktop-only {
+    .th-desktop-only {
         display: none;
     }
 }
 
 @media (min-width: 768px) {
-    .desktop-only-flex {
+    .th-desktop-only-flex {
         display: flex !important;
     }
 }
 
 /* Picker Dropdowns */
-.picker-dropdown {
+.th-picker-dropdown {
     position: absolute;
     top: 100%;
     left: 50%;
@@ -563,7 +562,7 @@
     padding: 6px;
 }
 
-.picker-item {
+.th-picker-item {
     padding: 8px 12px;
     font-size: 13px;
     font-weight: 600;
@@ -573,12 +572,12 @@
     text-align: center;
 }
 
-.picker-item.active {
+.th-picker-item.active {
     background-color: #E6F3EA;
     color: #2A8C57;
 }
 
-.th-empty {
+.th-empty-state {
     text-align: center;
     color: #BBB;
     padding: 60px 0;

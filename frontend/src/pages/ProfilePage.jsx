@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Shield, LogOut, RefreshCw, ChevronRight } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
-import cardImg from '../assets/card.png';
+import cardImg from '../assets/char-card.png';
 import './ProfilePage.css';
 
 const ProfilePage = () => {

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronDown, ChevronRight, Bell, Menu, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
-import cardImg from '../assets/card.png';
+import cardImg from '../assets/char-card.png';
 import charHighfive from '../assets/char-highfive.png';
 import './TransferHistoryPage.css';
 
@@ -180,14 +180,14 @@ const TransferHistoryPage = () => {
     // 모바일 전용 고정 헤더
     const renderStickyHeader = () => {
         return (
-            <div className="dynamic-sticky-header visible">
+            <div className="th-dynamic-sticky-header">
                 <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} color="white" />
                     이체 내역
                 </div>
-                <div className="header-actions">
-                    <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
-                    <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
+                <div className="th-header-actions">
+                    <button className="icon-btn-sm th-card-icon-btn"><Bell size={20} /></button>
+                    <button className="icon-btn-sm th-card-icon-btn"><Menu size={20} /></button>
                 </div>
             </div>
         );
@@ -196,27 +196,27 @@ const TransferHistoryPage = () => {
     return (
         <div className="transfer-history-container">
             {/* Desktop Header */}
-            <header className="detail-header desktop-only-flex">
+            <header className="detail-header th-desktop-only-flex">
                 <div className="th-header-back" onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} />
                     <span>뒤로</span>
                 </div>
-                <div className="header-actions">
+                <div className="th-header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
 
             {/* Mobile Sticky Header */}
-            <div className="mobile-only">
+            <div className="th-mobile-only">
                 {renderStickyHeader()}
             </div>
 
-            <div className="page-layout-wrapper">
-                <aside className="sidebar-content">
+            <div className="th-page-layout-wrapper">
+                <aside className="th-sidebar-content">
                     {/* Summary Card for Mobile & Account Card for Desktop */}
-                    <section className="summary-card">
-                        <div className="desktop-only">
+                    <section className="th-summary-card">
+                        <div className="th-desktop-only">
                             <div className="th-card-wrapper">
                                 {/* TOP: 은행명 + 계좌번호 */}
                                 <div className="th-card-top-group">
@@ -236,42 +236,42 @@ const TransferHistoryPage = () => {
                         </div>
 
                         {/* Mobile Summary Info */}
-                        <div className="mobile-only">
-                            <div className="card-top-info">
-                                <div className="card-title-area">
-                                    <div className="card-header-group">
-                                        <div className="group-name">{accountInfo.bank}</div>
+                        <div className="th-mobile-only">
+                            <div className="th-card-top-info">
+                                <div className="th-card-title-area">
+                                    <div className="th-card-header-group">
+                                        <div className="th-group-name">{accountInfo.bank}</div>
                                         <div className="th-card-account-number" style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.85rem' }}>{accountInfo.number}</div>
                                     </div>
                                 </div>
                             </div>
-                            <div className="summary-title">{currentYear}년 {currentMonth}월 총 이체내역</div>
-                            <div className="summary-amount">
+                            <div className="th-summary-title">{currentYear}년 {currentMonth}월 총 이체내역</div>
+                            <div className="th-summary-amount">
                                 <span>₩</span>{accountInfo.balance}
                             </div>
-                            <div className="summary-balance">
+                            <div className="th-summary-balance">
                                 통장 잔고: ₩{accountInfo.balance}
                             </div>
-                            <img src={charHighfive} alt="Character" className="card-char-illustration" />
+                            <img src={charHighfive} alt="Character" className="th-card-char-illustration" />
                         </div>
                     </section>
 
                     {/* Calendar */}
-                    <section className="spending-calendar">
-                        <div className="calendar-header">
-                            <div className="month-selector">
-                                <button onClick={handlePrevMonth} className="month-btn">
+                    <section className="th-spending-calendar">
+                        <div className="th-calendar-header">
+                            <div className="th-month-selector">
+                                <button onClick={handlePrevMonth} className="icon-btn-sm">
                                     <ChevronLeft size={16} color="#AAA" />
                                 </button>
-                                <div className="picker-container">
-                                    <div className="year-picker-wrap">
-                                        <span className="calendar-year-label" onClick={() => { setIsYearPickerOpen(!isYearPickerOpen); setIsMonthPickerOpen(false); }}>
+                                <div className="th-picker-container">
+                                    <div className="th-year-picker-wrap">
+                                        <span className="th-calendar-year-label" onClick={() => { setIsYearPickerOpen(!isYearPickerOpen); setIsMonthPickerOpen(false); }}>
                                             {currentYear}년
                                         </span>
                                         {isYearPickerOpen && (
-                                            <div className="picker-dropdown year-dropdown">
+                                            <div className="th-picker-dropdown">
                                                 {[2023, 2024, 2025].map(y => (
-                                                    <div key={y} className={`picker-item ${currentYear === y ? 'active' : ''}`}
+                                                    <div key={y} className={`th-picker-item ${currentYear === y ? 'active' : ''}`}
                                                         onClick={() => { setCurrentYear(y); setIsYearPickerOpen(false); }}>
                                                         {y}년
                                                     </div>
@@ -279,14 +279,14 @@ const TransferHistoryPage = () => {
                                             </div>
                                         )}
                                     </div>
-                                    <div className="month-picker-wrap">
-                                        <span className="calendar-month-label" onClick={() => { setIsMonthPickerOpen(!isMonthPickerOpen); setIsYearPickerOpen(false); }}>
+                                    <div className="th-month-picker-wrap">
+                                        <span className="th-calendar-month-label" onClick={() => { setIsMonthPickerOpen(!isMonthPickerOpen); setIsYearPickerOpen(false); }}>
                                             {currentMonth}월
                                         </span>
                                         {isMonthPickerOpen && (
-                                            <div className="picker-dropdown month-dropdown">
+                                            <div className="th-picker-dropdown">
                                                 {Array.from({ length: 12 }, (_, i) => i + 1).map(m => (
-                                                    <div key={m} className={`picker-item ${currentMonth === m ? 'active' : ''}`}
+                                                    <div key={m} className={`th-picker-item ${currentMonth === m ? 'active' : ''}`}
                                                         onClick={() => { setCurrentMonth(m); setIsMonthPickerOpen(false); }}>
                                                         {m}월
                                                     </div>
@@ -295,28 +295,28 @@ const TransferHistoryPage = () => {
                                         )}
                                     </div>
                                 </div>
-                                <button onClick={handleNextMonth} className="month-btn">
+                                <button onClick={handleNextMonth} className="icon-btn-sm">
                                     <ChevronRight size={16} color="#AAA" />
                                 </button>
                             </div>
                         </div>
-                        <div className="calendar-grid">
-                            {weekLabels.map(l => <div key={l} className="grid-label">{l}</div>)}
-                            {[null, null, null].map((_, i) => <div key={`e-${i}`} className="grid-empty" />)}
+                        <div className="th-calendar-grid">
+                            {weekLabels.map(l => <div key={l} className="th-grid-label">{l}</div>)}
+                            {[null, null, null].map((_, i) => <div key={`e-${i}`} className="th-grid-empty" />)}
                             {calendarDays.map((day, idx) => (
                                 <div
                                     key={idx}
-                                    className={`grid-day-item ${day.isToday ? 'today' : ''} ${day.has ? 'has-expense' : ''} ${selectedDate === day.date ? 'selected' : ''} ${!day.has ? 'disabled' : ''}`}
+                                    className={`th-grid-day-item ${day.isToday ? 'today' : ''} ${day.has ? 'has-expense' : ''} ${selectedDate === day.date ? 'selected' : ''} ${!day.has ? 'disabled' : ''}`}
                                     onClick={() => {
                                         if (!day.has) return;
                                         setSelectedDate(day.date);
                                         if (day.dateStr) scrollToDate(day.dateStr);
                                     }}
                                 >
-                                    <div className="date-circle">{day.date}</div>
-                                    <div className="daily-amounts-box">
-                                        {day.inp && <div className="daily-income">+{day.inp}</div>}
-                                        {day.out && <div className="daily-expense">-{day.out}</div>}
+                                    <div className="th-date-circle">{day.date}</div>
+                                    <div className="th-daily-amounts-box">
+                                        {day.inp && <div className="th-daily-income">+{day.inp}</div>}
+                                        {day.out && <div className="th-daily-expense">-{day.out}</div>}
                                     </div>
                                 </div>
                             ))}
@@ -325,18 +325,16 @@ const TransferHistoryPage = () => {
                 </aside>
 
                 {/* Main list */}
-                <main className="main-content">
-                    <div className="transaction-filters">
-                        <div className="type-selector-container">
-                            <div className="type-selector-header" onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}>
-                                <span>{transactionType}</span>
-                                <ChevronDown size={16} className={isTypeDropdownOpen ? 'rotate' : ''} />
-                            </div>
+                <main className="th-main-content">
+                    <div className="th-transaction-filters">
+                        <div className="th-type-selector-header" onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}>
+                            <span>{transactionType}</span>
+                            <ChevronDown size={16} className={isTypeDropdownOpen ? 'rotate' : ''} />
                             {isTypeDropdownOpen && (
-                                <div className="type-dropdown-menu">
+                                <div className="th-picker-dropdown">
                                     {['전체', '입금', '출금'].map(type => (
                                         <div key={type}
-                                            className={`type-dropdown-item ${transactionType === type ? 'active' : ''}`}
+                                            className={`th-picker-item ${transactionType === type ? 'active' : ''}`}
                                             onClick={() => { setTransactionType(type); setIsTypeDropdownOpen(false); }}>
                                             {type}
                                         </div>
@@ -346,27 +344,27 @@ const TransferHistoryPage = () => {
                         </div>
                     </div>
 
-                    <section className="expense-list">
+                    <section className="th-transfer-list">
                         {displayedGroups.map(group => (
-                            <div key={group.date} className="expense-group" ref={el => groupRefs.current[group.date] = el}>
-                                <div className="group-date">{group.date}</div>
+                            <div key={group.date} className="th-transfer-group" ref={el => groupRefs.current[group.date] = el}>
+                                <div className="th-group-date">{group.date}</div>
                                 {group.items.map(item => (
-                                    <div key={item.id} className="expense-item-wrapper">
-                                        <div className="expense-item">
-                                            <div className={`icon-box ${item.type === 'in' ? 'deposit' : 'etc'}`}>
+                                    <div key={item.id} className="th-item-card-wrapper">
+                                        <div className="th-item-item">
+                                            <div className={`th-icon-box ${item.type === 'in' ? 'deposit' : 'etc'}`}>
                                                 {item.type === 'in'
                                                     ? <ArrowDownLeft size={20} />
                                                     : <ArrowUpRight size={20} />}
                                             </div>
-                                            <div className="item-info">
-                                                <div className="item-name">{item.name}</div>
-                                                <div className="item-date">{item.time}</div>
+                                            <div className="th-item-info">
+                                                <div className="th-item-name">{item.name}</div>
+                                                <div className="th-item-date">{item.time}</div>
                                             </div>
-                                            <div className="item-amount-col">
-                                                <div className={`item-amount ${item.type === 'in' ? 'deposit' : ''}`}>
+                                            <div className="th-item-amount-col">
+                                                <div className={`th-item-amount ${item.type === 'in' ? 'deposit' : ''}`}>
                                                     <span>{item.type === 'in' ? '+' : '-'} ₩</span>{item.amount}
                                                 </div>
-                                                <div className="item-after-balance">잔액 ₩{item.balance}</div>
+                                                <div className="th-item-after-balance">잔액 ₩{item.balance}</div>
                                             </div>
                                         </div>
                                     </div>
@@ -375,9 +373,9 @@ const TransferHistoryPage = () => {
                         ))}
 
                         {visibleGroupsCount < filteredTransfers.length && (
-                            <div className="load-more-sentinel" ref={loadMoreRef}>
+                            <div className="th-load-more-sentinel" ref={loadMoreRef}>
                                 {isLoadingMore && (
-                                    <div className="infinite-scroll-dots">
+                                    <div className="th-infinite-scroll-dots">
                                         <span></span><span></span><span></span>
                                     </div>
                                 )}
@@ -385,7 +383,7 @@ const TransferHistoryPage = () => {
                         )}
 
                         {filteredTransfers.length === 0 && (
-                            <div className="th-empty">이체 내역이 없습니다.</div>
+                            <div className="th-empty-state">이체 내역이 없습니다.</div>
                         )}
                     </section>
                 </main>
