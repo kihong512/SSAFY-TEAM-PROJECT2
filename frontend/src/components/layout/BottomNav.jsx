@@ -1,12 +1,12 @@
-import React from 'react';
+﻿import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { AlignLeft, Home, PlusCircle, User, Users } from 'lucide-react';
+import { AlignLeft, Home, PlusCircle, User, Users, Wallet } from 'lucide-react';
 
 const BottomNav = () => {
     const location = useLocation();
     const navItems = [
         { id: 'home', name: '홈', path: '/groups', icon: <Home size={24} /> },
-        { id: 'groups', name: '모임', path: '/groups', icon: <Users size={24} /> },
+        { id: 'groups', name: '그룹', path: '/groups', icon: <Users size={24} /> },
         {
             id: 'create',
             name: '추가',
@@ -30,7 +30,8 @@ const BottomNav = () => {
             ),
             isCenterAction: true,
         },
-        { id: 'timeline', name: '타임라인', path: '/timeline', icon: <AlignLeft size={24} /> },
+        { id: 'billing', name: '납부 현황', path: '/billing', icon: <Wallet size={24} /> },
+        { id: 'timeline', name: '내역', path: '/timeline', icon: <AlignLeft size={24} /> },
         { id: 'profile', name: '프로필', path: '/profile', icon: <User size={24} /> },
     ];
 
@@ -63,11 +64,7 @@ const BottomNav = () => {
                         {item.icon}
                     </NavLink>
                 ) : (
-                    <NavLink
-                        key={idx}
-                        to={item.path}
-                        className={getNavItemClassName(item)}
-                    >
+                    <NavLink key={idx} to={item.path} className={getNavItemClassName(item)}>
                         {item.icon}
                         <span>{item.name}</span>
                     </NavLink>

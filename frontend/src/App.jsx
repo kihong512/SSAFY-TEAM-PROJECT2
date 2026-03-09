@@ -14,6 +14,7 @@ import ProfileSecurityPage from './pages/ProfileSecurityPage';
 import TimelinePage from './pages/TimelinePage';
 import ExpenseHistoryPage from './pages/ExpenseHistoryPage';
 import TransferHistoryPage from './pages/TransferHistoryPage';
+import BillingStatusPage from './pages/BillingStatusPage';
 
 import MfaVerifyPage from './pages/MfaVerifyPage';
 
@@ -45,6 +46,7 @@ function App() {
               <Route path="profile/security" element={<ProfileSecurityPage />} />
               <Route path="profile/history" element={<TransferHistoryPage />} />
               <Route path="timeline" element={<TimelinePage />} />
+              <Route path="billing" element={<BillingStatusPage />} />
             </Route>
           </Route>
 
