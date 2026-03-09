@@ -162,8 +162,7 @@
     width: 100%;
     border-radius: 20px;
     overflow: hidden;
-    background: #236b45;
-    background: linear-gradient(135deg, #236b45 0%, #2A8C57 50%, #3db370 100%);
+    background: #2A8C57;
     padding: 25px;
     display: flex;
     flex-direction: column;
