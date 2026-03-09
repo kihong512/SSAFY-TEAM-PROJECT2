@@ -99,11 +99,13 @@ const GroupDetailPage = () => {
 
                 {/* Scrollable Wrapper for Mobile Overlap Effect */}
                 <div className="scrollable-widgets-wrapper">
-                    {/* Payment Status */}
+                        {/* Payment Status */}
                     <Card className="dashboard-widget payment-widget">
                         <div className="widget-header payment-widget-header">
                             <h3>이번 달 납부 현황</h3>
-                            <button className="icon-btn-transparent"><ArrowRight size={16} /></button>
+                            <Link to={`/billing?groupId=${id}`} className="text-btn">
+                                납부 현황 보기 <ArrowRight size={16} />
+                            </Link>
                         </div>
 
                         {/* Desktop/Tablet: Circular Progress */}
