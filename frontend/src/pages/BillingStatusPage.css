@@ -259,7 +259,7 @@
 .character-standing {
     width: 150px;
     object-fit: contain;
-    margin-bottom: 70px;
+    margin-bottom: 20px;
 }
 
 .billing-filter-chips {
@@ -762,6 +762,7 @@
 @media (max-width: 767px) {
     .dashboard-main-card {
         border-radius: var(--radius-lg);
+        padding-bottom: 90px;
         /* padding-top: 60px; */
     }
 
@@ -772,6 +773,7 @@
 
     .character-standing {
         width: 150px;
+        margin-bottom: 70px;
     }
 
     .billing-filter-section,
