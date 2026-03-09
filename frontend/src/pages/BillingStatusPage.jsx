@@ -1,11 +1,6 @@
 ﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import {
-    Bell,
-    ChevronDown,
-    Menu,
-    Send,
-} from 'lucide-react';
+import { Bell, ChevronDown, ChevronLeft, ChevronRight, Menu, Send } from 'lucide-react';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
@@ -13,12 +8,10 @@ import characterStanding from '../assets/character-standing.png';
 import {
     API_PATHS,
     billingGroups,
-    getBillingMembers,
-    getBillingSummary,
-    getBillingTransactions,
-    sendBillingReminder,
+    getBillingCharges,
+    getBillingOverview,
+    sendBillingChargeReminder,
     toMonthKey,
-    updateBillingTransactionStatus,
 } from '../data/billingMockData';
 import './BillingStatusPage.css';
 
@@ -27,22 +20,153 @@ const moneyFormatter = new Intl.NumberFormat('ko-KR', {
     currency: 'KRW',
     maximumFractionDigits: 0,
 });
+const numberFormatter = new Intl.NumberFormat('ko-KR', {
+    maximumFractionDigits: 0,
+});
 
 const formatMoney = (value) => moneyFormatter.format(Number(value || 0));
+const formatNumber = (value) => numberFormatter.format(Number(value || 0));
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-const isMobileView = () => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(max-width: 768px)').matches;
+const CHARGE_TYPE_LABELS = {
+    all: '전체',
+    regular: '정기',
+    always_on: '상시',
+    event: '랜덤',
+};
+
+const CHARGE_TYPES = [
+    { value: 'all', label: '전체' },
+    { value: 'regular', label: '정기' },
+    { value: 'always_on', label: '상시' },
+    { value: 'event', label: '랜덤' },
+];
+
+const safeDate = (value) => {
+    if (!value) return null;
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const formatDue = (value) => {
+    if (!value) return '미정';
+    const parsed = safeDate(value);
+    if (!parsed) return '미정';
+    return `${parsed.getMonth() + 1}/${String(parsed.getDate()).padStart(2, '0')}`;
+};
+
+const calcUrgency = (charge) => {
+    if (!charge?.dueDate) return { rank: 2, days: Number.POSITIVE_INFINITY };
+
+    const dueDate = safeDate(charge.dueDate);
+    if (!dueDate) return { rank: 2, days: Number.POSITIVE_INFINITY };
+
+    const today = new Date();
+    const now = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const normalizedDue = new Date(dueDate.getFullYear(), dueDate.getMonth(), dueDate.getDate());
+    const days = Math.round((normalizedDue - now) / (1000 * 60 * 60 * 24));
+
+    if (days < 0) return { rank: 0, days: Math.abs(days) };
+    return { rank: 1, days };
+};
+
+const sortCharges = (charges) => {
+    return [...charges].sort((left, right) => {
+        const l = calcUrgency(left);
+        const r = calcUrgency(right);
+
+        if (l.rank !== r.rank) return l.rank - r.rank;
+        if (l.rank === 0 && r.rank === 0 && l.days !== r.days) return r.days - l.days;
+        if (l.rank === 1 && r.rank === 1 && l.days !== r.days) return l.days - r.days;
+
+        if (left.unpaidCount !== right.unpaidCount) return right.unpaidCount - left.unpaidCount;
+
+        const leftAmount = Number(left.totalDue || 0);
+        const rightAmount = Number(right.totalDue || 0);
+        if (leftAmount !== rightAmount) return rightAmount - leftAmount;
+
+        const leftCreated = safeDate(left.createdAt)?.getTime() || 0;
+        const rightCreated = safeDate(right.createdAt)?.getTime() || 0;
+        return rightCreated - leftCreated;
+    });
+};
+
+const emptyOverview = (groupId, month) => ({
+    groupId,
+    month,
+    regularSummary: null,
+    chargeCountsByType: {
+        regular: 0,
+        always_on: 0,
+        event: 0,
+    },
+});
+
+const getChargeTypeBadgeClass = (type) => {
+    if (type === 'regular') return 'billing-type-regular';
+    if (type === 'always_on') return 'billing-type-always';
+    return 'billing-type-event';
+};
+
+const buildMonthlyHeroSummary = (charges) => {
+    if (!Array.isArray(charges) || charges.length === 0) return null;
+
+    const memberMap = new Map();
+    let totalDue = 0;
+    let totalPaid = 0;
+
+    charges.forEach((charge) => {
+        totalDue += Number(charge.totalDue || 0);
+        totalPaid += Number(charge.totalPaid || 0);
+
+        (charge.memberStatuses || []).forEach((member) => {
+            const key = String(member.memberId);
+            const current = memberMap.get(key) || {
+                memberId: member.memberId,
+                memberName: member.memberName,
+                amountDue: 0,
+                amountPaid: 0,
+            };
+
+            current.amountDue += Number(member.amountDue || 0);
+            current.amountPaid += Number(member.amountPaid || 0);
+            memberMap.set(key, current);
+        });
+    });
+
+    const memberStatuses = Array.from(memberMap.values())
+        .map((member) => ({
+            ...member,
+            outstandingAmount: Math.max(Number(member.amountDue || 0) - Number(member.amountPaid || 0), 0),
+            status: Number(member.amountPaid || 0) >= Number(member.amountDue || 0) ? 'paid' : 'unpaid',
+        }))
+        .sort((a, b) => {
+            const left = a.status === 'unpaid' ? 0 : 1;
+            const right = b.status === 'unpaid' ? 0 : 1;
+            if (left !== right) return left - right;
+            return (a.memberName || '').localeCompare(b.memberName || '');
+        });
+
+    const unpaidCount = memberStatuses.filter((member) => member.status === 'unpaid').length;
+    const dueCharge = charges.find((charge) => charge?.dueDate);
+
+    return {
+        totalDue,
+        totalPaid,
+        remainingAmount: Math.max(totalDue - totalPaid, 0),
+        totalCount: memberStatuses.length,
+        paidCount: memberStatuses.length - unpaidCount,
+        unpaidCount,
+        dueDate: dueCharge?.dueDate || '',
+        memberStatuses,
+    };
 };
 
 const BillingStatusPage = () => {
     const [searchParams, setSearchParams] = useSearchParams();
 
     const today = useMemo(() => new Date(), []);
-    const defaultGroupId = useMemo(
-        () => (billingGroups.length === 1 ? billingGroups[0].id : null),
-        [],
-    );
+    const defaultGroupId = useMemo(() => (billingGroups.length === 1 ? billingGroups[0].id : null), []);
 
     const queryGroupId = useMemo(() => {
         const parsed = Number(searchParams.get('groupId'));
@@ -52,49 +176,52 @@ const BillingStatusPage = () => {
     }, [defaultGroupId, searchParams]);
 
     const [selectedGroupId, setSelectedGroupId] = useState(queryGroupId);
+    const [selectedChargeType, setSelectedChargeType] = useState('all');
     const [currentYear, setCurrentYear] = useState(today.getFullYear());
     const [currentMonth, setCurrentMonth] = useState(today.getMonth() + 1);
     const [isLoading, setIsLoading] = useState(false);
-    const [summary, setSummary] = useState(null);
-    const [members, setMembers] = useState([]);
-    const [transactions, setTransactions] = useState([]);
+    const [overview, setOverview] = useState(emptyOverview(queryGroupId, toMonthKey(today.getFullYear(), today.getMonth() + 1)));
+    const [charges, setCharges] = useState([]);
     const [error, setError] = useState('');
-    const [activeActionOffsets, setActiveActionOffsets] = useState({});
-    const [swipeState, setSwipeState] = useState(null);
+    const [expandedCharges, setExpandedCharges] = useState({});
+    const [expandedMemberCharges, setExpandedMemberCharges] = useState({});
 
     const monthKey = useMemo(() => toMonthKey(currentYear, currentMonth), [currentYear, currentMonth]);
     const group = useMemo(() => billingGroups.find((item) => item.id === selectedGroupId), [selectedGroupId]);
+    const monthYearTitle = useMemo(() => `${currentYear}년 ${currentMonth}월`, [currentYear, currentMonth]);
 
     useEffect(() => {
-        if (
-            Number.isInteger(queryGroupId) &&
-            queryGroupId !== selectedGroupId
-        ) {
+        if (Number.isInteger(queryGroupId) && queryGroupId !== selectedGroupId) {
             setSelectedGroupId(queryGroupId);
         }
     }, [queryGroupId, selectedGroupId]);
 
     useEffect(() => {
         const nextParams = new URLSearchParams(searchParams);
-
         const currentQueryGroup = nextParams.get('groupId');
         const expected = Number.isInteger(selectedGroupId) ? String(selectedGroupId) : null;
 
         if (expected && currentQueryGroup === expected) return;
         if (expected) {
             nextParams.set('groupId', String(selectedGroupId));
+            setSearchParams(nextParams, { replace: true });
         } else if (currentQueryGroup) {
             nextParams.delete('groupId');
-        } else {
-            return;
+            setSearchParams(nextParams, { replace: true });
         }
-
-        setSearchParams(nextParams, { replace: true });
     }, [searchParams, selectedGroupId, setSearchParams]);
 
-    const resetSwipeState = () => {
-        setActiveActionOffsets({});
-        setSwipeState(null);
+    const showMessage = (message, timeoutMs = 1400) => {
+        setError(message);
+        if (timeoutMs > 0) {
+            window.setTimeout(() => setError(''), timeoutMs);
+        }
+    };
+
+    const shiftMonth = (offset) => {
+        const next = new Date(currentYear, currentMonth - 1 + offset, 1);
+        setCurrentYear(next.getFullYear());
+        setCurrentMonth(next.getMonth() + 1);
     };
 
     const loadBillingData = useCallback(async () => {
@@ -102,49 +229,30 @@ const BillingStatusPage = () => {
         setError('');
 
         if (!selectedGroupId) {
-            setSummary({
-                groupId: null,
-                month: monthKey,
-                totalDue: 0,
-                totalPaid: 0,
-                unpaidCount: 0,
-                paidCount: 0,
-                remainingAmount: 0,
-                paidRatePercent: 0,
-                dueDate: `${monthKey}-01`,
-            });
-            setMembers([]);
-            setTransactions([]);
+            setOverview(emptyOverview(null, monthKey));
+            setCharges([]);
+            setExpandedCharges({});
+            setExpandedMemberCharges({});
             setIsLoading(false);
             return;
         }
 
         try {
-            const [summaryData, membersData, transactionsData] = await Promise.all([
-                getBillingSummary(selectedGroupId, monthKey),
-                getBillingMembers(selectedGroupId, monthKey, 'all'),
-                getBillingTransactions(selectedGroupId, monthKey, 'all'),
+            const [overviewData, chargeData] = await Promise.all([
+                getBillingOverview(selectedGroupId, monthKey),
+                getBillingCharges(selectedGroupId, monthKey, 'all'),
             ]);
 
-            setSummary(summaryData);
-            setMembers(membersData);
-            setTransactions(transactionsData);
-            resetSwipeState();
+            setOverview(overviewData || emptyOverview(selectedGroupId, monthKey));
+            setCharges(Array.isArray(chargeData) ? chargeData : []);
+            setExpandedCharges({});
+            setExpandedMemberCharges({});
         } catch (e) {
-            setError(e?.message || '납부 정보를 가져오지 못했습니다.');
-            setSummary({
-                groupId: selectedGroupId,
-                month: monthKey,
-                totalDue: 0,
-                totalPaid: 0,
-                unpaidCount: 0,
-                paidCount: 0,
-                remainingAmount: 0,
-                paidRatePercent: 0,
-                dueDate: `${monthKey}-01`,
-            });
-            setMembers([]);
-            setTransactions([]);
+            setError(e?.message || '납부 현황을 가져오지 못했습니다.');
+            setOverview(emptyOverview(selectedGroupId, monthKey));
+            setCharges([]);
+            setExpandedCharges({});
+            setExpandedMemberCharges({});
         } finally {
             setIsLoading(false);
         }
@@ -154,158 +262,103 @@ const BillingStatusPage = () => {
         loadBillingData();
     }, [loadBillingData]);
 
-    const sortedMembers = useMemo(() => {
-        return [...members].sort((a, b) => {
-            const aOrder = a.status === 'unpaid' ? 0 : 1;
-            const bOrder = b.status === 'unpaid' ? 0 : 1;
+    const chargeCounts = useMemo(() => overview?.chargeCountsByType || {
+        regular: 0,
+        always_on: 0,
+        event: 0,
+    }, [overview]);
 
-            if (aOrder !== bOrder) {
-                return aOrder - bOrder;
-            }
+    const allChargesSorted = useMemo(() => sortCharges(charges), [charges]);
 
-            return a.memberName.localeCompare(b.memberName);
-        });
-    }, [members]);
+    const filteredCharges = useMemo(() => (
+        selectedChargeType === 'all'
+            ? allChargesSorted
+            : allChargesSorted.filter((charge) => charge.type === selectedChargeType)
+    ), [allChargesSorted, selectedChargeType]);
 
-    const filteredTransactions = useMemo(
-        () => [...transactions],
-        [transactions],
-    );
-
-    const transactionsByDate = useMemo(() => {
-        const grouped = {};
-        filteredTransactions.forEach((transaction) => {
-            const day = transaction.date;
-            if (!grouped[day]) grouped[day] = [];
-            grouped[day].push(transaction);
-        });
-
-        Object.values(grouped).forEach((list) => {
-            list.sort((left, right) => {
-                const leftTime = (left.time || '00:00').replace(':', '');
-                const rightTime = (right.time || '00:00').replace(':', '');
-                return leftTime.localeCompare(rightTime);
-            });
-        });
-
-        return grouped;
-    }, [filteredTransactions]);
-
-    const transactionDates = useMemo(() => Object.keys(transactionsByDate).sort(), [transactionsByDate]);
-
-    const statusCount = useMemo(
-        () => ({
-            all: members.length,
-            paid: members.filter((member) => member.status === 'paid').length,
-            unpaid: members.filter((member) => member.status === 'unpaid').length,
-        }),
-        [members],
-    );
-
-    const transactionSummary = useMemo(() => ({
-        paidAmount: filteredTransactions
-            .filter((transaction) => transaction.status === 'paid')
-            .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
-        unpaidAmount: filteredTransactions
-            .filter((transaction) => transaction.status === 'unpaid')
-            .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
-        totalCount: filteredTransactions.length,
-    }), [filteredTransactions]);
-
-    const monthYearTitle = `${currentYear}년 ${currentMonth}월`;
-    const monthStartDate = safeDate(summary?.dueDate);
-
-    const dDay = useMemo(() => {
-        if (!monthStartDate) return '';
+    const hasMonthCharges = allChargesSorted.length > 0;
+    const monthlyHeroSummary = useMemo(() => buildMonthlyHeroSummary(allChargesSorted), [allChargesSorted]);
+    const heroDueDate = safeDate(monthlyHeroSummary?.dueDate);
+    const heroDday = useMemo(() => {
+        if (!heroDueDate) return '미정';
         const now = new Date();
         const todayOnly = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const dueOnly = new Date(
-            monthStartDate.getFullYear(),
-            monthStartDate.getMonth(),
-            monthStartDate.getDate(),
-        );
+        const dueOnly = new Date(heroDueDate.getFullYear(), heroDueDate.getMonth(), heroDueDate.getDate());
         const delta = Math.round((dueOnly - todayOnly) / (1000 * 60 * 60 * 24));
 
         if (delta > 0) return `D-${delta}`;
         if (delta === 0) return 'D-Day';
         return `D+${Math.abs(delta)}`;
-    }, [monthStartDate]);
+    }, [heroDueDate]);
+
+    const heroRate = useMemo(() => {
+        if (!monthlyHeroSummary) return 0;
+        const totalDue = Number(monthlyHeroSummary.totalDue || 0);
+        if (totalDue === 0) return 0;
+        return Math.round((Number(monthlyHeroSummary.totalPaid || 0) / totalDue) * 100);
+    }, [monthlyHeroSummary]);
 
     const handleGroupChange = (event) => {
         const nextGroupId = Number(event.target.value);
         setSelectedGroupId(nextGroupId);
     };
 
-    const toX = (event) => {
-        const touchX = event.touches?.[0]?.clientX;
-        return touchX ?? event.clientX ?? 0;
-    };
-
-    const handleSwipeStart = (transactionId, event) => {
-        if (!isMobileView()) return;
-        setSwipeState({
-            id: transactionId,
-            startX: toX(event),
-            startOffset: activeActionOffsets[transactionId] || 0,
-        });
-    };
-
-    const handleSwipeMove = (transactionId, event) => {
-        if (!swipeState || swipeState.id !== transactionId || !isMobileView()) return;
-        const currentX = toX(event);
-        const delta = currentX - swipeState.startX;
-        const nextOffset = Math.min(0, Math.max(-112, swipeState.startOffset + delta));
-        setActiveActionOffsets((prev) => ({
-            ...prev,
-            [transactionId]: nextOffset,
-        }));
-    };
-
-    const handleSwipeEnd = (transactionId) => {
-        if (!swipeState || swipeState.id !== transactionId || !isMobileView()) return;
-
-        const currentOffset = activeActionOffsets[transactionId] || 0;
-        setActiveActionOffsets((prev) => ({
-            ...prev,
-            [transactionId]: currentOffset <= -56 ? -112 : 0,
-        }));
-        setSwipeState(null);
-    };
-
-    const handlePrimaryAction = async (transaction) => {
-        const nextStatus = transaction.status === 'paid' ? 'unpaid' : 'paid';
-
+    const handleReminder = async (chargeId, memberId, memberName = '해당 회원') => {
+        if (!selectedGroupId) return;
         try {
-            await updateBillingTransactionStatus(selectedGroupId, monthKey, transaction.id, nextStatus);
-            await loadBillingData();
-            setActiveActionOffsets((prev) => ({ ...prev, [transaction.id]: 0 }));
-        } catch (e) {
-            setError(e?.message || '상태 업데이트에 실패했습니다.');
-        }
-    };
-
-    const handleReminder = async (memberId, memberName = '해당 회원') => {
-        try {
-            await sendBillingReminder(selectedGroupId, memberId);
-            setError(`${memberName}님에게 리마인드가 전송되었습니다.`);
-            setTimeout(() => {
-                setError('');
-            }, 1400);
+            await sendBillingChargeReminder(selectedGroupId, chargeId, memberId);
+            showMessage(`${memberName}님에게 리마인드가 전송되었습니다.`);
         } catch (e) {
             setError(e?.message || '리마인드 전송에 실패했습니다.');
         }
     };
 
-    useEffect(() => {
-        resetSwipeState();
-    }, [selectedGroupId, monthKey]);
+    const toggleChargeExpand = (chargeId) => {
+        setExpandedCharges((prev) => ({ ...prev, [chargeId]: !prev[chargeId] }));
+    };
 
-    const hasMonthData =
-        summary &&
-        ((summary.totalDue || 0) > 0 || members.length > 0 || transactions.length > 0);
+    const toggleMemberExpand = (chargeId) => {
+        setExpandedMemberCharges((prev) => ({ ...prev, [chargeId]: !prev[chargeId] }));
+    };
 
-    const hasMonthTransactions = transactionDates.length > 0;
-    const paidRatePercent = Number(summary?.paidRatePercent || 0);
+    const resolveChargeOverview = (charge) => {
+        const memberStatuses = [...(charge.memberStatuses || [])].sort((a, b) => {
+            const left = a.status === 'unpaid' ? 0 : 1;
+            const right = b.status === 'unpaid' ? 0 : 1;
+            if (left !== right) return left - right;
+            return (a.memberName || '').localeCompare(b.memberName || '');
+        });
+
+        const transactions = (charge.transactions || [])
+            .filter((transaction) => transaction.status === 'paid')
+            .sort((a, b) => {
+                if (a.date !== b.date) return b.date.localeCompare(a.date);
+                return (b.time || '00:00').localeCompare(a.time || '00:00');
+            });
+
+        const grouped = {};
+        transactions.forEach((tx) => {
+            const day = tx.date || '--';
+            if (!grouped[day]) grouped[day] = [];
+            grouped[day].push(tx);
+        });
+
+        const transactionDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+        const totalCount = Number(charge.unpaidCount || 0) + Number(charge.paidCount || 0);
+        const paidRate = totalCount === 0 ? 0 : clamp(Math.round((Number(charge.paidCount || 0) / totalCount) * 100), 0, 100);
+        const mainAmount = charge.type === 'always_on' ? Number(charge.remainingAmount || 0) : Number(charge.totalDue || 0);
+
+        return {
+            memberStatuses,
+            transactions,
+            grouped,
+            transactionDates,
+            paidRate,
+            totalCount,
+            mainAmount,
+        };
+    };
+
     return (
         <div className="billing-status-page">
             <div className="billing-page-actions">
@@ -325,89 +378,81 @@ const BillingStatusPage = () => {
 
             {isLoading ? (
                 <Card className="billing-status-inline-message">납부 현황을 불러오는 중입니다.</Card>
-            ) : !hasMonthData ? (
+            ) : !hasMonthCharges ? (
                 <Card className="billing-empty-card">
-                    <h2>{group?.name || '선택한 그룹'}의 {monthYearTitle} 데이터가 없습니다.</h2>
-                    <p>해당 월에 납부 대상 또는 거래 내역이 없습니다.</p>
+                    <h2>{group?.name || '선택한 그룹'}의 {monthKey} 청구 건이 없습니다.</h2>
+                    <p>해당 월에 정기/상시/랜덤 청구 데이터가 없습니다.</p>
                     <p className="billing-endpoint-note">
-                        API 연동 예정: {API_PATHS.status(selectedGroupId || 0, monthKey)}
+                        API 연동 예정: {API_PATHS.overview(selectedGroupId || 0, monthKey)}
                     </p>
                 </Card>
             ) : (
                 <div className="billing-content-wrapper">
                     <section className="dashboard-main-card">
-                        <div className="card-top-info">
-                            <div className="card-title-area">
-                                <div className="header-title">
-                                    {billingGroups.length > 1 ? (
-                                        <>
-                                            <span className="billing-group-title-mobile">
-                                                {group?.name || '그룹 선택'}
+                        <div className="billing-hero-top">
+                            <div className="billing-top-title">
+                                {billingGroups.length > 1 ? (
+                                    <>
+                                        <div className="billing-hero-group-select-wrap">
+                                            <select
+                                                value={selectedGroupId || ''}
+                                                onChange={handleGroupChange}
+                                                className="billing-group-title-select"
+                                            >
+                                                {billingGroups.map((item) => (
+                                                    <option key={item.id} value={item.id}>
+                                                        {item.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <span className="billing-hero-caret" aria-hidden="true">
+                                                <ChevronDown size={14} />
                                             </span>
-                                            {/* <ChevronDown size={22} /> */}
-                                            <div className="billing-hero-group-select-wrap desktop-only">
-                                                <select
-                                                    value={selectedGroupId || ''}
-                                                    onChange={handleGroupChange}
-                                                    className="billing-group-title-select"
-                                                >
-                                                    {billingGroups.map((item) => (
-                                                        <option key={item.id} value={item.id}>
-                                                            {item.name}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                                <span className="billing-hero-caret" aria-hidden="true">
-                                                    <ChevronDown size={14} />
-                                                </span>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span>{group?.name || '그룹 미선택'}</span>
-                                            <ChevronDown size={22} />
-                                        </>
-                                    )}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="billing-group-title-mobile">{group?.name || '그룹 미선택'}</span>
+                                        <ChevronDown size={22} />
+                                    </>
+                                )}
+                                <div className="billing-month-switch">
+                                    <button className="billing-month-btn" type="button" onClick={() => shiftMonth(-1)}>
+                                        <ChevronLeft size={16} />
+                                    </button>
+                                    <span className="billing-month-label">{monthYearTitle}</span>
+                                    <button className="billing-month-btn" type="button" onClick={() => shiftMonth(1)}>
+                                        <ChevronRight size={16} />
+                                    </button>
                                 </div>
-                                <span className="info-badge">다음 회비 납부 {dDay || '미정'}</span>
                             </div>
+                            {/* <span className="info-badge">{heroDday || '다음 회비 납부 미정'}</span> */}
                         </div>
 
                         <div className="balance-info">
-                            <div className="balance-label">총 모임 잔액</div>
-                            <div className="balance-amount">{formatMoney(summary?.totalDue || 0)}</div>
-                            <ul className="billing-member-photo-list billing-monthly-members">
-                                {sortedMembers.length === 0 && (
-                                    <li className="billing-empty-inline-item">표시할 회원이 없습니다.</li>
-                                )}
-
-                                {sortedMembers.map((member) => (
-                                    <li
-                                        key={member.memberId}
-                                        className="billing-member-photo-item"
-                                        title={`${member.memberName} · ${member.status === 'paid' ? '납부완료' : '미납'}`}
-                                    >
-                                        <span className={`billing-member-status-dot ${member.status}`} aria-hidden="true" />
-                                        <Avatar
-                                            src={member.avatar}
-                                            name={member.memberName}
-                                            size="lg"
-                                            className="billing-member-avatar"
-                                        />
-                                    </li>
-                                ))}
-                            </ul>
-                            <div className="billing-monthly-summary-block">
-                                <div className="billing-monthly-summary-row">
-                                    <div className="monthly-fee">
-                                        {monthYearTitle} · 납부 대상 {statusCount.all}명 · 납부완료 {statusCount.paid}명
+                            <div className="balance-label">이번 달 회비</div>
+                            {monthlyHeroSummary ? (
+                                <>
+                                    <div className="balance-amount">
+                                        {formatNumber(monthlyHeroSummary.totalPaid || 0)} / {formatNumber(monthlyHeroSummary.totalDue || 0)}
                                     </div>
-                                    <p className="billing-hero-progress-text">{statusCount.paid}/{statusCount.all} 납부완료</p>
-                                </div>
-                                <div className="billing-progress-track">
-                                    <div className="billing-progress-fill" style={{ width: `${Math.max(0, Math.min(100, paidRatePercent))}%` }} />
-                                </div>
-                            </div>
+                                    <div className="billing-monthly-summary-row">
+                                        <div className="monthly-fee">
+                                            청구 건수 {monthlyHeroSummary.totalCount}개 · 미납 {monthlyHeroSummary.unpaidCount}개
+                                        </div>
+                                        <p className="billing-hero-progress-text">
+                                            {formatMoney(monthlyHeroSummary.totalPaid || 0)} 수금
+                                        </p>
+                                    </div>
+                                    <div className="billing-progress-track">
+                                        <div className="billing-progress-fill" style={{ width: `${clamp(heroRate, 0, 100)}%` }} />
+                                    </div>
+                                </>
+                            ) : (
+                                <p className="billing-hero-empty">이번 달 회비가 없습니다.</p>
+                            )}
+
+                            
                         </div>
 
                         <div className="card-illustration" aria-hidden="true">
@@ -415,147 +460,174 @@ const BillingStatusPage = () => {
                         </div>
                     </section>
 
-
-                <Card className="billing-transactions-card">
-                    <div className="billing-card-title-row">
-                        <div>
-                            <h3>거래 내역</h3>
-                            <p className="billing-card-subtext">총 {transactionSummary.totalCount}건</p>
+                    <section className="billing-filter-section" aria-label="청구 타입 필터">
+                        <div className="billing-filter-chips">
+                            {CHARGE_TYPES.map((type) => (
+                                <button
+                                    type="button"
+                                    key={type.value}
+                                    className={selectedChargeType === type.value ? 'active' : ''}
+                                    onClick={() => setSelectedChargeType(type.value)}
+                                >
+                                    <span>{CHARGE_TYPE_LABELS[type.value]}</span>
+                                    <strong>
+                                        {type.value === 'all'
+                                            ? allChargesSorted.length
+                                            : chargeCounts[type.value] || 0}
+                                    </strong>
+                                </button>
+                            ))}
                         </div>
-                        <div className="billing-transaction-summary">
-                            <span>완료 {formatMoney(transactionSummary.paidAmount)}</span>
-                            <span>미납 {formatMoney(transactionSummary.unpaidAmount)}</span>
-                        </div>
-                    </div>
+                    </section>
 
-                    {!hasMonthTransactions && (
-                        <div className="billing-empty-inline-item">필터 조건에 맞는 거래가 없습니다.</div>
-                    )}
+                    {filteredCharges.length === 0 ? (
+                        <Card className="billing-empty-card">
+                            <h2>해당 타입의 청구 건이 없습니다.</h2>
+                            <p>상단에서 타입을 변경하거나 월을 이동해 보세요.</p>
+                        </Card>
+                    ) : (
+                        <section className="billing-charges-list">
+                            {filteredCharges.map((charge) => {
+                                const detail = resolveChargeOverview(charge);
+                                const isExpanded = expandedCharges[charge.id];
+                                const isMemberExpanded = expandedMemberCharges[charge.id];
 
-                    <div className="billing-transactions-timeline">
-                        {transactionDates.map((date) => (
-                            <section key={date} className="billing-date-section">
-                                <div className="billing-date-section-header">
-                                    <h4>{date}</h4>
-                                </div>
+                                return (
+                                    <Card key={charge.id} className="billing-charge-card">
+                                        <div className="billing-charge-top-row">
+                                            <span className={`billing-type-badge ${getChargeTypeBadgeClass(charge.type)}`}>
+                                                {CHARGE_TYPE_LABELS[charge.type]}
+                                            </span>
+                                            <h3>{charge.title}</h3>
+                                            <span className="billing-charge-due">마감일 {formatDue(charge.dueDate)}</span>
+                                        </div>
 
-                                <ul className="billing-transaction-list">
-                                    {transactionsByDate[date].map((transaction) => {
-                                        const offset = activeActionOffsets[transaction.id] || 0;
-                                        return (
-                                            <li key={transaction.id} className={`billing-transaction-item ${transaction.status}`}>
+                                        <div className="billing-charge-stats">
+                                            <div className="billing-stat-item">
+                                                <p>{charge.type === 'always_on' ? '현재 미납 잔액' : '이번 달 금액'}</p>
+                                                <strong>{formatMoney(detail.mainAmount)}</strong>
+                                            </div>
+                                            <div className="billing-stat-item">
+                                                <p>이 달 발생분</p>
+                                                <strong>{formatMoney(Number(charge.totalDue || 0))}</strong>
+                                            </div>
+                                            <div className="billing-stat-item">
+                                                <p>납부율</p>
+                                                <strong>{detail.paidRate}%</strong>
+                                            </div>
+                                            <div className="billing-stat-item">
+                                                <p>대상 인원</p>
+                                                <strong>{detail.totalCount}명</strong>
+                                            </div>
+                                        </div>
+
+                                        <div className="billing-charge-progress-wrap">
+                                            <div className="billing-charge-progress-head">
+                                                <span>납부율</span>
+                                                <span>{detail.paidRate}%</span>
+                                            </div>
+                                            <div className="billing-charge-progress-track">
                                                 <div
-                                                    className="billing-transaction-swipe"
-                                                    onTouchStart={(event) => handleSwipeStart(transaction.id, event)}
-                                                    onTouchMove={(event) => handleSwipeMove(transaction.id, event)}
-                                                    onTouchEnd={() => handleSwipeEnd(transaction.id)}
-                                                    onMouseDown={(event) => handleSwipeStart(transaction.id, event)}
-                                                    onMouseMove={(event) => handleSwipeMove(transaction.id, event)}
-                                                    onMouseUp={() => handleSwipeEnd(transaction.id)}
-                                                    onMouseLeave={() => handleSwipeEnd(transaction.id)}
-                                                >
-                                                    <div
-                                                        className="billing-transaction-swipe-inner"
-                                                        style={{ transform: `translateX(${offset}px)` }}
-                                                    >
-                                                        <div className="billing-transaction-main">
-                                                            <Avatar name={transaction.memberName} size="sm" />
-                                                            <div className="billing-transaction-info">
-                                                                <p className="billing-transaction-member">{transaction.memberName}</p>
-                                                                <p className="billing-transaction-meta">
-                                                                    {transaction.time || '--'} · {transaction.category || '카테고리'}
+                                                    className="billing-charge-progress-fill"
+                                                    style={{ width: `${clamp(detail.paidRate, 0, 100)}%` }}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className="billing-member-expand-btn"
+                                            onClick={() => toggleMemberExpand(charge.id)}
+                                        >
+                                            납부 현황 {isMemberExpanded ? '접기' : '열기'} · {detail.memberStatuses.length}명
+                                        </button>
+
+                                        {isMemberExpanded && (
+                                            <ul className="billing-charge-members">
+                                                {detail.memberStatuses.map((member) => {
+                                                    return (
+                                                        <li key={member.memberId} className="billing-charge-member-item">
+                                                            <div className="billing-member-avatar-wrap">
+                                                                <Avatar name={member.memberName} size="sm" className="billing-member-avatar" />
+                                                                <span className={`billing-member-status-dot ${member.status}`} aria-hidden="true" />
+                                                            </div>
+                                                            <div className="billing-charge-member-main">
+                                                                <p className="billing-charge-member-name">{member.memberName}</p>
+                                                                <p className="billing-charge-member-status">
+                                                                    {member.status === 'paid' ? '납부완료' : '미납'}
                                                                 </p>
-                                                                <p className="billing-transaction-memo">{transaction.memo || '-'}</p>
                                                             </div>
+                                                            {member.status !== 'paid' && (
+                                                                <div className="billing-charge-member-actions">
+                                                                    <Button
+                                                                        variant="outline"
+                                                                        size="sm"
+                                                                        onClick={() => handleReminder(charge.id, member.memberId, member.memberName)}
+                                                                    >
+                                                                        <Send size={14} />
+                                                                        리마인드
+                                                                    </Button>
+                                                                </div>
+                                                            )}
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        )}
 
-                                                            <div className="billing-transaction-amount-wrap">
-                                                                <strong>{formatMoney(transaction.amount || 0)}</strong>
-                                                                <span
-                                                                    className={
-                                                                        transaction.status === 'paid'
-                                                                            ? 'status-done'
-                                                                            : 'status-caution'
-                                                                    }
-                                                                >
-                                                                    {transaction.status === 'paid' ? '완료' : '미납'}
-                                                                </span>
-                                                            </div>
-                                                        </div>
+                                        <button
+                                            type="button"
+                                            className="billing-transaction-expand-btn"
+                                            onClick={() => toggleChargeExpand(charge.id)}
+                                        >
+                                            거래 내역 {isExpanded ? '접기' : '열기'} · {detail.transactions.length}건
+                                        </button>
 
-                                                        <div className="billing-transaction-mobile-actions">
-                                                            <button
-                                                                type="button"
-                                                                className="billing-transaction-mobile-btn"
-                                                                onClick={() => handlePrimaryAction(transaction)}
-                                                            >
-                                                                {transaction.status === 'paid' ? '미납으로 변경' : '납부완료 처리'}
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                className="billing-transaction-mobile-btn secondary"
-                                                                onClick={() => handleReminder(transaction.memberId, transaction.memberName)}
-                                                            >
-                                                                <Send size={14} />
-                                                            </button>
-                                                        </div>
+                                        {isExpanded && (
+                                            <div className="billing-transaction-section">
+                                                {detail.transactions.length === 0 ? (
+                                                    <div className="billing-empty-inline-item">아직 거래된 내역이 없습니다.</div>
+                                                ) : (
+                                                    <div className="billing-date-groups">
+                                                                {detail.transactionDates.map((date) => (
+                                                            <section key={date} className="billing-date-group">
+                                                                <h4>{date}</h4>
+                                                                <ul className="billing-transaction-list">
+                                                                    {detail.grouped[date].map((transaction) => {
+                                                                        return (
+                                                                            <li key={transaction.id} className={`billing-transaction-row ${transaction.status}`}>
+                                                                                <Avatar size="sm" name={transaction.memberName} />
+                                                                                <div className="billing-transaction-info">
+                                                                                    <p>{transaction.memberName}</p>
+                                                                                    <span>
+                                                                                       {transaction.time || '--'} · {transaction.memo || '메모 없음'}
+                                                                                   </span>
+                                                                                </div>
+                                                                                <div className="billing-transaction-right">
+                                                                                    <strong>{formatMoney(transaction.amount || 0)}</strong>
+                                                                                    <span className={`status-chip ${transaction.status}`}>
+                                                                                        {transaction.status === 'paid' ? '완료' : '미납'}
+                                                                                    </span>
+                                                                                </div>
+                                                                            </li>
+                                                                        );
+                                                                    })}
+                                                                </ul>
+                                                            </section>
+                                                        ))}
                                                     </div>
-                                                </div>
-
-                                                <div className="billing-transaction-desktop-actions">
-                                                    <Button
-                                                        variant={transaction.status === 'paid' ? 'outline' : 'primary'}
-                                                        size="sm"
-                                                        onClick={() => handlePrimaryAction(transaction)}
-                                                    >
-                                                        {transaction.status === 'paid' ? '미납으로 변경' : '납부완료 처리'}
-                                                    </Button>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => handleReminder(transaction.memberId, transaction.memberName)}
-                                                    >
-                                                        <Send size={14} /> 리마인드
-                                                    </Button>
-                                                </div>
-
-                                                <div className="billing-transaction-fallback-actions">
-                                                    <button
-                                                        type="button"
-                                                        className="billing-transaction-mobile-btn"
-                                                        onClick={() => handlePrimaryAction(transaction)}
-                                                    >
-                                                        {transaction.status === 'paid' ? '미납으로 변경' : '납부완료 처리'}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="billing-transaction-mobile-btn secondary"
-                                                        onClick={() => handleReminder(transaction.memberId, transaction.memberName)}
-                                                    >
-                                                        <Send size={14} />
-                                                        리마인드
-                                                    </button>
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </section>
-                        ))}
-                    </div>
-                </Card>
+                                                )}
+                                            </div>
+                                        )}
+                                    </Card>
+                                );
+                            })}
+                        </section>
+                    )}
                 </div>
             )}
         </div>
     );
 };
 
-function safeDate(value) {
-    if (!value) return null;
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return null;
-    return parsed;
-}
-
 export default BillingStatusPage;
-
-

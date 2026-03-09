@@ -1,340 +1,883 @@
-const MOCK_GROUPS = [
-    { id: 1, name: '번개 모임' },
-    { id: 2, name: '스터디 그룹' },
-    { id: 3, name: '원데이 여행' },
+﻿const MOCK_GROUPS = [
+    { id: 1, name: '그룹1' },
+    { id: 2, name: '그룹2' },
+    { id: 3, name: '그룹3' },
 ];
 
 const API_PATHS = {
-    status: (groupId, month) => `/api/groups/${groupId}/billing/status?month=${month}`,
-    members: (groupId, month, status) =>
-        `/api/groups/${groupId}/billing/members?month=${month}&status=${status || 'all'}`,
-    transactions: (groupId, month, status) =>
-        `/api/groups/${groupId}/billing/transactions?month=${month}&status=${status || 'all'}`,
-    updateTransaction: (groupId, transactionId) =>
-        `/api/groups/${groupId}/billing/transactions/${transactionId}`,
-    reminder: (groupId, memberId) =>
-        `/api/groups/${groupId}/billing/reminders/${memberId}`,
+    overview: (groupId, month) => `/api/groups/${groupId}/billing/overview?month=${month}`,
+    charges: (groupId, month, type) => `/api/groups/${groupId}/billing/charges?month=${month}&type=${type || 'all'}`,
+    chargeDetail: (groupId, chargeId) => `/api/groups/${groupId}/billing/charges/${chargeId}`,
+    updateTransaction: (groupId, chargeId, transactionId) =>
+        `/api/groups/${groupId}/billing/charges/${chargeId}/transactions/${transactionId}`,
+    reminder: (groupId, chargeId, memberId) =>
+        `/api/groups/${groupId}/billing/charges/${chargeId}/reminders/${memberId}`,
 };
 
 const toMonthKey = (year, month) => `${year}-${String(month).padStart(2, '0')}`;
 
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+const makeTransaction = ({
+    chargeId,
+    id,
+    date,
+    time,
+    memberId,
+    memberName,
+    amount,
+    status,
+    memo,
+}) => ({
+    id,
+    chargeId,
+    date,
+    time,
+    memberId,
+    memberName,
+    amount,
+    status,
+    memo,
+});
+
+const makeMemberStatus = ({ memberId, memberName, amountDue, amountPaid = 0, avatar = '' }) => ({
+    memberId,
+    memberName,
+    amountDue,
+    amountPaid,
+    outstandingAmount: Number(amountDue || 0) - Number(amountPaid || 0),
+    status: Number(amountPaid || 0) >= Number(amountDue || 0) ? 'paid' : 'unpaid',
+    paidAt: '',
+    avatar,
+});
+
 const initialBillingData = {
     1: {
         '2026-03': {
-            summary: {
-                groupId: 1,
-                month: '2026-03',
-                totalDue: 270000,
-                totalPaid: 135000,
-                unpaidCount: 3,
-                paidCount: 3,
-                remainingAmount: 135000,
-                dueDate: '2026-03-20',
-                paidRatePercent: 50,
-            },
-            members: [
-                { memberId: 101, memberName: '김하은', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-03-03', avatar: '' },
-                { memberId: 102, memberName: '박준서', amountDue: 45000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 103, memberName: '이서연', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-03-05', avatar: '' },
-                { memberId: 104, memberName: '정다은', amountDue: 45000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 105, memberName: '최민호', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-03-11', avatar: '' },
-                { memberId: 106, memberName: '최유진', amountDue: 45000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-            ],
-            transactions: [
-                { id: '1-3-01', date: '2026-03-02', time: '09:12', memberId: 101, memberName: '김하은', category: '회비', amount: 45000, status: 'paid', memo: '카드 자동결제', balanceAfter: 22500 },
-                { id: '1-3-02', date: '2026-03-04', time: '12:40', memberId: 102, memberName: '박준서', category: '회비', amount: 45000, status: 'unpaid', memo: '입금 대기', balanceAfter: 112500 },
-                { id: '1-3-03', date: '2026-03-05', time: '08:20', memberId: 103, memberName: '이서연', category: '회비', amount: 45000, status: 'paid', memo: '현금 결제', balanceAfter: 67500 },
-                { id: '1-3-04', date: '2026-03-07', time: '19:10', memberId: 104, memberName: '정다은', category: '회비', amount: 45000, status: 'unpaid', memo: '입금 대기', balanceAfter: 45000 },
-                { id: '1-3-05', date: '2026-03-11', time: '14:53', memberId: 105, memberName: '최민호', category: '회비', amount: 45000, status: 'paid', memo: '현금 결제', balanceAfter: 90000 },
-                { id: '1-3-06', date: '2026-03-14', time: '15:04', memberId: 106, memberName: '최유진', category: '회비', amount: 45000, status: 'unpaid', memo: '입금 대기', balanceAfter: 45000 },
+            charges: [
+                {
+                    id: 'g1-2026-03-reg-01',
+                    groupId: 1,
+                    type: 'regular',
+                    title: '정기 회비',
+                    description: '3월 정기 회비',
+                    month: '2026-03',
+                    dueDate: '2026-03-20',
+                    createdAt: '2026-03-01T09:00:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 101, memberName: '김영수', amountDue: 45000, amountPaid: 45000 }),
+                        makeMemberStatus({ memberId: 102, memberName: '이하늘', amountDue: 45000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 103, memberName: '박지현', amountDue: 45000, amountPaid: 45000 }),
+                        makeMemberStatus({ memberId: 104, memberName: '최민수', amountDue: 45000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 105, memberName: '유가영', amountDue: 45000, amountPaid: 45000 }),
+                        makeMemberStatus({ memberId: 106, memberName: '정우진', amountDue: 45000, amountPaid: 0 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-reg-01',
+                            id: 'g1-3-r-01',
+                            date: '2026-03-02',
+                            time: '09:12',
+                            memberId: 101,
+                            memberName: '김영수',
+                            amount: 45000,
+                            status: 'paid',
+                            memo: '정기회비 입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-reg-01',
+                            id: 'g1-3-r-02',
+                            date: '2026-03-04',
+                            time: '11:22',
+                            memberId: 102,
+                            memberName: '이하늘',
+                            amount: 45000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-reg-01',
+                            id: 'g1-3-r-03',
+                            date: '2026-03-05',
+                            time: '08:20',
+                            memberId: 103,
+                            memberName: '박지현',
+                            amount: 45000,
+                            status: 'paid',
+                            memo: '정기회비 입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-reg-01',
+                            id: 'g1-3-r-04',
+                            date: '2026-03-07',
+                            time: '19:10',
+                            memberId: 104,
+                            memberName: '최민수',
+                            amount: 45000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-reg-01',
+                            id: 'g1-3-r-05',
+                            date: '2026-03-11',
+                            time: '14:53',
+                            memberId: 105,
+                            memberName: '유가영',
+                            amount: 45000,
+                            status: 'paid',
+                            memo: '정기회비 입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-reg-01',
+                            id: 'g1-3-r-06',
+                            date: '2026-03-14',
+                            time: '15:04',
+                            memberId: 106,
+                            memberName: '정우진',
+                            amount: 45000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                    ],
+                    totalDue: 270000,
+                    totalPaid: 135000,
+                    unpaidCount: 3,
+                    paidCount: 3,
+                    remainingAmount: 135000,
+                    paidRatePercent: 50,
+                },
+                {
+                    id: 'g1-2026-03-always-01',
+                    groupId: 1,
+                    type: 'always_on',
+                    title: '상시 회비',
+                    description: '공용 예비금',
+                    month: '2026-03',
+                    dueDate: '',
+                    createdAt: '2026-01-01T11:00:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 201, memberName: '이하늘', amountDue: 12000, amountPaid: 12000 }),
+                        makeMemberStatus({ memberId: 202, memberName: '김영수', amountDue: 12000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 203, memberName: '박지현', amountDue: 12000, amountPaid: 12000 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-always-01',
+                            id: 'g1-3-a-01',
+                            date: '2026-03-01',
+                            time: '10:00',
+                            memberId: 201,
+                            memberName: '이하늘',
+                            amount: 12000,
+                            status: 'paid',
+                            memo: '상시 회비 납부',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-always-01',
+                            id: 'g1-3-a-02',
+                            date: '2026-03-03',
+                            time: '10:12',
+                            memberId: 202,
+                            memberName: '김영수',
+                            amount: 12000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-always-01',
+                            id: 'g1-3-a-03',
+                            date: '2026-03-03',
+                            time: '10:15',
+                            memberId: 203,
+                            memberName: '박지현',
+                            amount: 12000,
+                            status: 'paid',
+                            memo: '상시 회비 납부',
+                        }),
+                    ],
+                    totalDue: 36000,
+                    totalPaid: 24000,
+                    unpaidCount: 1,
+                    paidCount: 2,
+                    remainingAmount: 12000,
+                    paidRatePercent: 67,
+                },
+                {
+                    id: 'g1-2026-03-event-01',
+                    groupId: 1,
+                    type: 'event',
+                    title: 'MT 회비',
+                    description: '벚꽃 산행 MT 참가비',
+                    month: '2026-03',
+                    dueDate: '2026-03-25',
+                    createdAt: '2026-03-05T15:11:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 301, memberName: '김영수', amountDue: 30000, amountPaid: 30000 }),
+                        makeMemberStatus({ memberId: 302, memberName: '이하늘', amountDue: 30000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 303, memberName: '박지현', amountDue: 30000, amountPaid: 30000 }),
+                        makeMemberStatus({ memberId: 304, memberName: '최민수', amountDue: 30000, amountPaid: 0 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-event-01',
+                            id: 'g1-3-e1-01',
+                            date: '2026-03-07',
+                            time: '09:30',
+                            memberId: 301,
+                            memberName: '김영수',
+                            amount: 30000,
+                            status: 'paid',
+                            memo: 'MT 입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-event-01',
+                            id: 'g1-3-e1-02',
+                            date: '2026-03-08',
+                            time: '15:30',
+                            memberId: 302,
+                            memberName: '이하늘',
+                            amount: 30000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-event-01',
+                            id: 'g1-3-e1-03',
+                            date: '2026-03-09',
+                            time: '10:03',
+                            memberId: 303,
+                            memberName: '박지현',
+                            amount: 30000,
+                            status: 'paid',
+                            memo: 'MT 입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-event-01',
+                            id: 'g1-3-e1-04',
+                            date: '2026-03-09',
+                            time: '11:01',
+                            memberId: 304,
+                            memberName: '최민수',
+                            amount: 30000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                    ],
+                    totalDue: 120000,
+                    totalPaid: 60000,
+                    unpaidCount: 2,
+                    paidCount: 2,
+                    remainingAmount: 60000,
+                    paidRatePercent: 50,
+                },
+                {
+                    id: 'g1-2026-03-event-02',
+                    groupId: 1,
+                    type: 'event',
+                    title: '선물비',
+                    description: '명절 선물비',
+                    month: '2026-03',
+                    dueDate: '',
+                    createdAt: '2026-03-10T13:00:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 401, memberName: '유가영', amountDue: 20000, amountPaid: 20000 }),
+                        makeMemberStatus({ memberId: 402, memberName: '정우진', amountDue: 20000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 403, memberName: '최민수', amountDue: 20000, amountPaid: 10000 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-event-02',
+                            id: 'g1-3-e2-01',
+                            date: '2026-03-11',
+                            time: '18:00',
+                            memberId: 401,
+                            memberName: '유가영',
+                            amount: 20000,
+                            status: 'paid',
+                            memo: '선물비 납부',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-event-02',
+                            id: 'g1-3-e2-02',
+                            date: '2026-03-11',
+                            time: '18:10',
+                            memberId: 402,
+                            memberName: '정우진',
+                            amount: 20000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-03-event-02',
+                            id: 'g1-3-e2-03',
+                            date: '2026-03-12',
+                            time: '09:33',
+                            memberId: 403,
+                            memberName: '최민수',
+                            amount: 20000,
+                            status: 'unpaid',
+                            memo: '부분 납부 후 미납',
+                        }),
+                    ],
+                    totalDue: 60000,
+                    totalPaid: 20000,
+                    unpaidCount: 2,
+                    paidCount: 1,
+                    remainingAmount: 40000,
+                    paidRatePercent: 33,
+                },
             ],
         },
         '2026-04': {
-            summary: {
-                groupId: 1,
-                month: '2026-04',
-                totalDue: 270000,
-                totalPaid: 225000,
-                unpaidCount: 1,
-                paidCount: 5,
-                remainingAmount: 45000,
-                dueDate: '2026-04-20',
-                paidRatePercent: 83,
-            },
-            members: [
-                { memberId: 101, memberName: '김하은', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-04-02', avatar: '' },
-                { memberId: 102, memberName: '박준서', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-04-02', avatar: '' },
-                { memberId: 103, memberName: '이서연', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-04-03', avatar: '' },
-                { memberId: 104, memberName: '정다은', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-04-03', avatar: '' },
-                { memberId: 105, memberName: '최민호', amountDue: 45000, amountPaid: 45000, status: 'paid', paidAt: '2026-04-04', avatar: '' },
-                { memberId: 106, memberName: '최유진', amountDue: 45000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-            ],
-            transactions: [
-                { id: '1-4-01', date: '2026-04-02', time: '10:22', memberId: 101, memberName: '김하은', category: '회비', amount: 45000, status: 'paid', memo: '카드 자동결제', balanceAfter: 11250 },
-                { id: '1-4-02', date: '2026-04-02', time: '10:35', memberId: 102, memberName: '박준서', category: '회비', amount: 45000, status: 'paid', memo: '카드 자동결제', balanceAfter: 22500 },
-                { id: '1-4-03', date: '2026-04-03', time: '09:20', memberId: 103, memberName: '이서연', category: '회비', amount: 45000, status: 'paid', memo: '계좌 이체', balanceAfter: 33750 },
-                { id: '1-4-04', date: '2026-04-03', time: '09:21', memberId: 104, memberName: '정다은', category: '회비', amount: 45000, status: 'paid', memo: '카드 자동결제', balanceAfter: 45000 },
-                { id: '1-4-05', date: '2026-04-04', time: '17:55', memberId: 105, memberName: '최민호', category: '회비', amount: 45000, status: 'paid', memo: '현금 결제', balanceAfter: 56250 },
-                { id: '1-4-06', date: '2026-04-14', time: '13:21', memberId: 106, memberName: '최유진', category: '회비', amount: 45000, status: 'unpaid', memo: '입금 대기', balanceAfter: 67500 },
+            charges: [
+                {
+                    id: 'g1-2026-04-always-01',
+                    groupId: 1,
+                    type: 'always_on',
+                    title: '상시 회비',
+                    description: '공용 예비금',
+                    month: '2026-04',
+                    dueDate: '',
+                    createdAt: '2026-01-01T11:00:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 201, memberName: '이하늘', amountDue: 12000, amountPaid: 12000 }),
+                        makeMemberStatus({ memberId: 202, memberName: '김영수', amountDue: 12000, amountPaid: 12000 }),
+                        makeMemberStatus({ memberId: 203, memberName: '박지현', amountDue: 12000, amountPaid: 12000 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g1-2026-04-always-01',
+                            id: 'g1-4-a-01',
+                            date: '2026-04-02',
+                            time: '10:10',
+                            memberId: 201,
+                            memberName: '이하늘',
+                            amount: 12000,
+                            status: 'paid',
+                            memo: '상시 회비 납부',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-04-always-01',
+                            id: 'g1-4-a-02',
+                            date: '2026-04-02',
+                            time: '10:12',
+                            memberId: 202,
+                            memberName: '김영수',
+                            amount: 12000,
+                            status: 'paid',
+                            memo: '상시 회비 납부',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-04-always-01',
+                            id: 'g1-4-a-03',
+                            date: '2026-04-02',
+                            time: '11:20',
+                            memberId: 203,
+                            memberName: '박지현',
+                            amount: 12000,
+                            status: 'paid',
+                            memo: '상시 회비 납부',
+                        }),
+                    ],
+                    totalDue: 36000,
+                    totalPaid: 36000,
+                    unpaidCount: 0,
+                    paidCount: 3,
+                    remainingAmount: 0,
+                    paidRatePercent: 100,
+                },
+                {
+                    id: 'g1-2026-04-event-01',
+                    groupId: 1,
+                    type: 'event',
+                    title: 'MT 회비',
+                    description: '2차 MT 이벤트',
+                    month: '2026-04',
+                    dueDate: '2026-04-20',
+                    createdAt: '2026-04-03T10:21:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 301, memberName: '김영수', amountDue: 25000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 302, memberName: '이하늘', amountDue: 25000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 303, memberName: '박지현', amountDue: 25000, amountPaid: 0 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g1-2026-04-event-01',
+                            id: 'g1-4-e1-01',
+                            date: '2026-04-10',
+                            time: '10:30',
+                            memberId: 301,
+                            memberName: '김영수',
+                            amount: 25000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-04-event-01',
+                            id: 'g1-4-e1-02',
+                            date: '2026-04-10',
+                            time: '10:34',
+                            memberId: 302,
+                            memberName: '이하늘',
+                            amount: 25000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g1-2026-04-event-01',
+                            id: 'g1-4-e1-03',
+                            date: '2026-04-11',
+                            time: '15:20',
+                            memberId: 303,
+                            memberName: '박지현',
+                            amount: 25000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                    ],
+                    totalDue: 75000,
+                    totalPaid: 0,
+                    unpaidCount: 3,
+                    paidCount: 0,
+                    remainingAmount: 75000,
+                    paidRatePercent: 0,
+                },
             ],
         },
     },
     2: {
         '2026-03': {
-            summary: {
-                groupId: 2,
-                month: '2026-03',
-                totalDue: 132000,
-                totalPaid: 66000,
-                unpaidCount: 3,
-                paidCount: 3,
-                remainingAmount: 66000,
-                dueDate: '2026-03-28',
-                paidRatePercent: 50,
-            },
-            members: [
-                { memberId: 201, memberName: '정은지', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-03-01', avatar: '' },
-                { memberId: 202, memberName: '윤재', amountDue: 22000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 203, memberName: '강민석', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-03-02', avatar: '' },
-                { memberId: 204, memberName: '박서연', amountDue: 22000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 205, memberName: '이도현', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-03-03', avatar: '' },
-                { memberId: 206, memberName: '민수', amountDue: 22000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-            ],
-            transactions: [
-                { id: '2-3-01', date: '2026-03-01', time: '20:12', memberId: 201, memberName: '정은지', category: '회비', amount: 22000, status: 'paid', memo: '모임 납부', balanceAfter: 88000 },
-                { id: '2-3-02', date: '2026-03-02', time: '21:30', memberId: 202, memberName: '윤재', category: '회비', amount: 22000, status: 'unpaid', memo: '입금 대기', balanceAfter: 66000 },
-                { id: '2-3-03', date: '2026-03-02', time: '09:03', memberId: 203, memberName: '강민석', category: '식비', amount: 22000, status: 'paid', memo: '간편결제', balanceAfter: 44000 },
-                { id: '2-3-04', date: '2026-03-03', time: '13:22', memberId: 204, memberName: '박서연', category: '회비', amount: 22000, status: 'unpaid', memo: '입금 대기', balanceAfter: 22000 },
-                { id: '2-3-05', date: '2026-03-03', time: '13:45', memberId: 205, memberName: '이도현', category: '간식', amount: 22000, status: 'paid', memo: '현금 결제', balanceAfter: 0 },
-                { id: '2-3-06', date: '2026-03-11', time: '16:01', memberId: 206, memberName: '민수', category: '식비', amount: 22000, status: 'unpaid', memo: '입금 대기', balanceAfter: 22000 },
+            charges: [
+                {
+                    id: 'g2-2026-03-reg-01',
+                    groupId: 2,
+                    type: 'regular',
+                    title: '정기 회비',
+                    description: '3월 정기 회비',
+                    month: '2026-03',
+                    dueDate: '2026-03-28',
+                    createdAt: '2026-03-01T08:30:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 501, memberName: '한지우', amountDue: 40000, amountPaid: 40000 }),
+                        makeMemberStatus({ memberId: 502, memberName: '강동원', amountDue: 40000, amountPaid: 40000 }),
+                        makeMemberStatus({ memberId: 503, memberName: '김소연', amountDue: 40000, amountPaid: 0 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g2-2026-03-reg-01',
+                            id: 'g2-3-r-01',
+                            date: '2026-03-01',
+                            time: '13:00',
+                            memberId: 501,
+                            memberName: '한지우',
+                            amount: 40000,
+                            status: 'paid',
+                            memo: '입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g2-2026-03-reg-01',
+                            id: 'g2-3-r-02',
+                            date: '2026-03-01',
+                            time: '13:20',
+                            memberId: 502,
+                            memberName: '강동원',
+                            amount: 40000,
+                            status: 'paid',
+                            memo: '입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g2-2026-03-reg-01',
+                            id: 'g2-3-r-03',
+                            date: '2026-03-02',
+                            time: '09:50',
+                            memberId: 503,
+                            memberName: '김소연',
+                            amount: 40000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                    ],
+                    totalDue: 120000,
+                    totalPaid: 80000,
+                    unpaidCount: 1,
+                    paidCount: 2,
+                    remainingAmount: 40000,
+                    paidRatePercent: 67,
+                },
+                {
+                    id: 'g2-2026-03-event-01',
+                    groupId: 2,
+                    type: 'event',
+                    title: '생일 이벤트',
+                    description: '단체 저녁식사',
+                    month: '2026-03',
+                    dueDate: '2026-03-22',
+                    createdAt: '2026-03-03T16:00:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 601, memberName: '한지우', amountDue: 20000, amountPaid: 20000 }),
+                        makeMemberStatus({ memberId: 602, memberName: '강동원', amountDue: 20000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 603, memberName: '김소연', amountDue: 20000, amountPaid: 0 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g2-2026-03-event-01',
+                            id: 'g2-3-e-01',
+                            date: '2026-03-02',
+                            time: '10:05',
+                            memberId: 601,
+                            memberName: '한지우',
+                            amount: 20000,
+                            status: 'paid',
+                            memo: '입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g2-2026-03-event-01',
+                            id: 'g2-3-e-02',
+                            date: '2026-03-03',
+                            time: '18:05',
+                            memberId: 602,
+                            memberName: '강동원',
+                            amount: 20000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g2-2026-03-event-01',
+                            id: 'g2-3-e-03',
+                            date: '2026-03-03',
+                            time: '18:10',
+                            memberId: 603,
+                            memberName: '김소연',
+                            amount: 20000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                    ],
+                    totalDue: 60000,
+                    totalPaid: 20000,
+                    unpaidCount: 2,
+                    paidCount: 1,
+                    remainingAmount: 40000,
+                    paidRatePercent: 33,
+                },
             ],
         },
         '2026-04': {
-            summary: {
-                groupId: 2,
-                month: '2026-04',
-                totalDue: 132000,
-                totalPaid: 132000,
-                unpaidCount: 0,
-                paidCount: 6,
-                remainingAmount: 0,
-                dueDate: '2026-04-28',
-                paidRatePercent: 100,
-            },
-            members: [
-                { memberId: 201, memberName: '정은지', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-04-01', avatar: '' },
-                { memberId: 202, memberName: '윤재', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-04-01', avatar: '' },
-                { memberId: 203, memberName: '강민석', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-04-02', avatar: '' },
-                { memberId: 204, memberName: '박서연', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-04-02', avatar: '' },
-                { memberId: 205, memberName: '이도현', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-04-03', avatar: '' },
-                { memberId: 206, memberName: '민수', amountDue: 22000, amountPaid: 22000, status: 'paid', paidAt: '2026-04-03', avatar: '' },
-            ],
-            transactions: [
-                { id: '2-4-01', date: '2026-04-01', time: '09:12', memberId: 201, memberName: '정은지', category: '회비', amount: 22000, status: 'paid', memo: '자동이체', balanceAfter: 120000 },
-                { id: '2-4-02', date: '2026-04-01', time: '09:45', memberId: 202, memberName: '윤재', category: '회비', amount: 22000, status: 'paid', memo: '카드 결제', balanceAfter: 98000 },
-                { id: '2-4-03', date: '2026-04-02', time: '10:30', memberId: 203, memberName: '강민석', category: '식비', amount: 22000, status: 'paid', memo: '카카오페이', balanceAfter: 76000 },
-                { id: '2-4-04', date: '2026-04-02', time: '12:11', memberId: 204, memberName: '박서연', category: '회비', amount: 22000, status: 'paid', memo: '카드 결제', balanceAfter: 54000 },
-                { id: '2-4-05', date: '2026-04-03', time: '15:43', memberId: 205, memberName: '이도현', category: '간식', amount: 22000, status: 'paid', memo: '현금 결제', balanceAfter: 32000 },
-                { id: '2-4-06', date: '2026-04-03', time: '19:55', memberId: 206, memberName: '민수', category: '회비', amount: 22000, status: 'paid', memo: '입금 완료', balanceAfter: 10000 },
+            charges: [
+                {
+                    id: 'g2-2026-04-reg-01',
+                    groupId: 2,
+                    type: 'regular',
+                    title: '정기 회비',
+                    description: '4월 정기 회비',
+                    month: '2026-04',
+                    dueDate: '2026-04-28',
+                    createdAt: '2026-04-01T07:55:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 501, memberName: '한지우', amountDue: 40000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 502, memberName: '강동원', amountDue: 40000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 503, memberName: '김소연', amountDue: 40000, amountPaid: 0 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g2-2026-04-reg-01',
+                            id: 'g2-4-r-01',
+                            date: '2026-04-01',
+                            time: '16:10',
+                            memberId: 501,
+                            memberName: '한지우',
+                            amount: 40000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g2-2026-04-reg-01',
+                            id: 'g2-4-r-02',
+                            date: '2026-04-02',
+                            time: '09:10',
+                            memberId: 502,
+                            memberName: '강동원',
+                            amount: 40000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g2-2026-04-reg-01',
+                            id: 'g2-4-r-03',
+                            date: '2026-04-02',
+                            time: '10:00',
+                            memberId: 503,
+                            memberName: '김소연',
+                            amount: 40000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                    ],
+                    totalDue: 120000,
+                    totalPaid: 0,
+                    unpaidCount: 3,
+                    paidCount: 0,
+                    remainingAmount: 120000,
+                    paidRatePercent: 0,
+                },
             ],
         },
     },
     3: {
         '2026-03': {
-            summary: {
-                groupId: 3,
-                month: '2026-03',
-                totalDue: 90000,
-                totalPaid: 15000,
-                unpaidCount: 4,
-                paidCount: 1,
-                remainingAmount: 75000,
-                dueDate: '2026-03-30',
-                paidRatePercent: 17,
-            },
-            members: [
-                { memberId: 301, memberName: '영희', amountDue: 15000, amountPaid: 15000, status: 'paid', paidAt: '2026-03-02', avatar: '' },
-                { memberId: 302, memberName: '민아', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 303, memberName: '서연', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 304, memberName: '우진', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 305, memberName: '지수', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 306, memberName: '승현', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-            ],
-            transactions: [
-                { id: '3-3-01', date: '2026-03-02', time: '10:10', memberId: 301, memberName: '영희', category: '회비', amount: 15000, status: 'paid', memo: '회비 납부', balanceAfter: 75000 },
-                { id: '3-3-02', date: '2026-03-04', time: '11:10', memberId: 302, memberName: '민아', category: '회비', amount: 15000, status: 'unpaid', memo: '입금 대기', balanceAfter: 60000 },
-                { id: '3-3-03', date: '2026-03-07', time: '16:11', memberId: 303, memberName: '서연', category: '회비', amount: 15000, status: 'unpaid', memo: '입금 대기', balanceAfter: 45000 },
-                { id: '3-3-04', date: '2026-03-11', time: '09:05', memberId: 304, memberName: '우진', category: '회비', amount: 15000, status: 'unpaid', memo: '입금 대기', balanceAfter: 30000 },
-                { id: '3-3-05', date: '2026-03-18', time: '13:20', memberId: 305, memberName: '지수', category: '회비', amount: 15000, status: 'unpaid', memo: '입금 대기', balanceAfter: 15000 },
-                { id: '3-3-06', date: '2026-03-20', time: '15:30', memberId: 306, memberName: '승현', category: '회비', amount: 15000, status: 'unpaid', memo: '입금 대기', balanceAfter: 0 },
-            ],
-        },
-        '2026-04': {
-            summary: {
-                groupId: 3,
-                month: '2026-04',
-                totalDue: 90000,
-                totalPaid: 0,
-                unpaidCount: 6,
-                paidCount: 0,
-                remainingAmount: 90000,
-                dueDate: '2026-04-30',
-                paidRatePercent: 0,
-            },
-            members: [
-                { memberId: 301, memberName: '영희', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 302, memberName: '민아', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 303, memberName: '서연', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 304, memberName: '우진', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 305, memberName: '지수', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-                { memberId: 306, memberName: '승현', amountDue: 15000, amountPaid: 0, status: 'unpaid', paidAt: '', avatar: '' },
-            ],
-            transactions: [
-                { id: '3-4-01', date: '2026-04-01', time: '10:10', memberId: 301, memberName: '영희', category: '회비', amount: 15000, status: 'unpaid', memo: '입금 대기', balanceAfter: 75000 },
-                { id: '3-4-02', date: '2026-04-03', time: '14:10', memberId: 302, memberName: '민아', category: '회비', amount: 15000, status: 'unpaid', memo: '입금 대기', balanceAfter: 60000 },
+            charges: [
+                {
+                    id: 'g3-2026-03-reg-01',
+                    groupId: 3,
+                    type: 'regular',
+                    title: '정기 회비',
+                    description: '3월 정기 회비',
+                    month: '2026-03',
+                    dueDate: '2026-03-16',
+                    createdAt: '2026-03-01T08:00:00',
+                    status: 'open',
+                    memberStatuses: [
+                        makeMemberStatus({ memberId: 701, memberName: '김현우', amountDue: 30000, amountPaid: 30000 }),
+                        makeMemberStatus({ memberId: 702, memberName: '이서윤', amountDue: 30000, amountPaid: 0 }),
+                        makeMemberStatus({ memberId: 703, memberName: '황태현', amountDue: 30000, amountPaid: 0 }),
+                    ],
+                    transactions: [
+                        makeTransaction({
+                            chargeId: 'g3-2026-03-reg-01',
+                            id: 'g3-3-r-01',
+                            date: '2026-03-02',
+                            time: '09:20',
+                            memberId: 701,
+                            memberName: '김현우',
+                            amount: 30000,
+                            status: 'paid',
+                            memo: '입금',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g3-2026-03-reg-01',
+                            id: 'g3-3-r-02',
+                            date: '2026-03-04',
+                            time: '10:03',
+                            memberId: 702,
+                            memberName: '이서윤',
+                            amount: 30000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                        makeTransaction({
+                            chargeId: 'g3-2026-03-reg-01',
+                            id: 'g3-3-r-03',
+                            date: '2026-03-04',
+                            time: '11:15',
+                            memberId: 703,
+                            memberName: '황태현',
+                            amount: 30000,
+                            status: 'unpaid',
+                            memo: '미납',
+                        }),
+                    ],
+                    totalDue: 90000,
+                    totalPaid: 30000,
+                    unpaidCount: 2,
+                    paidCount: 1,
+                    remainingAmount: 60000,
+                    paidRatePercent: 33,
+                },
             ],
         },
     },
 };
 
-let billingStore = JSON.parse(JSON.stringify(initialBillingData));
+let billingStore = clone(initialBillingData);
 
-const clone = (value) => JSON.parse(JSON.stringify(value));
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const calcSummary = (groupMonthData, groupId, month) => {
-    const members = groupMonthData.members || [];
-    const transactions = groupMonthData.transactions || [];
-    const totalDue = members.reduce((sum, member) => sum + (Number(member.amountDue) || 0), 0);
-    const totalPaid = transactions
-        .filter((tx) => tx.status === 'paid')
-        .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-    const paidMembers = members
-        .map((member) => ({ ...member }))
-        .filter((member) => member.status === 'paid')
-        .length;
+const normalizeMemberStatuses = (charge) => {
+    const paidByMember = new Map();
+    const latestPaidAt = new Map();
+
+    charge.transactions.forEach((tx) => {
+        if (tx.status !== 'paid') return;
+        const previous = paidByMember.get(tx.memberId) || 0;
+        paidByMember.set(tx.memberId, previous + (Number(tx.amount) || 0));
+
+        const prevDate = latestPaidAt.get(tx.memberId);
+        if (!prevDate || tx.date > prevDate) {
+            latestPaidAt.set(tx.memberId, tx.date);
+        }
+    });
+
+    charge.memberStatuses = charge.memberStatuses.map((member) => {
+        const amountPaid = paidByMember.get(member.memberId) || 0;
+        return {
+            ...member,
+            amountPaid,
+            outstandingAmount: Math.max(Number(member.amountDue || 0) - amountPaid, 0),
+            status: amountPaid >= Number(member.amountDue || 0) ? 'paid' : 'unpaid',
+            paidAt: amountPaid > 0 ? (latestPaidAt.get(member.memberId) || member.paidAt || '') : '',
+        };
+    });
+};
+
+const recalcChargeSummary = (charge) => {
+    if (!charge) return null;
+
+    normalizeMemberStatuses(charge);
+
+    const totalDue = charge.memberStatuses.reduce((sum, member) => sum + (Number(member.amountDue) || 0), 0);
+    const totalPaid = charge.memberStatuses.reduce((sum, member) => sum + (Number(member.amountPaid) || 0), 0);
+    const paidCount = charge.memberStatuses.filter((member) => member.status === 'paid').length;
+    const unpaidCount = charge.memberStatuses.length - paidCount;
 
     return {
-        groupId,
-        month,
+        ...charge,
         totalDue,
         totalPaid,
-        unpaidCount: members.length - paidMembers,
-        paidCount: paidMembers,
-        remainingAmount: totalDue - totalPaid,
-        dueDate: groupMonthData.summary?.dueDate || `${month}-01`,
+        paidCount,
+        unpaidCount,
+        remainingAmount: Math.max(totalDue - totalPaid, 0),
         paidRatePercent: totalDue > 0 ? Math.round((totalPaid / totalDue) * 100) : 0,
     };
 };
 
-const syncMemberStatuses = (groupMonthData) => {
-    const paidByMember = new Map();
-    groupMonthData.transactions.forEach((tx) => {
-        if (tx.status !== 'paid') return;
-        const previous = paidByMember.get(tx.memberId) || 0;
-        paidByMember.set(tx.memberId, previous + (Number(tx.amount) || 0));
-    });
+const getMonthData = (groupId, month) => clone(billingStore?.[groupId]?.[month]) || null;
 
-    const latestPaidDate = new Map();
-    groupMonthData.transactions
-        .filter((tx) => tx.status === 'paid')
-        .forEach((tx) => {
-            const prev = latestPaidDate.get(tx.memberId);
-            if (!prev || tx.date > prev) {
-                latestPaidDate.set(tx.memberId, tx.date);
-            }
-        });
-
-    groupMonthData.members = groupMonthData.members.map((member) => {
-        const amountPaid = paidByMember.get(member.memberId) || 0;
-        const paidAt = latestPaidDate.get(member.memberId) || member.paidAt || '';
-        return {
-            ...member,
-            amountPaid,
-            status: amountPaid >= member.amountDue ? 'paid' : 'unpaid',
-            paidAt,
-        };
-    });
+const syncMonth = (monthData) => {
+    if (!monthData?.charges) return;
+    monthData.charges = monthData.charges.map(recalcChargeSummary);
 };
-
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const billingGroups = clone(MOCK_GROUPS);
 
-export const getBillingSummary = async (groupId, month) => {
+export const getBillingOverview = async (groupId, month) => {
     await delay(120);
-    const groupData = billingStore?.[groupId]?.[month];
-    if (!groupData) {
+
+    const source = clone(getMonthData(groupId, month));
+    if (!source) {
         return {
             groupId,
             month,
-            totalDue: 0,
-            totalPaid: 0,
-            unpaidCount: 0,
-            paidCount: 0,
-            remainingAmount: 0,
-            dueDate: `${month}-01`,
-            paidRatePercent: 0,
+            regularSummary: null,
+            chargeCountsByType: {
+                regular: 0,
+                always_on: 0,
+                event: 0,
+            },
         };
     }
-    return calcSummary(groupData, groupId, month);
-};
 
-export const getBillingMembers = async (groupId, month, status = 'all') => {
-    await delay(120);
-    const groupData = billingStore?.[groupId]?.[month];
-    if (!groupData) {
-        return [];
-    }
-    syncMemberStatuses(groupData);
-    return status === 'all'
-        ? clone(groupData.members)
-        : clone(groupData.members.filter((member) => member.status === status));
-};
+    syncMonth(source);
 
-export const getBillingTransactions = async (groupId, month, status = 'all') => {
-    await delay(120);
-    const groupData = billingStore?.[groupId]?.[month];
-    if (!groupData) {
-        return [];
-    }
-    return status === 'all'
-        ? clone(groupData.transactions)
-        : clone(groupData.transactions.filter((transaction) => transaction.status === status));
-};
+    const regularCharge = source.charges.find((charge) => charge.type === 'regular') || null;
+    const chargeCountsByType = {
+        regular: 0,
+        always_on: 0,
+        event: 0,
+    };
 
-export const updateBillingTransactionStatus = async (groupId, month, transactionId, status) => {
-    await delay(120);
-    const groupData = billingStore?.[groupId]?.[month];
-    if (!groupData) {
-        throw new Error('해당 그룹의 납부 데이터를 찾을 수 없습니다.');
-    }
+    source.charges.forEach((charge) => {
+        if (chargeCountsByType[charge.type] !== undefined) {
+            chargeCountsByType[charge.type] += 1;
+        }
+    });
 
-    const transaction = groupData.transactions.find((item) => item.id === transactionId);
-    if (!transaction) {
-        throw new Error('해당 거래를 찾을 수 없습니다.');
-    }
-
-    transaction.status = status;
-    syncMemberStatuses(groupData);
-    groupData.summary = calcSummary(groupData, groupId, month);
     return {
-        ...groupData,
-        summary: clone(groupData.summary),
-        members: clone(groupData.members),
-        transactions: clone(groupData.transactions),
+        groupId,
+        month,
+        regularSummary: regularCharge ? {
+            id: regularCharge.id,
+            groupId: regularCharge.groupId,
+            type: regularCharge.type,
+            title: regularCharge.title,
+            month: regularCharge.month,
+            dueDate: regularCharge.dueDate,
+            totalDue: Number(regularCharge.totalDue || 0),
+            totalPaid: Number(regularCharge.totalPaid || 0),
+            unpaidCount: Number(regularCharge.unpaidCount || 0),
+            paidCount: Number(regularCharge.paidCount || 0),
+            remainingAmount: Number(regularCharge.remainingAmount || 0),
+            paidRatePercent: Number(regularCharge.paidRatePercent || 0),
+            status: regularCharge.status || 'open',
+            memberStatuses: clone(regularCharge.memberStatuses),
+            transactions: clone(regularCharge.transactions),
+        } : null,
+        chargeCountsByType,
     };
 };
 
-export const sendBillingReminder = async (groupId, memberId) => {
+export const getBillingCharges = async (groupId, month, type = 'all') => {
+    await delay(120);
+
+    const source = getMonthData(groupId, month);
+    if (!source) return [];
+
+    const charges = clone(source.charges || []).map(recalcChargeSummary);
+    if (type === 'all') return charges;
+    return charges.filter((charge) => charge.type === type);
+};
+
+export const getBillingChargeDetail = async (groupId, chargeId) => {
+    await delay(80);
+
+    const storeData = billingStore?.[groupId];
+    if (!storeData) throw new Error('요청한 그룹을 찾지 못했습니다.');
+
+    const charge = Object.values(storeData)
+        .flatMap((monthData) => monthData.charges || [])
+        .find((item) => item.id === chargeId);
+
+    if (!charge) throw new Error('요청한 청구를 찾지 못했습니다.');
+
+    return clone(recalcChargeSummary(charge));
+};
+
+export const updateBillingChargeTransactionStatus = async (groupId, chargeId, transactionId, status) => {
+    await delay(120);
+
+    const monthData = billingStore?.[groupId];
+    if (!monthData) {
+        throw new Error('요청한 그룹을 찾지 못했습니다.');
+    }
+
+    let found;
+    Object.values(monthData).forEach((data) => {
+        const charge = data.charges?.find((item) => item.id === chargeId);
+        if (!charge) return;
+        const tx = charge.transactions.find((txItem) => txItem.id === transactionId);
+        if (!tx) return;
+        tx.status = status;
+        found = charge;
+    });
+
+    if (!found) {
+        throw new Error('요청한 거래를 찾지 못했습니다.');
+    }
+
+    const updated = recalcChargeSummary(found);
+    return clone(updated);
+};
+
+export const sendBillingChargeReminder = async (groupId, chargeId, memberId) => {
     await delay(120);
     const timestamp = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
     return {
         ok: true,
         groupId,
+        chargeId,
         memberId,
         sentAt: timestamp,
-        message: '리마인드 알림이 전송되었습니다.',
+        message: '리마인드가 전송되었습니다.',
     };
 };
 
-export { API_PATHS, toMonthKey };
+export { API_PATHS, toMonthKey, getMonthData };
