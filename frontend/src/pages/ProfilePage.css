@@ -1,8 +1,16 @@
 .profile-page {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    /* Further reduced from 12px */
+    gap: 12px;
+    padding: 0 20px 32px;
+    /* Added horizontal padding for mobile */
+}
+
+@media (min-width: 1024px) {
+    .profile-page {
+        padding: 0;
+        gap: 8px;
+    }
 }
 
 .detail-header {
@@ -13,54 +21,20 @@
     top: 0;
     z-index: 1000;
     background-color: #F8F9FA;
-    padding: 4px 0;
-    /* Reduced from 8px */
+    padding: 8px 0;
+    /* Standardized padding */
     max-width: 1200px;
     margin-left: auto;
     margin-right: auto;
     width: 100%;
 }
 
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.icon-btn-sm {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--color-text-main);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.icon-btn-sm:hover {
-    background-color: rgba(0, 0, 0, 0.05);
-}
-
-.desktop-only-flex {
-    display: none !important;
-}
-
-@media (min-width: 768px) {
-    .desktop-only-flex {
-        display: flex !important;
-    }
-}
-
 .page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 4px 0 0px;
-    /* Further reduced from 8px 0 0px */
+    padding: 12px 0 0px;
+    /* Reduced bottom padding */
 }
 
 .page-title {
@@ -69,8 +43,8 @@
 }
 
 .profile-summary {
-    padding: 0 0 16px;
-    /* Reduced top padding to 0 */
+    padding: 4px 0 16px;
+    /* Reduced top and bottom padding */
 }
 
 .profile-info-row {
@@ -96,7 +70,7 @@
 }
 
 .profile-text h2 {
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     font-weight: 800;
     color: var(--color-text-main);
     margin-bottom: 2px;
@@ -130,9 +104,9 @@
 .settings-list {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-lg);
-    padding-bottom: var(--spacing-lg);
-    /* Reduced from xxl */
+    gap: 20px;
+    /* Increased from var(--spacing-lg) */
+    padding-bottom: 24px;
 }
 
 .settings-card {
@@ -141,7 +115,8 @@
 }
 
 .settings-group-title {
-    padding: var(--spacing-md) var(--spacing-lg);
+    padding: 12px 20px;
+    /* Aligned with mobile horizontal padding */
     font-size: 0.875rem;
     font-weight: 700;
     color: var(--color-text-muted);
@@ -152,8 +127,9 @@
 .settings-item {
     display: flex;
     align-items: center;
-    gap: var(--spacing-md);
-    padding: var(--spacing-lg);
+    gap: 16px;
+    padding: 20px;
+    /* Increased for mobile touch and spacing */
     border-bottom: 1px solid var(--color-border);
     background-color: var(--color-surface);
     cursor: pointer;
@@ -271,16 +247,17 @@ input:checked+.slider:before {
 
 /* ── Account Card Section ── */
 .account-card-container {
-    padding: var(--spacing-lg);
+    padding: 20px;
+    /* Aligned with other items */
     background-color: var(--color-surface);
 }
 
 .account-card-wrapper {
+    container-type: inline-size;
+    container-name: account-card;
     position: relative;
     width: 100%;
-    /* Changed from 48% to fill Card width */
     max-width: 450px;
-    /* Limit width for desktop */
     aspect-ratio: 1.586 / 1;
     border-radius: 20px;
     overflow: hidden;
@@ -288,10 +265,18 @@ input:checked+.slider:before {
     background: linear-gradient(135deg, #236b45 0%, #2A8C57 55%, #3db370 100%);
     box-shadow: none;
     transition: transform 0.2s, box-shadow 0.2s;
-    padding: 20px 24px 20px;
+    padding: 5cqw 6cqw;
+    /* Fluid padding for mobile */
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+}
+
+@media (min-width: 1024px) {
+    .account-card-wrapper {
+        padding: 20px 24px;
+        /* Fixed for Web */
+    }
 }
 
 /* Noise texture */
@@ -338,10 +323,18 @@ input:checked+.slider:before {
 }
 
 .account-bank-name {
-    font-size: 1.15rem;
+    font-size: clamp(1rem, 4.5cqw, 1.25rem);
+    /* Fluid font size for mobile */
     font-weight: 800;
     color: white;
     letter-spacing: 0.01em;
+}
+
+@media (min-width: 1024px) {
+    .account-bank-name {
+        font-size: 1.15rem;
+        /* Fixed for Web */
+    }
 }
 
 .account-card-label {
@@ -402,13 +395,20 @@ input:checked+.slider:before {
 
 /* ── Card number ── */
 .account-card-number-row {
-    font-size: 1.12rem;
+    font-size: clamp(0.9rem, 4.2cqw, 1.12rem);
     font-weight: 700;
     color: rgba(255, 255, 255, 0.9);
     letter-spacing: 0.18em;
     position: relative;
     z-index: 1;
     font-family: 'Courier New', monospace;
+}
+
+@media (min-width: 1024px) {
+    .account-card-number-row {
+        font-size: 1.12rem;
+        /* Fixed for Web */
+    }
 }
 
 /* ── Bottom row: balance / auto-transfer btn ── */
@@ -435,11 +435,18 @@ input:checked+.slider:before {
 }
 
 .account-balance {
-    font-size: 1.6rem;
+    font-size: clamp(1.2rem, 6cqw, 1.8rem);
     font-weight: 800;
     color: white;
     letter-spacing: -0.5px;
     line-height: 1.2;
+}
+
+@media (min-width: 1024px) {
+    .account-balance {
+        font-size: 1.6rem;
+        /* Fixed for Web */
+    }
 }
 
 .auto-transfer-btn {
