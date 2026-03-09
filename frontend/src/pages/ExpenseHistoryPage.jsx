@@ -48,7 +48,7 @@ const ExpenseHistoryPage = () => {
                     id: 1,
                     category: '카페',
                     name: '카밀라 파크',
-                    time: '오후 12:45',
+                    time: '12:45',
                     amount: '32,800',
                     balance: '1,251,700',
                     isDeposit: false,
@@ -69,7 +69,7 @@ const ExpenseHistoryPage = () => {
                     id: 2,
                     category: '식사',
                     name: '강강술래',
-                    time: '오후 7:20',
+                    time: '19:20',
                     amount: '78,000',
                     balance: '1,284,500',
                     isDeposit: false,
@@ -90,7 +90,7 @@ const ExpenseHistoryPage = () => {
                     id: 5,
                     category: '기타',
                     name: '회비 입금',
-                    time: '오후 2:30',
+                    time: '14:30',
                     amount: '100,000',
                     balance: '1,380,700',
                     isDeposit: true,
@@ -104,7 +104,7 @@ const ExpenseHistoryPage = () => {
                     id: 3,
                     category: '교통',
                     name: '연인역 택시',
-                    time: '오후 1:15',
+                    time: '13:15',
                     amount: '18,200',
                     balance: '1,330,700',
                     isDeposit: false,
@@ -119,7 +119,7 @@ const ExpenseHistoryPage = () => {
                     id: 4,
                     category: '식사',
                     name: '편의점 마트',
-                    time: '오전 11:45',
+                    time: '11:45',
                     amount: '32,000',
                     balance: '1,312,500',
                     isDeposit: false,
@@ -139,7 +139,7 @@ const ExpenseHistoryPage = () => {
                     id: 6,
                     category: '관광',
                     name: '성산일출봉',
-                    time: '오전 9:10',
+                    time: '09:10',
                     amount: '5,000',
                     balance: '1,307,500',
                     isDeposit: false,
@@ -158,7 +158,7 @@ const ExpenseHistoryPage = () => {
                     id: 7,
                     category: '식사',
                     name: '흑돼지 가든',
-                    time: '오후 6:40',
+                    time: '18:40',
                     amount: '120,000',
                     balance: '1,187,500',
                     isDeposit: false,
@@ -178,7 +178,7 @@ const ExpenseHistoryPage = () => {
                     id: 8,
                     category: '쇼핑',
                     name: '공항 면세점',
-                    time: '오후 5:15',
+                    time: '17:15',
                     amount: '150,000',
                     balance: '1,037,500',
                     isDeposit: false,
@@ -351,7 +351,7 @@ const ExpenseHistoryPage = () => {
     return (
         <div className="expense-history-container">
             {/* Desktop Header */}
-            <header className="expense-header desktop-only-flex">
+            <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
@@ -532,19 +532,10 @@ const ExpenseHistoryPage = () => {
                                             <div className="item-info">
                                                 <div className="item-name">{item.name}</div>
                                                 <div className="item-date">
-                                                    {item.date || group.date} · {item.time}
+                                                    {item.time}
                                                 </div>
                                             </div>
-                                            <div className="participant-avatars">
-                                                {item.participants.slice(0, 2).map((avatar, idx) => (
-                                                    <img key={idx} src={avatar} alt="p" className="avatar" />
-                                                ))}
-                                                {item.participants.length > 2 && (
-                                                    <div className="avatar-more">
-                                                        +{item.participants.length - 2}
-                                                    </div>
-                                                )}
-                                            </div>
+
 
                                             <div className="item-amount-col">
                                                 <div className={`item-amount ${item.isDeposit ? 'deposit' : ''}`}>
