@@ -109,7 +109,7 @@ const TransferPage = () => {
                         {amount && (
                             <div className={`balance-prediction ${isBalanceNegative ? 'negative' : ''}`}>
                                 <Wallet size={14} />
-                                <span>이체 후 잔액: <strong>{remainingBalance.toLocaleString()}원</strong></span>
+                                <span>이체 후 잔액: <strong>{remainingBalance.toLocaleString()} 원</strong></span>
                                 {isBalanceNegative && <span className="balance-error">잔액이 부족합니다</span>}
                             </div>
                         )}
@@ -117,7 +117,7 @@ const TransferPage = () => {
                 </div>
                 <div className="transfer-footer">
                     <button className="main-transfer-btn" disabled={!selectedBank || !accountNumber || !amount || isBalanceNegative} onClick={handleTransfer}>
-                        {parseInt(amount || '0').toLocaleString()}원 이체하기
+                        {parseInt(amount || '0').toLocaleString()} 원 이체하기
                     </button>
                 </div>
             </div>
