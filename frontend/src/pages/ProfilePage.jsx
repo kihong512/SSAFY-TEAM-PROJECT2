@@ -18,8 +18,8 @@ const ProfilePage = () => {
 
     return (
         <div className="profile-page">
-            {/* Desktop Header */}
-            <header className="detail-header desktop-only-flex">
+            {/* Top Header - Sticky */}
+            <header className="detail-header">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
@@ -77,7 +77,7 @@ const ProfilePage = () => {
                             <div className="account-card-bottom-row">
                                 <div className="account-card-bottom-left">
                                     <div className="account-balance-label">잔액</div>
-                                    <div className="account-balance">₩{accountInfo.balance}</div>
+                                    <div className="account-balance">₩ {accountInfo.balance}</div>
                                 </div>
                             </div>
                         </div>

@@ -14,7 +14,35 @@ const TransferHistoryPage = () => {
     const [isYearPickerOpen, setIsYearPickerOpen] = useState(false);
     const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
     const [selectedDate, setSelectedDate] = useState(21);
-    const groupRefs = useRef({});
+    const yearPickerRef = useRef(null);
+    const monthPickerRef = useRef(null);
+    const typePickerRef = useRef(null);
+
+    // Outside click handler to close dropdowns
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (yearPickerRef.current && !yearPickerRef.current.contains(event.target)) setIsYearPickerOpen(false);
+            if (monthPickerRef.current && !monthPickerRef.current.contains(event.target)) setIsMonthPickerOpen(false);
+            if (typePickerRef.current && !typePickerRef.current.contains(event.target)) setIsTypeDropdownOpen(false);
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    // Auto scroll to active item in dropdown
+    useEffect(() => {
+        if (isYearPickerOpen && yearPickerRef.current) {
+            const active = yearPickerRef.current.querySelector('.th-picker-item.active');
+            if (active) active.scrollIntoView({ block: 'nearest' });
+        }
+    }, [isYearPickerOpen]);
+
+    useEffect(() => {
+        if (isMonthPickerOpen && monthPickerRef.current) {
+            const active = monthPickerRef.current.querySelector('.th-picker-item.active');
+            if (active) active.scrollIntoView({ block: 'nearest' });
+        }
+    }, [isMonthPickerOpen]);
 
     const accountInfo = {
         bank: '신한은행',
@@ -124,6 +152,7 @@ const TransferHistoryPage = () => {
     const [visibleGroupsCount, setVisibleGroupsCount] = useState(3);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const loadMoreRef = useRef(null);
+    const groupRefs = useRef({});
 
     const loadMoreGroups = useCallback(() => {
         if (visibleGroupsCount >= filteredTransfers.length) return;
@@ -164,19 +193,41 @@ const TransferHistoryPage = () => {
         return total.toLocaleString();
     }, [transfers, currentMonth]);
 
-    const calendarDays = [
-        { date: 1, has: false }, { date: 2, has: false }, { date: 3, has: false },
-        { date: 4, has: false }, { date: 5, has: true, inp: '100,000', dateStr: '4/05' }, { date: 6, has: false },
-        { date: 7, has: false }, { date: 8, has: false }, { date: 9, has: false },
-        { date: 10, has: true, out: '20,000', dateStr: '4/10' }, { date: 11, has: false }, { date: 12, has: false },
-        { date: 13, has: false }, { date: 14, has: false }, { date: 15, has: false },
-        { date: 16, has: false }, { date: 17, has: false },
-        { date: 18, has: false }, { date: 19, has: true, inp: '2,500,000', out: '50,000', dateStr: '4/19' },
-        { date: 20, has: false }, { date: 21, has: true, out: '30,000', isToday: true, dateStr: '4/21' },
-        { date: 22, has: false }, { date: 23, has: false }, { date: 24, has: false },
-        { date: 25, has: false }, { date: 26, has: false }, { date: 27, has: false },
-        { date: 28, has: false }, { date: 29, has: false }, { date: 30, has: false },
-    ];
+    // Dynamic Calendar Generation
+    const calendarDays = useMemo(() => {
+        const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+        const days = [];
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const dateStr = `${currentMonth}/${i < 10 ? '0' + i : i}`;
+            const groupData = transfers.find(g => g.date === dateStr);
+
+            let inp = 0;
+            let out = 0;
+
+            if (groupData) {
+                groupData.items.forEach(item => {
+                    if (item.type === 'in') inp += parseInt(item.amount.replace(/,/g, ''));
+                    else out += parseInt(item.amount.replace(/,/g, ''));
+                });
+            }
+
+            days.push({
+                date: i,
+                has: !!groupData,
+                inp: inp > 0 ? inp.toLocaleString() : null,
+                out: out > 0 ? out.toLocaleString() : null,
+                isToday: i === 21 && currentMonth === 4 && currentYear === 2024,
+                dateStr: dateStr
+            });
+        }
+        return days;
+    }, [currentYear, currentMonth, transfers]);
+
+    const emptyStartDays = useMemo(() => {
+        const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay();
+        return Array(firstDay).fill(null);
+    }, [currentYear, currentMonth]);
 
     const weekLabels = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -244,8 +295,8 @@ const TransferHistoryPage = () => {
                                 {/* BOTTOM: 총 이체 + 금액 + 잔액 */}
                                 <div className="th-card-bottom-group">
                                     <div className="th-card-period-label">{currentYear}년 {currentMonth}월 총 이체 금액</div>
-                                    <div className="th-card-balance">₩{totalOutAmount}</div>
-                                    <div className="th-card-balance-label">통장 잔액: ₩{accountInfo.balance}</div>
+                                    <div className="th-card-balance">₩ {totalOutAmount}</div>
+                                    <div className="th-card-balance-label">통장 잔액: ₩ {accountInfo.balance}</div>
                                 </div>
 
                                 <img src={cardImg} alt="" className="th-card-deco" />
@@ -264,10 +315,10 @@ const TransferHistoryPage = () => {
                             </div>
                             <div className="th-summary-title">{currentYear}년 {currentMonth}월 총 이체 금액</div>
                             <div className="th-summary-amount">
-                                <span>₩</span>{totalOutAmount}
+                                <span>₩ </span>{totalOutAmount}
                             </div>
                             <div className="th-summary-balance">
-                                통장 잔고: ₩{accountInfo.balance}
+                                통장 잔고: ₩ {accountInfo.balance}
                             </div>
                             <img src={cardImg} alt="Character" className="th-card-char-illustration" />
                         </div>
@@ -281,13 +332,13 @@ const TransferHistoryPage = () => {
                                     <ChevronLeft size={16} color="#AAA" />
                                 </button>
                                 <div className="th-picker-container">
-                                    <div className="th-year-picker-wrap">
+                                    <div className="th-year-picker-wrap" ref={yearPickerRef}>
                                         <span className="th-calendar-year-label" onClick={() => { setIsYearPickerOpen(!isYearPickerOpen); setIsMonthPickerOpen(false); }}>
                                             {currentYear}년
                                         </span>
                                         {isYearPickerOpen && (
                                             <div className="th-picker-dropdown">
-                                                {[2023, 2024, 2025].map(y => (
+                                                {Array.from({ length: 26 }, (_, i) => currentYear - 20 + i).map(y => (
                                                     <div key={y} className={`th-picker-item ${currentYear === y ? 'active' : ''}`}
                                                         onClick={() => { setCurrentYear(y); setIsYearPickerOpen(false); }}>
                                                         {y}년
@@ -296,7 +347,7 @@ const TransferHistoryPage = () => {
                                             </div>
                                         )}
                                     </div>
-                                    <div className="th-month-picker-wrap">
+                                    <div className="th-month-picker-wrap" ref={monthPickerRef}>
                                         <span className="th-calendar-month-label" onClick={() => { setIsMonthPickerOpen(!isMonthPickerOpen); setIsYearPickerOpen(false); }}>
                                             {currentMonth}월
                                         </span>
@@ -319,7 +370,7 @@ const TransferHistoryPage = () => {
                         </div>
                         <div className="th-calendar-grid">
                             {weekLabels.map(l => <div key={l} className="th-grid-label">{l}</div>)}
-                            {[null, null, null].map((_, i) => <div key={`e-${i}`} className="th-grid-empty" />)}
+                            {emptyStartDays.map((_, i) => <div key={`e-${i}`} className="th-grid-empty" />)}
                             {calendarDays.map((day, idx) => (
                                 <div
                                     key={idx}
@@ -344,9 +395,11 @@ const TransferHistoryPage = () => {
                 {/* Main list */}
                 <main className="th-main-content">
                     <div className="th-transaction-filters">
-                        <div className="th-type-selector-header" onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}>
-                            <span>{transactionType}</span>
-                            <ChevronDown size={16} className={isTypeDropdownOpen ? 'rotate' : ''} />
+                        <div className="th-type-selector-wrap" ref={typePickerRef}>
+                            <div className="th-type-selector-header" onClick={() => setIsTypeDropdownOpen(!isTypeDropdownOpen)}>
+                                <span>{transactionType}</span>
+                                <ChevronDown size={16} className={isTypeDropdownOpen ? 'rotate' : ''} />
+                            </div>
                             {isTypeDropdownOpen && (
                                 <div className="th-picker-dropdown">
                                     {['전체', '입금', '출금'].map(type => (
@@ -379,9 +432,9 @@ const TransferHistoryPage = () => {
                                             </div>
                                             <div className="th-item-amount-col">
                                                 <div className={`th-item-amount ${item.type === 'in' ? 'deposit' : ''}`}>
-                                                    <span>{item.type === 'in' ? '+' : '-'} ₩</span>{item.amount}
+                                                    <span>{item.type === 'in' ? '+' : '-'} ₩ </span>{item.amount}
                                                 </div>
-                                                <div className="th-item-after-balance">잔액 ₩{item.balance}</div>
+                                                <div className="th-item-after-balance">잔액 ₩ {item.balance}</div>
                                             </div>
                                         </div>
                                     </div>
