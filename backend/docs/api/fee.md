@@ -21,7 +21,8 @@
 |----|--------|-----|------|-----------|
 | 1 | GET | `/api/v1/meetings/{meetingId}/fees` | 회비 현황 조회 | Y |
 | 2 | POST | `/api/v1/meetings/{meetingId}/settlements` | 정산 이벤트(N빵 등) 생성 | Y |
-| 3 | PATCH | `/api/v1/meetings/{meetingId}/settlements/{feeEventId}/complete` | 정산 완료 처리 | Y |
+| 3 | PATCH | `/api/v1/meetings/{meetingId}/settlements/{feeEventId}/complete` | 전체 정산 완료(종료) 처리 | Y |
+| 4 | PATCH | `/api/v1/meetings/{meetingId}/settlements/{feeEventId}/members/{memberId}` | 멤버별 정산 완료 처리 | Y |
 
 ---
 
@@ -126,9 +127,9 @@
 
 ---
 
-### 3. 정산 완료 처리
+### 3. 전체 정산 완료(종료) 처리
 
-**설명:** 모임장이 수동으로 또는 시스템이 자동으로 입금을 확인하여 정산을 종료합니다.
+**설명:** 모임장이 수동으로 또는 시스템이 자동으로 모든 입금을 확인하여 정산 이벤트를 최종 종료합니다.
 **인증 필요:** Y
 
 #### 요청 (Request)
@@ -146,7 +147,33 @@
 {
   "success": true,
   "data": null,
-  "message": "정산이 완료 처리되었습니다."
+  "message": "정산 이벤트가 종료되었습니다."
+}
+```
+
+---
+
+### 4. 멤버별 정산 완료 처리
+
+**설명:** 특정 멤버가 정산 금액을 송금했음을 확인하여 해당 멤버의 정산 상태를 `COMPLETED`로 변경합니다.
+**인증 필요:** Y
+
+#### 요청 (Request)
+
+- **Method:** `PATCH`
+- **URI:** `/api/v1/meetings/{meetingId}/settlements/{feeEventId}/members/{memberId}`
+
+---
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "해당 멤버의 정산이 완료 처리되었습니다."
 }
 ```
 
