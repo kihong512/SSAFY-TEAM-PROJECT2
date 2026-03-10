@@ -16,6 +16,8 @@ const DEFAULT_CENTER = {
     lng: 129.135401,
 };
 
+const ROUTE_COLORS = ['#f47f52', '#2f7cf6', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444'];
+
 function hasValidLocation(entry) {
     return Number.isFinite(entry.location?.lat) && Number.isFinite(entry.location?.lng);
 }
@@ -280,6 +282,22 @@ function createClusterContent(cluster, { onZoomIn }) {
     return root;
 }
 
+function createRouteSegments(entries) {
+    const groupedEntries = new Map();
+
+    entries.forEach((entry) => {
+        const existingEntries = groupedEntries.get(entry.date) ?? [];
+        existingEntries.push(entry);
+        groupedEntries.set(entry.date, existingEntries);
+    });
+
+    return Array.from(groupedEntries.entries()).map(([date, dateEntries], index) => ({
+        date,
+        color: ROUTE_COLORS[index % ROUTE_COLORS.length],
+        entries: dateEntries,
+    }));
+}
+
 const TimelineMapPage = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -290,7 +308,7 @@ const TimelineMapPage = () => {
     const mapContainerRef = useRef(null);
     const mapRef = useRef(null);
     const markerOverlaysRef = useRef([]);
-    const polylineRef = useRef(null);
+    const polylineRefs = useRef([]);
     const lastAutoFitSignatureRef = useRef('');
 
     const [isMapReady, setIsMapReady] = useState(false);
@@ -375,6 +393,7 @@ const TimelineMapPage = () => {
     )
         ? selectedEntryId
         : null;
+    const routeSegments = useMemo(() => createRouteSegments(visibleEntries), [visibleEntries]);
     const hasClusterGroups = renderedGroups.some((group) => group.type === 'cluster');
     const shouldRenderRoute = showRoute && visibleEntries.length > 1 && !hasClusterGroups;
 
@@ -518,10 +537,8 @@ const TimelineMapPage = () => {
         markerOverlaysRef.current.forEach((overlay) => overlay.setMap(null));
         markerOverlaysRef.current = [];
 
-        if (polylineRef.current) {
-            polylineRef.current.setMap(null);
-            polylineRef.current = null;
-        }
+        polylineRefs.current.forEach((polyline) => polyline.setMap(null));
+        polylineRefs.current = [];
 
         renderedGroups.forEach((group) => {
             const position =
@@ -561,29 +578,34 @@ const TimelineMapPage = () => {
         });
 
         if (shouldRenderRoute) {
-            polylineRef.current = new kakaoMaps.Polyline({
-                path: visibleEntries.map(
-                    (entry) => new kakaoMaps.LatLng(entry.location.lat, entry.location.lng),
-                ),
-                strokeWeight: 4,
-                strokeColor: '#f47f52',
-                strokeOpacity: 0.9,
-                strokeStyle: 'solid',
-            });
+            routeSegments.forEach((segment) => {
+                if (segment.entries.length < 2) {
+                    return;
+                }
 
-            polylineRef.current.setMap(map);
+                const polyline = new kakaoMaps.Polyline({
+                    path: segment.entries.map(
+                        (entry) => new kakaoMaps.LatLng(entry.location.lat, entry.location.lng),
+                    ),
+                    strokeWeight: 4,
+                    strokeColor: segment.color,
+                    strokeOpacity: 0.9,
+                    strokeStyle: 'solid',
+                });
+
+                polyline.setMap(map);
+                polylineRefs.current.push(polyline);
+            });
         }
 
         return () => {
             markerOverlaysRef.current.forEach((overlay) => overlay.setMap(null));
             markerOverlaysRef.current = [];
 
-            if (polylineRef.current) {
-                polylineRef.current.setMap(null);
-                polylineRef.current = null;
-            }
+            polylineRefs.current.forEach((polyline) => polyline.setMap(null));
+            polylineRefs.current = [];
         };
-    }, [activeSelectedEntryId, isMapReady, renderedGroups, shouldRenderRoute, visibleEntries]);
+    }, [activeSelectedEntryId, isMapReady, renderedGroups, routeSegments, shouldRenderRoute]);
 
     const addTag = useCallback(
         (tag) => {
@@ -730,6 +752,22 @@ const TimelineMapPage = () => {
                         />
                     </label>
                 </div>
+
+                {shouldRenderRoute && routeSegments.some((segment) => segment.entries.length > 1) && (
+                    <div className="timeline-map-route-legend">
+                        {routeSegments
+                            .filter((segment) => segment.entries.length > 1)
+                            .map((segment) => (
+                                <div key={segment.date} className="timeline-map-route-legend-item">
+                                    <span
+                                        className="timeline-map-route-legend-swatch"
+                                        style={{ backgroundColor: segment.color }}
+                                    />
+                                    <span>{segment.date}</span>
+                                </div>
+                            ))}
+                    </div>
+                )}
 
                 <div
                     className={`timeline-map-tag-search${
