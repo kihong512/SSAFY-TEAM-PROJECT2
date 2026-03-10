@@ -3,7 +3,9 @@
     flex-direction: column;
     gap: 12px;
     padding: 0 20px 32px;
-    /* Added horizontal padding for mobile */
+    background-color: #F8F9FA;
+    /* Requested page background color */
+    min-height: 100vh;
 }
 
 @media (min-width: 1024px) {
@@ -13,7 +15,7 @@
     }
 }
 
-.detail-header {
+.profile-page .detail-header {
     display: flex;
     justify-content: flex-end;
     align-items: center;
@@ -21,8 +23,8 @@
     top: 0;
     z-index: 1000;
     background-color: #F8F9FA;
+    /* Match page background */
     padding: 8px 0;
-    /* Match standardized vertical padding */
     max-width: 1200px;
     margin-left: auto;
     margin-right: auto;
@@ -30,12 +32,15 @@
 }
 
 @media (max-width: 1023px) {
-    .detail-header {
+    .profile-page .detail-header {
         margin-left: -20px;
         margin-right: -20px;
-        padding: 16px;
-        /* 16px from top and right screen edges */
+        padding: 12px 20px;
         width: calc(100% + 40px);
+        background-color: #F8F9FA !important;
+        justify-content: flex-end !important;
+        /* Force buttons to the right */
+        border-bottom: none !important;
     }
 }
 
@@ -68,7 +73,7 @@
 /* Mobile Header Button Style from Image */
 @media (max-width: 1023px) {
     .detail-header .icon-btn-sm {
-        background-color: #FBFBF9;
+        background-color: #F8F9FA;
         border: 1px solid rgba(0, 0, 0, 0.04);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
     }

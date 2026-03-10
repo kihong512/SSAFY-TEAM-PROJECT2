@@ -3,6 +3,9 @@
     flex-direction: column;
     gap: 12px;
     padding: 0 20px 32px;
+    background-color: #F8F9FA;
+    /* Requested page background color */
+    min-height: 100vh;
 }
 
 @media (min-width: 1024px) {
@@ -34,6 +37,20 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
+}
+
+.content-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+    margin-top: 12px;
+}
+
+@media (max-width: 1023px) {
+    .content-title {
+        display: none;
+        /* Already shown in sticky header on mobile */
+    }
 }
 
 .info-banner {
@@ -98,6 +115,18 @@
     background-color: rgba(220, 53, 69, 0.15);
 }
 
+.next-payment-info {
+    font-size: 0.82rem;
+    color: var(--color-text-sub);
+    margin-bottom: 16px;
+    padding-left: 2px;
+}
+
+.next-payment-info span {
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
 .transfer-details {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -144,6 +173,7 @@
     top: 0;
     z-index: 1000;
     background-color: #F8F9FA;
+    /* Match page background */
     padding: 8px 0;
     max-width: 1200px;
     margin-left: auto;
@@ -155,15 +185,17 @@
     .detail-header {
         margin-left: -20px;
         margin-right: -20px;
-        padding: 12px 16px;
+        padding: 12px 20px;
         width: calc(100% + 40px);
-        background-color: #2A8C57 !important;
-        color: white;
+        background-color: #F8F9FA !important;
+        /* Match page background exactly */
+        color: var(--color-text-main);
         justify-content: space-between;
+        /* Removed border-bottom for seamless look with page background */
     }
 
     .at-header-back {
-        color: white;
+        color: var(--color-text-main);
         font-size: 1.1rem;
         padding: 0;
         gap: 8px;
@@ -220,4 +252,115 @@
 .page-title {
     font-size: 1.25rem;
     font-weight: 700;
+}
+
+/* --- Cancel Confirmation Modal (Matches TimelinePage Style) --- */
+.delete-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    animation: modalFadeIn 0.2s ease-out;
+}
+
+.delete-modal-content {
+    background-color: white;
+    width: 90%;
+    max-width: 320px;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+    animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.delete-modal-header {
+    margin-bottom: 12px;
+}
+
+.delete-modal-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+}
+
+.delete-modal-body {
+    margin-bottom: 24px;
+}
+
+.delete-modal-message {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #4B5563;
+    margin: 0 0 4px 0;
+}
+
+.delete-modal-sub {
+    font-size: 0.85rem;
+    color: #9CA3AF;
+    margin: 0;
+}
+
+.delete-modal-footer {
+    display: flex;
+    gap: 12px;
+}
+
+.delete-action-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: inherit;
+}
+
+.delete-action-btn.secondary {
+    background-color: #F3F4F6;
+    color: #4B5563;
+}
+
+.delete-action-btn.secondary:hover {
+    background-color: #E5E7EB;
+}
+
+.delete-action-btn.danger {
+    background-color: #EF4444;
+    color: white;
+}
+
+.delete-action-btn.danger:hover {
+    background-color: #DC2626;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modalSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
