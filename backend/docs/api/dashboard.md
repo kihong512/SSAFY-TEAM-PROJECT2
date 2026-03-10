@@ -54,6 +54,8 @@
 | `success` | Boolean | 요청 성공 여부 (`true`) |
 | `data` | Object | 대시보드 데이터 전체 |
 | `data.meetingSummary` | Object | 모임 정보 |
+| `data.meetingSummary.meetingName` | String | 모임 이름 |
+| `data.meetingSummary.accountNo` | String | 모임 계좌 번호 |
 | `data.meetingSummary.balance` | Long | 모임 잔액 |
 | `data.feeStatus` | List | 이번 달 납부 현황 (상위 5명) |
 | `data.expenses` | List | 최근 소비 내역 (최근 2건) |
@@ -65,6 +67,7 @@
   "data": {
     "meetingSummary": {
       "meetingName": "한강 나들이 모임",
+      "account": "3333-01-5399731",
       "balance": 284500,
       "monthlyFee": 50000
     },
