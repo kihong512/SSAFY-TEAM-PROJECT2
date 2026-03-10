@@ -85,6 +85,67 @@
     font-weight: 500;
 }
 
+.transfer-section-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+    margin: 12px 0 4px;
+    padding-left: 4px;
+}
+
+.setup-trigger-card {
+    background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+    padding: 24px;
+    border-radius: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    border: none;
+    width: 100%;
+    margin-bottom: 8px;
+    box-shadow: 0 10px 20px rgba(31, 110, 67, 0.15);
+}
+
+.setup-trigger-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 15px 30px rgba(31, 110, 67, 0.25);
+}
+
+.setup-trigger-card:active {
+    transform: translateY(-1px);
+}
+
+.setup-trigger-info {
+    text-align: left;
+}
+
+.setup-trigger-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+    display: block;
+}
+
+.setup-trigger-desc {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    font-weight: 500;
+}
+
+.setup-trigger-icon {
+    background: rgba(255, 255, 255, 0.2);
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+}
+
 .transfer-list {
     display: flex;
     flex-direction: column;
@@ -195,13 +256,13 @@
     .detail-header {
         margin-left: -20px;
         margin-right: -20px;
-        padding: 12px 20px;
+        padding: 16px 20px;
         width: calc(100% + 40px);
         background-color: #F8F9FA !important;
         /* Match page background exactly */
         color: var(--color-text-main);
         justify-content: space-between;
-        /* Removed border-bottom for seamless look with page background */
+        border-bottom: none;
     }
 
     .at-header-back {
