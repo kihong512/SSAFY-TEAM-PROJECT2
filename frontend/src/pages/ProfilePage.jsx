@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu } from 'lucide-react';
+import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu, Send } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
 import cardImg from '../assets/char-card.png';
@@ -18,8 +18,8 @@ const ProfilePage = () => {
 
     return (
         <div className="profile-page">
-            {/* Desktop Header */}
-            <header className="detail-header desktop-only-flex">
+            {/* Top Header - Sticky */}
+            <header className="detail-header">
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>
@@ -57,13 +57,22 @@ const ProfilePage = () => {
                                     <div className="account-bank-name">{accountInfo.bank}</div>
                                     <div className="account-card-label">내 계좌</div>
                                 </div>
-                                <button
-                                    className="auto-transfer-btn"
-                                    onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
-                                >
-                                    <RefreshCw size={11} />
-                                    자동이체 설정
-                                </button>
+                                <div className="account-card-actions">
+                                    <button
+                                        className="auto-transfer-btn"
+                                        onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
+                                    >
+                                        <RefreshCw size={11} />
+                                        자동이체 관리
+                                    </button>
+                                    <button
+                                        className="transfer-action-btn"
+                                        onClick={(e) => { e.stopPropagation(); navigate('/profile/transfer'); }}
+                                    >
+                                        <Send size={11} />
+                                        이체하기
+                                    </button>
+                                </div>
                             </div>
                             <div className="account-card-chip">
                                 <div className="chip-inner">
@@ -77,7 +86,7 @@ const ProfilePage = () => {
                             <div className="account-card-bottom-row">
                                 <div className="account-card-bottom-left">
                                     <div className="account-balance-label">잔액</div>
-                                    <div className="account-balance">₩{accountInfo.balance}</div>
+                                    <div className="account-balance">₩ {accountInfo.balance}</div>
                                 </div>
                             </div>
                         </div>

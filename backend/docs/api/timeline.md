@@ -21,10 +21,12 @@
 |----|--------|-----|------|-----------|
 | 1 | GET | `/api/v1/meetings/{meetingId}/timeline` | 타임라인 게시물 목록 조회 | Y |
 | 2 | POST | `/api/v1/meetings/{meetingId}/timeline` | 새 게시물 작성 | Y |
-| 3 | POST | `/api/v1/meetings/{meetingId}/timeline/{postId}/images` | 게시물 이미지 업로드 | Y |
-| 4 | PATCH | `/api/v1/meetings/{meetingId}/timeline/{postId}/publish` | 게시물 최종 발행 | Y |
+| 3 | PATCH | `/api/v1/meetings/{meetingId}/timeline/{postId}` | 타임라인 게시물 수정 | Y |
+| 4 | DELETE | `/api/v1/meetings/{meetingId}/timeline/{postId}` | 타임라인 게시물 삭제 | Y |
 | 5 | GET | `/api/v1/meetings/{meetingId}/timeline/{postId}/comments` | 게시물 댓글 조회 | Y |
 | 6 | POST | `/api/v1/meetings/{meetingId}/timeline/{postId}/comments` | 댓글 작성 | Y |
+| 7 | PATCH | `/api/v1/meetings/{meetingId}/timeline/{postId}/comments/{commentId}` | 댓글 수정 | Y |
+| 8 | DELETE | `/api/v1/meetings/{meetingId}/timeline/{postId}/comments/{commentId}` | 댓글 삭제 | Y |
 
 ---
 
@@ -46,6 +48,19 @@
 - **Method:** `GET`
 - **URI:** `/api/v1/meetings/{meetingId}/timeline`
 
+**Query Parameters**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|---------|------|:----:|------|
+| `date` | String | X | 조회 날짜 (형식: `YYYY-MM-DD`) |
+| `hashtag` | List<String> | X | 필터링할 해시태그 목록, 여러 개 가능 (예: `hashtag=맛집&hashtag=점심`) |
+
+**요청 예시**
+
+```
+GET /api/v1/meetings/1/timeline?date=2024-03-09&hashtag=맛집&hashtag=점심
+```
+
 ---
 
 #### 응답 (Response)
@@ -57,9 +72,18 @@
 | `success` | Boolean | 요청 성공 여부 (`true`) |
 | `data` | List<Object> | 게시물 리스트 |
 | `data[].postId` | Long | 게시물 ID |
-| `data[].authorName` | String | 작성자명 |
-| `data[].content` | String | 본문 내용 |
-| `data[].images` | List<String> | 이미지 URL 리스트 |
+| `data[].title` | String | 타임라인 제목 |
+| `data[].createdAt` | String | 타임스탬프 (ISO 8601) |
+| `data[].hashtags` | List<String> | 해시태그 목록 |
+| `data[].roadAddress` | String | 도로명 주소 |
+| `data[].content` | String | 타임라인 내용 |
+| `data[].spentAmount` | Long | 사용 금액 (원) |
+| `data[].images` | List<String> | 사진 URL 목록 |
+| `data[].comments` | List<Object> | 댓글 목록 |
+| `data[].comments[].userId` | Long | 댓글 작성자 ID |
+| `data[].comments[].authorName` | String | 댓글 작성자명 |
+| `data[].comments[].content` | String | 댓글 내용 |
+| `data[].comments[].createdAt` | String | 댓글 타임스탬프 (ISO 8601) |
 
 ```json
 {
@@ -67,9 +91,21 @@
   "data": [
     {
       "postId": 1,
-      "authorName": "김싸피",
+      "title": "오늘의 점심",
+      "createdAt": "2024-03-09T12:00:00",
+      "hashtags": ["#점심", "#맛집"],
+      "roadAddress": "서울특별시 강남구 테헤란로 212",
       "content": "오늘 즐거웠습니다!",
-      "images": ["https://s3.bucket/img1.jpg", "https://s3.bucket/img2.jpg"]
+      "spentAmount": 15000,
+      "images": ["https://s3.bucket/img1.jpg", "https://s3.bucket/img2.jpg"],
+      "comments": [
+        {
+          "userId": 2,
+          "authorName": "이싸피",
+          "content": "저도 맛있게 먹었습니다!",
+          "createdAt": "2024-03-09T13:00:00"
+        }
+      ]
     }
   ],
   "message": null
@@ -80,36 +116,34 @@
 
 ### 2. 새 게시물 작성
 
-**설명:** 텍스트와 위치 정보를 포함한 새 글을 작성합니다.
+**설명:** 제목, 주소, 날짜, 시간, 상세내용, 사진을 포함한 새 글을 작성합니다.
 **인증 필요:** Y
 
 **비즈니스 로직**
 - 결제 내역과 연동된 경우 해당 거래 정보를 참조합니다.
+- 이미지 파일은 `multipart/form-data` 형식으로 함께 전송합니다.
 
 #### 요청 (Request)
 
 - **Method:** `POST`
 - **URI:** `/api/v1/meetings/{meetingId}/timeline`
 
-**Request Body**
+**Headers**
+
+| Key | Value | 필수 |
+|-----|-------|:----:|
+| Content-Type | `multipart/form-data` | O |
+
+**Request Body (form-data)**
 
 | 필드 | 타입 | 필수 | 설명 |
 |-----|------|:----:|------|
 | `title` | String | O | 제목 |
-| `content` | String | X | 내용 |
-| `postDate` | String | O | 게시 날짜 |
-| `latitude` | Double | X | 위도 |
-| `longitude` | Double | X | 경도 |
-
-```json
-{
-  "title": "오늘의 점심",
-  "content": "맛있게 먹었습니다.",
-  "postDate": "2024-03-09",
-  "latitude": 37.5665,
-  "longitude": 126.9780
-}
-```
+| `roadAddress` | String | O | 도로명 주소 |
+| `date` | String | O | 날짜 (형식: `YYYY-MM-DD`) |
+| `time` | String | O | 시간 (형식: `HH:mm`) |
+| `content` | String | X | 상세 내용 |
+| `images` | List<MultipartFile> | X | 사진 파일 목록 |
 
 ---
 
@@ -129,18 +163,15 @@
 
 ---
 
-### 3. 게시물 이미지 업로드
+### 3. 타임라인 게시물 수정
 
-**설명:** 게시물에 포함될 이미지 파일들을 업로드합니다.
+**설명:** 기존 게시물의 내용을 수정합니다.
 **인증 필요:** Y
-
-**비즈니스 로직**
-- Multipart 파일을 S3 등의 저장소에 업로드하고 URL을 반환하거나 DB에 연결합니다.
 
 #### 요청 (Request)
 
-- **Method:** `POST`
-- **URI:** `/api/v1/meetings/{meetingId}/timeline/{postId}/images`
+- **Method:** `PATCH`
+- **URI:** `/api/v1/meetings/{meetingId}/timeline/{postId}`
 
 **Headers**
 
@@ -148,33 +179,16 @@
 |-----|-------|:----:|
 | Content-Type | `multipart/form-data` | O |
 
----
+**Request Body (form-data)**
 
-#### 응답 (Response)
-
-**성공 응답** `200 OK`
-
-```json
-{
-  "success": true,
-  "data": {
-    "imageUrl": "https://s3.bucket/new_img.jpg"
-  },
-  "message": "이미지가 업로드되었습니다."
-}
-```
-
----
-
-### 4. 게시물 최종 발행
-
-**설명:** 임시 저장 상태인 게시물을 발행 상태로 변경합니다.
-**인증 필요:** Y
-
-#### 요청 (Request)
-
-- **Method:** `PATCH`
-- **URI:** `/api/v1/meetings/{meetingId}/timeline/{postId}/publish`
+| 필드 | 타입 | 필수 | 설명 |
+|-----|------|:----:|------|
+| `title` | String | O | 제목 |
+| `roadAddress` | String | O | 도로명 주소 |
+| `date` | String | O | 날짜 (형식: `YYYY-MM-DD`) |
+| `time` | String | O | 시간 (형식: `HH:mm`) |
+| `content` | String | X | 상세 내용 |
+| `images` | List<MultipartFile> | X | 사진 파일 목록 |
 
 ---
 
@@ -186,7 +200,33 @@
 {
   "success": true,
   "data": null,
-  "message": "게시물이 발행되었습니다."
+  "message": "게시물이 수정되었습니다."
+}
+```
+
+---
+
+### 4. 타임라인 게시물 삭제
+
+**설명:** 게시물을 삭제합니다.
+**인증 필요:** Y
+
+#### 요청 (Request)
+
+- **Method:** `DELETE`
+- **URI:** `/api/v1/meetings/{meetingId}/timeline/{postId}`
+
+---
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "게시물이 삭제되었습니다."
 }
 ```
 
@@ -212,16 +252,20 @@
 |-----|------|------|
 | `success` | Boolean | 요청 성공 여부 (`true`) |
 | `data` | List<Object> | 댓글 리스트 |
-| `data[].userName` | String | 작성자명 |
+| `data[].userId` | Long | 댓글 작성자 ID |
+| `data[].authorName` | String | 댓글 작성자명 |
 | `data[].content` | String | 댓글 내용 |
+| `data[].createdAt` | String | 타임스탬프 (ISO 8601) |
 
 ```json
 {
   "success": true,
   "data": [
     {
-      "userName": "이싸피",
-      "content": "저도 맛있게 먹었습니다!"
+      "userId": 2,
+      "authorName": "이싸피",
+      "content": "저도 맛있게 먹었습니다!",
+      "createdAt": "2024-03-09T13:00:00"
     }
   ],
   "message": null
@@ -263,6 +307,70 @@
   "success": true,
   "data": null,
   "message": "댓글이 등록되었습니다."
+}
+```
+
+---
+
+### 7. 댓글 수정
+
+**설명:** 댓글 내용을 수정합니다.
+**인증 필요:** Y
+
+#### 요청 (Request)
+
+- **Method:** `PATCH`
+- **URI:** `/api/v1/meetings/{meetingId}/timeline/{postId}/comments/{commentId}`
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|-----|------|:----:|------|
+| `content` | String | O | 수정할 댓글 내용 |
+
+```json
+{
+  "content": "수정된 댓글입니다."
+}
+```
+
+---
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "댓글이 수정되었습니다."
+}
+```
+
+---
+
+### 8. 댓글 삭제
+
+**설명:** 댓글을 삭제합니다.
+**인증 필요:** Y
+
+#### 요청 (Request)
+
+- **Method:** `DELETE`
+- **URI:** `/api/v1/meetings/{meetingId}/timeline/{postId}/comments/{commentId}`
+
+---
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "댓글이 삭제되었습니다."
 }
 ```
 
