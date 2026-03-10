@@ -2,6 +2,8 @@
     position: relative;
     width: 100vw;
     height: 100vh;
+    min-height: 100dvh;
+    height: 100dvh;
     overflow: hidden;
     background:
         radial-gradient(circle at top left, rgba(255, 224, 205, 0.75), transparent 38%),
@@ -18,10 +20,9 @@
     top: 20px;
     left: 20px;
     right: 20px;
-    z-index: 10;
+    z-index: 16;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
     pointer-events: none;
 }
@@ -30,7 +31,34 @@
     pointer-events: auto;
 }
 
+.timeline-map-topbar-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(720px, 100%);
+    min-width: 0;
+}
+
+.timeline-map-toolbar-stack {
+    position: absolute;
+    top: 92px;
+    left: 20px;
+    right: 20px;
+    z-index: 15;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.timeline-map-toolbar-stack > * {
+    pointer-events: auto;
+}
+
 .timeline-map-back-button,
+.timeline-map-filter-toggle-button,
 .timeline-map-route-button,
 .timeline-map-reset-button,
 .timeline-map-tag-chip,
@@ -39,11 +67,18 @@
     border: none;
     cursor: pointer;
     font: inherit;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.timeline-map-back-button,
-.timeline-map-route-button,
-.timeline-map-reset-button {
+.timeline-map-tag-result-item,
+.timeline-map-marker-bubble,
+.timeline-map-marker-details-close {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.timeline-map-back-button {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -56,23 +91,8 @@
     backdrop-filter: blur(14px);
 }
 
-.timeline-map-route-button {
-    background: rgba(255, 255, 255, 0.88);
-    color: #18212f;
-}
-
-.timeline-map-route-button.is-active {
-    background: linear-gradient(135deg, #f28c4b 0%, #f47f52 100%);
-    color: #fff;
-}
-
-.timeline-map-route-button:disabled {
-    opacity: 0.56;
-    cursor: not-allowed;
-}
-
 .timeline-map-status-card {
-    display: flex;
+    display: none;
     flex-direction: column;
     align-items: center;
     gap: 2px;
@@ -102,7 +122,7 @@
     position: absolute;
     left: 20px;
     bottom: 20px;
-    z-index: 10;
+    z-index: 14;
     width: min(440px, calc(100vw - 40px));
     display: flex;
     flex-direction: column;
@@ -112,6 +132,76 @@
     background: rgba(250, 245, 239, 0.92);
     box-shadow: 0 28px 60px rgba(15, 23, 42, 0.18);
     backdrop-filter: blur(18px);
+    min-height: 0;
+    transition:
+        height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        max-height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timeline-map-filter-panel.is-dragging {
+    transition: none;
+}
+
+.timeline-map-filter-panel-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.timeline-map-filter-panel .timeline-map-filter-header,
+.timeline-map-filter-panel .timeline-map-date-row,
+.timeline-map-filter-panel .timeline-map-tag-search,
+.timeline-map-filter-panel .timeline-map-route-legend {
+    display: none;
+}
+
+.timeline-map-results-sheet-header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+    padding: 2px 4px 0;
+    border: none;
+    background: transparent;
+    color: #18212f;
+    text-align: left;
+    font: inherit;
+}
+
+.timeline-map-results-sheet-title {
+    font-size: 0.94rem;
+    font-weight: 800;
+}
+
+.timeline-map-results-sheet-meta {
+    font-size: 0.78rem;
+    color: #6b7280;
+}
+
+.timeline-map-filter-handle {
+    display: none;
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: #4b5563;
+    font: inherit;
+    gap: 0;
+    justify-content: center;
+}
+
+.timeline-map-filter-handle-bar {
+    width: 44px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(24, 33, 47, 0.16);
+}
+
+.timeline-map-filter-handle-label {
+    display: none;
 }
 
 .timeline-map-filter-header {
@@ -201,6 +291,12 @@
     gap: 10px;
 }
 
+.timeline-map-top-search {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
 .timeline-map-tag-search.has-results {
     gap: 0;
 }
@@ -270,19 +366,39 @@
     margin-top: 10px;
 }
 
+.timeline-map-selected-tags.is-toolbar {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 8px;
+    order: initial;
+    margin-top: 0;
+    overflow: visible;
+    padding-bottom: 0;
+}
+
+.timeline-map-selected-tags.is-toolbar .timeline-map-tag-chip {
+    flex: 0 0 auto;
+}
+
 .timeline-map-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
     border-radius: 999px;
-    padding: 10px 14px;
-    background: rgba(255, 255, 255, 0.9);
-    color: #4b5563;
+    padding: 10px 15px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #18212f;
     font-weight: 700;
-    border: 1px solid transparent;
+    border: 1px solid rgba(24, 33, 47, 0.08);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    white-space: nowrap;
 }
 
 .timeline-map-tag-chip.is-active {
     background: #18212f;
     color: #fff;
     border-color: rgba(24, 33, 47, 0.2);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
 }
 
 .timeline-map-tag-results {
@@ -355,6 +471,68 @@
     padding: 8px 6px;
     font-size: 0.82rem;
     color: #7c8698;
+}
+
+.timeline-map-filter-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.timeline-map-filter-toolbar::-webkit-scrollbar {
+    display: none;
+}
+
+.timeline-map-filter-toolbar > * {
+    flex: 0 0 auto;
+}
+
+.timeline-map-route-button,
+.timeline-map-filter-toggle-button,
+.timeline-map-reset-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    gap: 8px;
+    border: 1px solid rgba(24, 33, 47, 0.08);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    color: #18212f;
+    padding: 10px 15px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.timeline-map-route-button.is-active,
+.timeline-map-filter-toggle-button.is-active {
+    background: #18212f;
+    color: #fff;
+    border-color: rgba(24, 33, 47, 0.2);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+.timeline-map-route-button:disabled {
+    opacity: 0.54;
+    cursor: not-allowed;
+    color: #94a3b8;
+}
+
+.timeline-map-date-popover {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(420px, calc(100vw - 40px));
+    max-width: 100%;
+    padding: 18px;
+    border-radius: 24px;
+    background: rgba(250, 245, 239, 0.94);
+    box-shadow: 0 22px 44px rgba(15, 23, 42, 0.16);
+    backdrop-filter: blur(18px);
 }
 
 .timeline-map-entry-list {
@@ -688,10 +866,22 @@
 
 @media (max-width: 900px) {
     .timeline-map-topbar {
-        top: 16px;
+        top: calc(12px + env(safe-area-inset-top));
         left: 16px;
         right: 16px;
         gap: 8px;
+    }
+
+    .timeline-map-topbar-main {
+        width: 100%;
+        gap: 10px;
+    }
+
+    .timeline-map-toolbar-stack {
+        top: calc(78px + env(safe-area-inset-top));
+        left: 16px;
+        right: 16px;
+        width: auto;
     }
 
     .timeline-map-status-card {
@@ -702,10 +892,16 @@
     .timeline-map-filter-panel {
         left: 16px;
         right: 16px;
-        bottom: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
         width: auto;
         padding: 20px;
         max-height: min(62vh, 620px);
+        overflow: hidden;
+    }
+
+    .timeline-map-filter-panel-body {
+        overflow-y: auto;
+        padding-right: 4px;
     }
 
     .timeline-map-filter-header {
@@ -720,22 +916,181 @@
 
 @media (max-width: 640px) {
     .timeline-map-topbar {
-        flex-wrap: wrap;
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 
-    .timeline-map-status-card {
-        order: 3;
-        width: 100%;
+    .timeline-map-topbar-main {
+        gap: 8px;
+    }
+
+    .timeline-map-toolbar-stack {
+        top: calc(66px + env(safe-area-inset-top));
+        gap: 10px;
     }
 
     .timeline-map-back-button,
+    .timeline-map-filter-toggle-button,
     .timeline-map-route-button,
-    .timeline-map-reset-button {
-        padding: 11px 14px;
+    .timeline-map-reset-button,
+    .timeline-map-tag-chip {
+        min-height: 38px;
+        padding: 9px 12px;
+        gap: 6px;
+        font-size: 0.84rem;
+    }
+
+    .timeline-map-back-button {
+        justify-content: center;
+        padding-inline: 11px;
+    }
+
+    .timeline-map-back-button span {
+        display: none;
+    }
+
+    .timeline-map-filter-toolbar {
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+    }
+
+    .timeline-map-date-popover {
+        padding: 14px;
+        border-radius: 20px;
+    }
+
+    .timeline-map-filter-panel {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+        border-radius: 24px 24px 0 0;
+        max-height: none;
+        overflow: hidden;
+    }
+
+    .timeline-map-filter-panel.is-expanded {
+        max-height: none;
+    }
+
+    .timeline-map-filter-panel.is-collapsed .timeline-map-filter-panel-body {
+        display: none;
+    }
+
+    .timeline-map-filter-panel-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding-right: 0;
+    }
+
+    .timeline-map-filter-handle {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        margin: -2px 0 2px;
+        padding: 0 0 4px;
+        color: #6b7280;
+        cursor: grab;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .timeline-map-filter-panel.is-dragging .timeline-map-filter-handle {
+        cursor: grabbing;
+    }
+
+    .timeline-map-results-sheet-header {
+        padding: 2px 2px 12px;
+        margin-top: -2px;
+        border-bottom: 1px solid rgba(24, 33, 47, 0.08);
+        cursor: grab;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .timeline-map-filter-panel.is-dragging .timeline-map-results-sheet-header {
+        cursor: grabbing;
+    }
+
+    .timeline-map-filter-title {
+        font-size: 1.2rem;
     }
 
     .timeline-map-date-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .timeline-map-route-legend {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        margin-inline: -2px;
+    }
+
+    .timeline-map-route-legend-item {
+        flex: 0 0 auto;
+    }
+
+    .timeline-map-tag-results {
+        max-height: 180px;
+        overflow-y: auto;
+    }
+
+    .timeline-map-selected-tags {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+    }
+
+    .timeline-map-selected-tags.is-toolbar {
+        overflow: visible;
+        padding-bottom: 0;
+    }
+
+    .timeline-map-entry-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        padding-right: 0;
+    }
+
+    .timeline-map-entry-card {
+        grid-template-columns: 52px minmax(0, 1fr);
+        grid-template-areas:
+            'thumb body'
+            'thumb state';
+        align-items: start;
+        gap: 8px 10px;
+    }
+
+    .timeline-map-entry-thumb {
+        grid-area: thumb;
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+    }
+
+    .timeline-map-entry-body {
+        grid-area: body;
+        padding-top: 2px;
+    }
+
+    .timeline-map-entry-state {
+        grid-area: state;
+        justify-self: start;
+        margin-top: 2px;
+        font-size: 0.72rem;
+    }
+
+    .timeline-map-filter-note {
+        font-size: 0.78rem;
     }
 
     .timeline-map-marker {
@@ -767,5 +1122,13 @@
 
     .timeline-map-marker.is-selected .timeline-map-marker-details {
         max-width: 184px;
+    }
+
+    .timeline-map-floating-state,
+    .timeline-map-empty-state {
+        min-width: 0;
+        width: calc(100vw - 32px);
+        max-width: calc(100vw - 32px);
+        padding: 20px;
     }
 }

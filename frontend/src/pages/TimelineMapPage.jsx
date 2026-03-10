@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, MapPin, RotateCcw, Search } from 'lucide-react';
+import { ArrowLeft, CalendarDays, MapPin, RotateCcw, Search } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import { useTimelineData } from '../timeline/TimelineDataContext';
@@ -16,6 +16,10 @@ const DEFAULT_CENTER = {
     lng: 129.135401,
 };
 
+const MOBILE_FILTER_BREAKPOINT = 640;
+const MOBILE_SHEET_COLLAPSED_HEIGHT = 56;
+const MOBILE_SHEET_DEFAULT_TARGET_HEIGHT = 360;
+const MOBILE_SHEET_TOP_GAP = 12;
 const ROUTE_COLORS = ['#f47f52', '#2f7cf6', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444'];
 
 function hasValidLocation(entry) {
@@ -36,6 +40,46 @@ function appendMarkerVisual(container, entry, imageClass, fallbackClass) {
     fallback.className = fallbackClass;
     fallback.textContent = entry.title?.slice(0, 1) || 'T';
     container.appendChild(fallback);
+}
+
+function bindPressEvent(element, handler) {
+    element.style.touchAction = 'manipulation';
+    const supportsPointer = typeof window !== 'undefined' && 'PointerEvent' in window;
+    let lastTouchTimestamp = 0;
+
+    const invokeHandler = (event) => {
+        if (event.type === 'pointerup') {
+            if (event.pointerType === 'mouse' && event.button !== 0) {
+                return;
+            }
+
+            if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+                lastTouchTimestamp = Date.now();
+            }
+        }
+
+        if (event.type === 'touchend') {
+            lastTouchTimestamp = Date.now();
+        }
+
+        if (
+            event.type === 'click' &&
+            lastTouchTimestamp > 0 &&
+            Date.now() - lastTouchTimestamp < 500
+        ) {
+            return;
+        }
+
+        handler(event);
+    };
+
+    if (supportsPointer) {
+        element.addEventListener('pointerup', invokeHandler);
+        return;
+    }
+
+    element.addEventListener('touchend', invokeHandler, { passive: true });
+    element.addEventListener('click', invokeHandler);
 }
 
 function getClusterDistance(level) {
@@ -152,7 +196,7 @@ function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
         }
     };
 
-    bubble.addEventListener('click', openDetails);
+    bindPressEvent(bubble, openDetails);
     bubble.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') {
             return;
@@ -198,7 +242,7 @@ function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
         closeButton.className = 'timeline-map-marker-details-close';
         closeButton.textContent = 'x';
         closeButton.setAttribute('aria-label', 'Close');
-        closeButton.addEventListener('click', (event) => {
+        bindPressEvent(closeButton, (event) => {
             event.preventDefault();
             event.stopPropagation();
             onClose();
@@ -253,7 +297,7 @@ function createClusterContent(cluster, { onZoomIn }) {
         onZoomIn();
     };
 
-    bubble.addEventListener('click', zoomIn);
+    bindPressEvent(bubble, zoomIn);
     bubble.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') {
             return;
@@ -298,25 +342,69 @@ function createRouteSegments(entries) {
     }));
 }
 
+function clampNumber(value, min, max) {
+    return Math.min(Math.max(value, min), max);
+}
+
+function getSheetSnapForHeight(height, snapHeights) {
+    const collapsedThreshold =
+        snapHeights.collapsed + (snapHeights.default - snapHeights.collapsed) * 0.32;
+    const expandedThreshold =
+        snapHeights.default + (snapHeights.expanded - snapHeights.default) * 0.34;
+
+    if (height <= collapsedThreshold) {
+        return 'collapsed';
+    }
+
+    if (height >= expandedThreshold) {
+        return 'expanded';
+    }
+
+    return 'default';
+}
+
 const TimelineMapPage = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const { timelineData } = useTimelineData();
 
-    const entries = Array.isArray(timelineData) ? timelineData : [];
+    const entries = useMemo(() => (Array.isArray(timelineData) ? timelineData : []), [timelineData]);
 
+    const topbarRef = useRef(null);
+    const toolbarStackRef = useRef(null);
     const mapContainerRef = useRef(null);
     const mapRef = useRef(null);
     const markerOverlaysRef = useRef([]);
     const polylineRefs = useRef([]);
     const lastAutoFitSignatureRef = useRef('');
+    const filterDragStateRef = useRef({
+        active: false,
+        pointerId: null,
+        moved: false,
+        startY: 0,
+        startHeight: 0,
+    });
+    const suppressFilterHandleClickRef = useRef(false);
 
     const [isMapReady, setIsMapReady] = useState(false);
     const [mapError, setMapError] = useState('');
+    const [mapInstance, setMapInstance] = useState(null);
+    const [kakaoMapsApi, setKakaoMapsApi] = useState(null);
     const [mapViewportVersion, setMapViewportVersion] = useState(0);
     const [pendingClusterZoom, setPendingClusterZoom] = useState(null);
     const [hashtagQuery, setHashtagQuery] = useState('');
     const [selectedEntryId, setSelectedEntryId] = useState(null);
+    const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
+    const [isMobileViewport, setIsMobileViewport] = useState(() =>
+        typeof window !== 'undefined' ? window.innerWidth <= MOBILE_FILTER_BREAKPOINT : false,
+    );
+    const [viewportHeight, setViewportHeight] = useState(() =>
+        typeof window !== 'undefined' ? window.innerHeight : 0,
+    );
+    const [toolbarBottom, setToolbarBottom] = useState(0);
+    const [sheetSnap, setSheetSnap] = useState('default');
+    const [dragHeightPx, setDragHeightPx] = useState(null);
+    const [isFilterPanelDragging, setIsFilterPanelDragging] = useState(false);
 
     const selectedHashtags = useMemo(() => {
         const rawTags = searchParams.get('tags');
@@ -326,6 +414,38 @@ const TimelineMapPage = () => {
     const startDate = searchParams.get('startDate') ?? '';
     const endDate = searchParams.get('endDate') ?? '';
     const showRoute = searchParams.get('route') !== 'off';
+    const maxSheetHeight = Math.max(
+        MOBILE_SHEET_COLLAPSED_HEIGHT,
+        viewportHeight - toolbarBottom - MOBILE_SHEET_TOP_GAP,
+    );
+    const defaultSheetHeight = Math.min(
+        maxSheetHeight,
+        Math.max(
+            MOBILE_SHEET_COLLAPSED_HEIGHT + 72,
+            Math.min(MOBILE_SHEET_DEFAULT_TARGET_HEIGHT, Math.round(viewportHeight * 0.42)),
+        ),
+    );
+    const sheetHeights = useMemo(
+        () => ({
+            collapsed: MOBILE_SHEET_COLLAPSED_HEIGHT,
+            default: defaultSheetHeight,
+            expanded: maxSheetHeight,
+        }),
+        [defaultSheetHeight, maxSheetHeight],
+    );
+    const normalizedSheetSnap =
+        sheetSnap === 'expanded' && sheetHeights.expanded <= sheetHeights.default
+            ? 'default'
+            : sheetSnap;
+    const effectiveDragHeight =
+        dragHeightPx == null
+            ? null
+            : clampNumber(dragHeightPx, sheetHeights.collapsed, sheetHeights.expanded);
+    const activeSheetHeight = isMobileViewport
+        ? effectiveDragHeight ?? sheetHeights[normalizedSheetSnap]
+        : undefined;
+    const isFilterPanelCollapsed = normalizedSheetSnap === 'collapsed';
+    const isFilterPanelExpanded = normalizedSheetSnap === 'expanded';
 
     const updateSearchParams = useCallback(
         (mutator) => {
@@ -335,6 +455,71 @@ const TimelineMapPage = () => {
         },
         [searchParams, setSearchParams],
     );
+
+    useEffect(() => {
+        if (typeof window === 'undefined') {
+            return undefined;
+        }
+
+        const handleResize = () => {
+            const isMobile = window.innerWidth <= MOBILE_FILTER_BREAKPOINT;
+            setIsMobileViewport(isMobile);
+            setViewportHeight(window.innerHeight);
+
+            if (!isMobile) {
+                setSheetSnap('default');
+                setDragHeightPx(null);
+                setIsFilterPanelDragging(false);
+            }
+        };
+
+        handleResize();
+        window.addEventListener('resize', handleResize);
+
+        return () => {
+            window.removeEventListener('resize', handleResize);
+        };
+    }, []);
+
+    useEffect(() => {
+        const updateToolbarBottom = () => {
+            const topbarBottom = topbarRef.current?.getBoundingClientRect().bottom ?? 0;
+            const toolbarBottomCandidate =
+                toolbarStackRef.current?.getBoundingClientRect().bottom ?? 0;
+
+            setToolbarBottom(Math.max(topbarBottom, toolbarBottomCandidate));
+        };
+
+        updateToolbarBottom();
+
+        if (typeof window === 'undefined') {
+            return undefined;
+        }
+
+        const observedElements = [topbarRef.current, toolbarStackRef.current].filter(Boolean);
+        const handleWindowResize = () => {
+            updateToolbarBottom();
+        };
+
+        window.addEventListener('resize', handleWindowResize);
+
+        if (typeof ResizeObserver === 'undefined') {
+            return () => {
+                window.removeEventListener('resize', handleWindowResize);
+            };
+        }
+
+        const observer = new ResizeObserver(() => {
+            updateToolbarBottom();
+        });
+
+        observedElements.forEach((element) => observer.observe(element));
+
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', handleWindowResize);
+        };
+    }, []);
 
     const filteredTimelineEntries = useMemo(
         () =>
@@ -370,12 +555,13 @@ const TimelineMapPage = () => {
     }, [allHashtags, hashtagQuery, selectedHashtags]);
 
     const hasActiveFilters = selectedHashtags.length > 0 || startDate || endDate;
+    const hasActiveDateFilters = Boolean(startDate || endDate);
 
     const renderedGroups = useMemo(() => {
-        const map = mapRef.current;
-        const kakaoMaps = window.kakao?.maps;
+        const viewportVersion = mapViewportVersion;
+        void viewportVersion;
 
-        if (!isMapReady || !map || !kakaoMaps) {
+        if (!isMapReady || !mapInstance || !kakaoMapsApi) {
             return visibleEntries.map((entry) => ({
                 type: 'single',
                 entry,
@@ -385,8 +571,8 @@ const TimelineMapPage = () => {
             }));
         }
 
-        return clusterTimelineEntries(visibleEntries, map, kakaoMaps);
-    }, [isMapReady, mapViewportVersion, visibleEntries]);
+        return clusterTimelineEntries(visibleEntries, mapInstance, kakaoMapsApi);
+    }, [isMapReady, kakaoMapsApi, mapInstance, mapViewportVersion, visibleEntries]);
 
     const activeSelectedEntryId = renderedGroups.some(
         (group) => group.type === 'single' && group.entry.id === selectedEntryId,
@@ -424,6 +610,8 @@ const TimelineMapPage = () => {
                     mapRef.current = map;
                 }
 
+                setKakaoMapsApi(kakao.maps);
+                setMapInstance(mapRef.current);
                 setMapViewportVersion((previous) => previous + 1);
                 setIsMapReady(true);
             })
@@ -441,12 +629,6 @@ const TimelineMapPage = () => {
     }, []);
 
     useEffect(() => {
-        if (selectedEntryId && !activeSelectedEntryId) {
-            setSelectedEntryId(null);
-        }
-    }, [activeSelectedEntryId, selectedEntryId]);
-
-    useEffect(() => {
         if (!pendingClusterZoom) {
             return;
         }
@@ -455,15 +637,19 @@ const TimelineMapPage = () => {
         const hasVisibleTarget = pendingClusterZoom.entryIds.some((entryId) => visibleEntryIds.has(entryId));
 
         if (!hasVisibleTarget) {
-            setPendingClusterZoom(null);
+            const frameId = window.requestAnimationFrame(() => {
+                setPendingClusterZoom(null);
+            });
+
+            return () => {
+                window.cancelAnimationFrame(frameId);
+            };
         }
+        return undefined;
     }, [pendingClusterZoom, visibleEntries]);
 
     useEffect(() => {
-        const map = mapRef.current;
-        const kakaoMaps = window.kakao?.maps;
-
-        if (!pendingClusterZoom || !isMapReady || !map || !kakaoMaps) {
+        if (!pendingClusterZoom || !isMapReady || !mapInstance || !kakaoMapsApi) {
             return;
         }
 
@@ -471,28 +657,31 @@ const TimelineMapPage = () => {
             renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
         );
 
-        if (allTargetSinglesVisible || map.getLevel() <= 1) {
-            setPendingClusterZoom(null);
-            return;
+        if (allTargetSinglesVisible || mapInstance.getLevel() <= 1) {
+            const frameId = window.requestAnimationFrame(() => {
+                setPendingClusterZoom(null);
+            });
+
+            return () => {
+                window.cancelAnimationFrame(frameId);
+            };
         }
 
-        map.setLevel(Math.max(map.getLevel() - 1, 1), {
-            anchor: new kakaoMaps.LatLng(
+        mapInstance.setLevel(Math.max(mapInstance.getLevel() - 1, 1), {
+            anchor: new kakaoMapsApi.LatLng(
                 pendingClusterZoom.anchor.lat,
                 pendingClusterZoom.anchor.lng,
             ),
         });
-    }, [isMapReady, pendingClusterZoom, renderedGroups]);
+        return undefined;
+    }, [isMapReady, kakaoMapsApi, mapInstance, pendingClusterZoom, renderedGroups]);
 
     useEffect(() => {
-        const map = mapRef.current;
-        const kakaoMaps = window.kakao?.maps;
-
-        if (!isMapReady || !map || !kakaoMaps) {
+        if (!isMapReady || !mapInstance || !kakaoMapsApi) {
             return;
         }
 
-        map.relayout();
+        mapInstance.relayout();
 
         const signature = visibleEntries
             .map((entry) => `${entry.id}:${entry.location.lat}:${entry.location.lng}`)
@@ -505,32 +694,32 @@ const TimelineMapPage = () => {
         lastAutoFitSignatureRef.current = signature;
 
         if (visibleEntries.length === 0) {
-            map.setCenter(new kakaoMaps.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng));
-            map.setLevel(8);
+            mapInstance.setCenter(new kakaoMapsApi.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng));
+            mapInstance.setLevel(8);
             return;
         }
 
-        const bounds = new kakaoMaps.LatLngBounds();
+        const bounds = new kakaoMapsApi.LatLngBounds();
 
         visibleEntries.forEach((entry) => {
-            bounds.extend(new kakaoMaps.LatLng(entry.location.lat, entry.location.lng));
+            bounds.extend(new kakaoMapsApi.LatLng(entry.location.lat, entry.location.lng));
         });
 
         if (visibleEntries.length === 1) {
-            map.setCenter(
-                new kakaoMaps.LatLng(visibleEntries[0].location.lat, visibleEntries[0].location.lng),
+            mapInstance.setCenter(
+                new kakaoMapsApi.LatLng(
+                    visibleEntries[0].location.lat,
+                    visibleEntries[0].location.lng,
+                ),
             );
-            map.setLevel(4);
+            mapInstance.setLevel(4);
         } else {
-            map.setBounds(bounds, 140, 72, 72, 72);
+            mapInstance.setBounds(bounds, 140, 72, 72, 72);
         }
-    }, [isMapReady, visibleEntries]);
+    }, [isMapReady, kakaoMapsApi, mapInstance, visibleEntries]);
 
     useEffect(() => {
-        const map = mapRef.current;
-        const kakaoMaps = window.kakao?.maps;
-
-        if (!isMapReady || !map || !kakaoMaps) {
+        if (!isMapReady || !mapInstance || !kakaoMapsApi) {
             return undefined;
         }
 
@@ -543,9 +732,9 @@ const TimelineMapPage = () => {
         renderedGroups.forEach((group) => {
             const position =
                 group.position ??
-                new kakaoMaps.LatLng(group.entry.location.lat, group.entry.location.lng);
+                new kakaoMapsApi.LatLng(group.entry.location.lat, group.entry.location.lng);
 
-            const overlay = new kakaoMaps.CustomOverlay({
+            const overlay = new kakaoMapsApi.CustomOverlay({
                 position,
                 clickable: true,
                 xAnchor: 0.5,
@@ -573,7 +762,7 @@ const TimelineMapPage = () => {
                           }),
             });
 
-            overlay.setMap(map);
+            overlay.setMap(mapInstance);
             markerOverlaysRef.current.push(overlay);
         });
 
@@ -583,9 +772,10 @@ const TimelineMapPage = () => {
                     return;
                 }
 
-                const polyline = new kakaoMaps.Polyline({
+                const polyline = new kakaoMapsApi.Polyline({
                     path: segment.entries.map(
-                        (entry) => new kakaoMaps.LatLng(entry.location.lat, entry.location.lng),
+                        (entry) =>
+                            new kakaoMapsApi.LatLng(entry.location.lat, entry.location.lng),
                     ),
                     strokeWeight: 4,
                     strokeColor: segment.color,
@@ -593,7 +783,7 @@ const TimelineMapPage = () => {
                     strokeStyle: 'solid',
                 });
 
-                polyline.setMap(map);
+                polyline.setMap(mapInstance);
                 polylineRefs.current.push(polyline);
             });
         }
@@ -605,7 +795,15 @@ const TimelineMapPage = () => {
             polylineRefs.current.forEach((polyline) => polyline.setMap(null));
             polylineRefs.current = [];
         };
-    }, [activeSelectedEntryId, isMapReady, renderedGroups, routeSegments, shouldRenderRoute]);
+    }, [
+        activeSelectedEntryId,
+        isMapReady,
+        kakaoMapsApi,
+        mapInstance,
+        renderedGroups,
+        routeSegments,
+        shouldRenderRoute,
+    ]);
 
     const addTag = useCallback(
         (tag) => {
@@ -689,107 +887,223 @@ const TimelineMapPage = () => {
         setHashtagQuery('');
     }, [updateSearchParams]);
 
+    const finishFilterPanelDrag = useCallback(
+        (nextHeight, shouldToggle) => {
+            filterDragStateRef.current = {
+                active: false,
+                pointerId: null,
+                moved: false,
+                startY: 0,
+                startHeight: 0,
+            };
+            setIsFilterPanelDragging(false);
+            setDragHeightPx(null);
+
+            if (!isMobileViewport) {
+                return;
+            }
+
+            if (shouldToggle) {
+                setSheetSnap((prev) => {
+                    if (prev === 'expanded') {
+                        return 'default';
+                    }
+
+                    return prev === 'collapsed' ? 'default' : 'collapsed';
+                });
+                return;
+            }
+
+            setSheetSnap(getSheetSnapForHeight(nextHeight, sheetHeights));
+        },
+        [isMobileViewport, sheetHeights],
+    );
+
+    const handleFilterPanelPointerDown = useCallback(
+        (event) => {
+            if (!isMobileViewport) {
+                return;
+            }
+
+            if (event.pointerType === 'mouse' && event.button !== 0) {
+                return;
+            }
+
+            filterDragStateRef.current = {
+                active: true,
+                pointerId: event.pointerId,
+                moved: false,
+                startY: event.clientY,
+                startHeight: activeSheetHeight,
+            };
+            setIsFilterPanelDragging(true);
+            setDragHeightPx(activeSheetHeight);
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+        },
+        [activeSheetHeight, isMobileViewport],
+    );
+
+    const handleFilterPanelPointerMove = useCallback(
+        (event) => {
+            const dragState = filterDragStateRef.current;
+
+            if (!dragState.active || dragState.pointerId !== event.pointerId) {
+                return;
+            }
+
+            const deltaY = event.clientY - dragState.startY;
+
+            if (Math.abs(deltaY) > 6 && !dragState.moved) {
+                dragState.moved = true;
+            }
+
+            const nextHeight = clampNumber(
+                dragState.startHeight - deltaY,
+                sheetHeights.collapsed,
+                sheetHeights.expanded,
+            );
+
+            setDragHeightPx(nextHeight);
+        },
+        [sheetHeights],
+    );
+
+    const handleFilterPanelPointerEnd = useCallback(
+        (event) => {
+            const dragState = filterDragStateRef.current;
+
+            if (!dragState.active || dragState.pointerId !== event.pointerId) {
+                return;
+            }
+
+            event.currentTarget.releasePointerCapture?.(event.pointerId);
+
+            const nextHeight = clampNumber(
+                dragState.startHeight - (event.clientY - dragState.startY),
+                sheetHeights.collapsed,
+                sheetHeights.expanded,
+            );
+
+            if (!dragState.moved) {
+                finishFilterPanelDrag(nextHeight, true);
+                return;
+            }
+
+            suppressFilterHandleClickRef.current = true;
+            finishFilterPanelDrag(nextHeight, false);
+        },
+        [finishFilterPanelDrag, sheetHeights],
+    );
+
+    const handleFilterPanelHandleClick = useCallback(() => {
+        if (!isMobileViewport) {
+            return;
+        }
+
+        if (suppressFilterHandleClickRef.current) {
+            suppressFilterHandleClickRef.current = false;
+            return;
+        }
+
+        setDragHeightPx(null);
+        setIsFilterPanelDragging(false);
+        setSheetSnap((prev) => {
+            if (prev === 'expanded') {
+                return 'default';
+            }
+
+            return prev === 'collapsed' ? 'default' : 'collapsed';
+        });
+    }, [isMobileViewport]);
+
     return (
         <div className="timeline-map-page">
             <div ref={mapContainerRef} className="timeline-map-canvas" />
 
-            <div className="timeline-map-topbar">
-                <button
-                    type="button"
-                    className="timeline-map-back-button"
-                    onClick={() => navigate('/timeline')}
-                >
-                    <ArrowLeft size={18} />
-                    <span>타임라인</span>
-                </button>
+            <div ref={topbarRef} className="timeline-map-topbar">
+                <div className="timeline-map-topbar-main">
+                    <button
+                        type="button"
+                        className="timeline-map-back-button"
+                        onClick={() => navigate('/timeline')}
+                    >
+                        <ArrowLeft size={18} />
+                        <span>타임라인</span>
+                    </button>
 
-                <div className="timeline-map-status-card">
-                    <span className="timeline-map-status-label">전체 타임라인</span>
-                    <strong className="timeline-map-status-count">
-                        {filteredTimelineEntries.length} timelines
-                    </strong>
+                    <div
+                        className={`timeline-map-top-search timeline-map-tag-search${
+                            hashtagQuery.trim() ? ' has-results' : ''
+                        }`}
+                    >
+                        <div className="timeline-map-tag-search-field">
+                            <div className="timeline-map-tag-search-input-wrap">
+                                <Search size={16} />
+                                <input
+                                    type="search"
+                                    value={hashtagQuery}
+                                    placeholder="#해시태그 검색"
+                                    onChange={(event) => setHashtagQuery(event.target.value)}
+                                    onKeyDown={handleHashtagSearchKeyDown}
+                                />
+                            </div>
+                        </div>
+
+                        {hashtagQuery.trim() && (
+                            <div className="timeline-map-tag-results">
+                                {matchingHashtags.map((tag) => (
+                                    <button
+                                        key={tag}
+                                        type="button"
+                                        className="timeline-map-tag-result-item"
+                                        onClick={() => addTag(tag)}
+                                    >
+                                        <span className="timeline-map-tag-result-leading">
+                                            <Search size={15} />
+                                            <span className="timeline-map-tag-result-copy">
+                                                <strong className="timeline-map-tag-result-hash">{tag}</strong>
+                                                <span className="timeline-map-tag-result-subcopy">
+                                                    Hashtag filter suggestion
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <span className="timeline-map-tag-result-action">Add</span>
+                                    </button>
+                                ))}
+
+                                {matchingHashtags.length === 0 && (
+                                    <p className="timeline-map-tag-empty">일치하는 해시태그가 없습니다.</p>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
-
-                <button
-                    type="button"
-                    className={`timeline-map-route-button${showRoute ? ' is-active' : ''}`}
-                    onClick={handleRouteToggle}
-                    disabled={visibleEntries.length <= 1}
-                >
-                    경로 {showRoute ? 'ON' : 'OFF'}
-                </button>
             </div>
 
-            <section className="timeline-map-filter-panel">
-                <div className="timeline-map-filter-header">
-                    <div>
-                        <p className="timeline-map-filter-eyebrow">FILTER</p>
-                        <h1 className="timeline-map-filter-title">타임라인 이동 경로</h1>
-                    </div>
-                    {hasActiveFilters && (
-                        <button type="button" className="timeline-map-reset-button" onClick={resetFilters}>
-                            <RotateCcw size={16} />
-                            <span>필터 초기화</span>
-                        </button>
-                    )}
-                </div>
+            <div ref={toolbarStackRef} className="timeline-map-toolbar-stack">
+                <div className="timeline-map-filter-toolbar">
+                    <button
+                        type="button"
+                        className={`timeline-map-route-button${showRoute ? ' is-active' : ''}`}
+                        onClick={handleRouteToggle}
+                        disabled={visibleEntries.length <= 1}
+                    >
+                        경로 {showRoute ? 'ON' : 'OFF'}
+                    </button>
 
-                <div className="timeline-map-date-row">
-                    <label className="timeline-map-date-field">
-                        <span>시작 날짜</span>
-                        <input
-                            type="date"
-                            value={startDate}
-                            onChange={(event) => handleDateChange('startDate', event.target.value)}
-                        />
-                    </label>
-                    <label className="timeline-map-date-field">
-                        <span>종료 날짜</span>
-                        <input
-                            type="date"
-                            value={endDate}
-                            onChange={(event) => handleDateChange('endDate', event.target.value)}
-                        />
-                    </label>
-                </div>
-
-                {shouldRenderRoute && routeSegments.some((segment) => segment.entries.length > 1) && (
-                    <div className="timeline-map-route-legend">
-                        {routeSegments
-                            .filter((segment) => segment.entries.length > 1)
-                            .map((segment) => (
-                                <div key={segment.date} className="timeline-map-route-legend-item">
-                                    <span
-                                        className="timeline-map-route-legend-swatch"
-                                        style={{ backgroundColor: segment.color }}
-                                    />
-                                    <span>{segment.date}</span>
-                                </div>
-                            ))}
-                    </div>
-                )}
-
-                <div
-                    className={`timeline-map-tag-search${
-                        hashtagQuery.trim() ? ' has-results' : ''
-                    }`}
-                >
-                    <label className="timeline-map-tag-search-field">
-                        <span>해시태그 검색</span>
-                        <div className="timeline-map-tag-search-input-wrap">
-                            <Search size={16} />
-                            <input
-                                type="search"
-                            value={hashtagQuery}
-                            placeholder="#해운대, #카페"
-                            onChange={(event) => setHashtagQuery(event.target.value)}
-                            onKeyDown={handleHashtagSearchKeyDown}
-                            />
-                        </div>
-                    </label>
+                    <button
+                        type="button"
+                        className={`timeline-map-filter-toggle-button${
+                            isDateFilterOpen || hasActiveDateFilters ? ' is-active' : ''
+                        }`}
+                        onClick={() => setIsDateFilterOpen((prev) => !prev)}
+                    >
+                        <CalendarDays size={16} />
+                        <span>날짜 필터</span>
+                    </button>
 
                     {selectedHashtags.length > 0 && (
-                        <div className="timeline-map-selected-tags">
+                        <div className="timeline-map-selected-tags is-toolbar">
                             {selectedHashtags.map((tag) => (
                                 <button
                                     key={tag}
@@ -803,83 +1117,149 @@ const TimelineMapPage = () => {
                         </div>
                     )}
 
-                    {hashtagQuery.trim() && (
-                        <div className="timeline-map-tag-results">
-                            {matchingHashtags.map((tag) => (
-                                <button
-                                    key={tag}
-                                    type="button"
-                                    className="timeline-map-tag-result-item"
-                                    onClick={() => addTag(tag)}
-                                >
-                                    <span className="timeline-map-tag-result-leading">
-                                        <Search size={15} />
-                                        <span className="timeline-map-tag-result-copy">
-                                            <strong className="timeline-map-tag-result-hash">{tag}</strong>
-                                            <span className="timeline-map-tag-result-subcopy">
-                                                Hashtag filter suggestion
-                                            </span>
-                                        </span>
-                                    </span>
-                                    <span className="timeline-map-tag-result-action">Add</span>
-                                </button>
-                            ))}
-
-                            {matchingHashtags.length === 0 && (
-                                <p className="timeline-map-tag-empty">일치하는 해시태그가 없습니다.</p>
-                            )}
-                        </div>
+                    {hasActiveFilters && (
+                        <button type="button" className="timeline-map-reset-button" onClick={resetFilters}>
+                            <RotateCcw size={16} />
+                            <span>초기화</span>
+                        </button>
                     )}
                 </div>
 
-                <div className="timeline-map-entry-list">
-                    {filteredTimelineEntries.map((entry) => {
-                        const isMappable = hasValidLocation(entry);
-                        const isActive = activeSelectedEntryId === entry.id;
+                {isDateFilterOpen && (
+                    <div className="timeline-map-date-popover">
+                        <div className="timeline-map-date-row">
+                            <label className="timeline-map-date-field">
+                                <span>시작 날짜</span>
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    onChange={(event) => handleDateChange('startDate', event.target.value)}
+                                />
+                            </label>
+                            <label className="timeline-map-date-field">
+                                <span>종료 날짜</span>
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(event) => handleDateChange('endDate', event.target.value)}
+                                />
+                            </label>
+                        </div>
 
-                        return (
-                            <button
-                                key={entry.id}
-                                type="button"
-                                className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
-                                    !isMappable ? ' is-unmapped' : ''
-                                }`}
-                                onClick={() => {
-                                    if (isMappable) {
-                                        setSelectedEntryId(entry.id);
-                                    }
-                                }}
-                            >
-                                <div className="timeline-map-entry-thumb">
-                                    {entry.images?.[0] ? (
-                                        <img src={entry.images[0]} alt={entry.title} />
-                                    ) : (
-                                        <span>{entry.title?.slice(0, 1) || 'T'}</span>
-                                    )}
-                                </div>
-                                <div className="timeline-map-entry-body">
-                                    <strong>{entry.title}</strong>
-                                    <span>
-                                        {entry.date} {entry.time}
-                                    </span>
-                                    <span>
-                                        {getShortTimelineAddress(entry.displayAddress || entry.address) ||
-                                            '위치 정보 없음'}
-                                    </span>
-                                </div>
-                                <span className="timeline-map-entry-state">
-                                    {isMappable ? '지도 보기' : '위치 없음'}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
+                        {shouldRenderRoute && routeSegments.some((segment) => segment.entries.length > 1) && (
+                            <div className="timeline-map-route-legend">
+                                {routeSegments
+                                    .filter((segment) => segment.entries.length > 1)
+                                    .map((segment) => (
+                                        <div key={segment.date} className="timeline-map-route-legend-item">
+                                            <span
+                                                className="timeline-map-route-legend-swatch"
+                                                style={{ backgroundColor: segment.color }}
+                                            />
+                                            <span>{segment.date}</span>
+                                        </div>
+                                    ))}
+                            </div>
+                        )}
 
-                {hiddenLocationCount > 0 && (
-                    <p className="timeline-map-filter-note">
-                        좌표가 없는 게시글 {hiddenLocationCount}개는 지도와 경로에서 제외됩니다.
-                    </p>
+                        {hiddenLocationCount > 0 && (
+                            <p className="timeline-map-filter-note">
+                                좌표가 없는 타임라인 {hiddenLocationCount}개는 지도와 경로에서
+                                제외됩니다.
+                            </p>
+                        )}
+                    </div>
                 )}
+            </div>
+
+            <section
+                className={`timeline-map-filter-panel${isMobileViewport ? ' is-mobile-sheet' : ''}${
+                    isFilterPanelCollapsed ? ' is-collapsed' : ''
+                }${isFilterPanelExpanded ? ' is-expanded' : ''}${
+                    isFilterPanelDragging ? ' is-dragging' : ''
+                }`}
+                style={isMobileViewport ? { height: `${Math.round(activeSheetHeight)}px` } : undefined}
+            >
+                {isMobileViewport && (
+                    <button
+                        type="button"
+                        className="timeline-map-filter-handle"
+                        aria-expanded={!isFilterPanelCollapsed}
+                        onClick={handleFilterPanelHandleClick}
+                        onPointerDown={handleFilterPanelPointerDown}
+                        onPointerMove={handleFilterPanelPointerMove}
+                        onPointerUp={handleFilterPanelPointerEnd}
+                        onPointerCancel={handleFilterPanelPointerEnd}
+                    >
+                        <span className="timeline-map-filter-handle-bar" />
+                    </button>
+                )}
+
+                <div className="timeline-map-filter-panel-body">
+                    <button
+                        type="button"
+                        className="timeline-map-results-sheet-header"
+                        onClick={handleFilterPanelHandleClick}
+                        onPointerDown={handleFilterPanelPointerDown}
+                        onPointerMove={handleFilterPanelPointerMove}
+                        onPointerUp={handleFilterPanelPointerEnd}
+                        onPointerCancel={handleFilterPanelPointerEnd}
+                    >
+                        <strong className="timeline-map-results-sheet-title">검색 결과</strong>
+                        <span className="timeline-map-results-sheet-meta">
+                            {filteredTimelineEntries.length}개 타임라인
+                        </span>
+                    </button>
+
+                    <div className="timeline-map-entry-list">
+                        {filteredTimelineEntries.map((entry) => {
+                            const isMappable = hasValidLocation(entry);
+                            const isActive = activeSelectedEntryId === entry.id;
+
+                            return (
+                                <button
+                                    key={entry.id}
+                                    type="button"
+                                    className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
+                                        !isMappable ? ' is-unmapped' : ''
+                                    }`}
+                                    onClick={() => {
+                                        if (isMappable) {
+                                            setSelectedEntryId(entry.id);
+                                        }
+                                    }}
+                                >
+                                    <div className="timeline-map-entry-thumb">
+                                        {entry.images?.[0] ? (
+                                            <img src={entry.images[0]} alt={entry.title} />
+                                        ) : (
+                                            <span>{entry.title?.slice(0, 1) || 'T'}</span>
+                                        )}
+                                    </div>
+                                    <div className="timeline-map-entry-body">
+                                        <strong>{entry.title}</strong>
+                                        <span>
+                                            {entry.date} {entry.time}
+                                        </span>
+                                        <span>
+                                            {getShortTimelineAddress(entry.displayAddress || entry.address) ||
+                                                '위치 정보 없음'}
+                                        </span>
+                                    </div>
+                                    <span className="timeline-map-entry-state">
+                                        {isMappable ? '지도 보기' : '위치 없음'}
+                                    </span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {hiddenLocationCount > 0 && (
+                        <p className="timeline-map-filter-note">
+                            좌표가 없는 게시글 {hiddenLocationCount}개는 지도와 경로에서 제외됩니다.
+                        </p>
+                    )}
+                </div>
             </section>
 
             {!isMapReady && !mapError && (
