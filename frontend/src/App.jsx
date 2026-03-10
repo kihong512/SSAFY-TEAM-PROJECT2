@@ -15,6 +15,7 @@ import TimelinePage from './pages/TimelinePage';
 import ExpenseHistoryPage from './pages/ExpenseHistoryPage';
 import TransferHistoryPage from './pages/TransferHistoryPage';
 import BillingStatusPage from './pages/BillingStatusPage';
+import AutoTransferPage from './pages/AutoTransferPage';
 
 import MfaVerifyPage from './pages/MfaVerifyPage';
 
@@ -44,6 +45,7 @@ function App() {
               <Route path="groups/:id" element={<GroupDetailPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route path="profile/security" element={<ProfileSecurityPage />} />
+              <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
               <Route path="profile/history" element={<TransferHistoryPage />} />
               <Route path="timeline" element={<TimelinePage />} />
               <Route path="billing" element={<BillingStatusPage />} />
