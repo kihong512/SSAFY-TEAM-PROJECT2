@@ -8,13 +8,6 @@
     min-height: 100vh;
 }
 
-@media (min-width: 1024px) {
-    .auto-transfer-container {
-        padding: 0;
-        gap: 8px;
-    }
-}
-
 .at-header-back {
     display: flex;
     align-items: center;
@@ -31,6 +24,23 @@
 
 .at-header-back:hover {
     background: rgba(0, 0, 0, 0.04);
+}
+
+@media (min-width: 1024px) {
+    .auto-transfer-container {
+        padding: 0;
+        gap: 8px;
+    }
+
+    .at-header-back {
+        font-size: 1.15rem;
+        gap: 6px;
+    }
+
+    .at-header-back svg {
+        width: 24px;
+        height: 24px;
+    }
 }
 
 .auto-transfer-content {

@@ -106,6 +106,16 @@
         padding: 8px 0;
     }
 
+    .th-header-back {
+        font-size: 1.15rem;
+        gap: 6px;
+    }
+
+    .th-header-back svg {
+        width: 24px;
+        height: 24px;
+    }
+
     .th-page-layout-wrapper {
         flex-direction: row;
         align-items: flex-start;
