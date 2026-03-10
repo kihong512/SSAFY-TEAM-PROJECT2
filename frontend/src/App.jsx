@@ -16,6 +16,7 @@ import ExpenseHistoryPage from './pages/ExpenseHistoryPage';
 import TransferHistoryPage from './pages/TransferHistoryPage';
 import BillingStatusPage from './pages/BillingStatusPage';
 import AutoTransferPage from './pages/AutoTransferPage';
+import TransferPage from './pages/TransferPage';
 
 import MfaVerifyPage from './pages/MfaVerifyPage';
 
@@ -43,10 +44,11 @@ function App() {
               <Route path="create" element={<CreateGroupPage />} />
               <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
               <Route path="groups/:id" element={<GroupDetailPage />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route path="profile/security" element={<ProfileSecurityPage />} />
+              <Route path="profile/transfer" element={<TransferPage />} />
               <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
               <Route path="profile/history" element={<TransferHistoryPage />} />
+              <Route path="profile/security" element={<ProfileSecurityPage />} />
+              <Route path="profile" element={<ProfilePage />} />
               <Route path="timeline" element={<TimelinePage />} />
               <Route path="billing" element={<BillingStatusPage />} />
             </Route>
