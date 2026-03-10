@@ -531,6 +531,33 @@ input:checked+.slider:before {
     background: rgba(255, 255, 255, 0.3);
 }
 
+.account-card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.transfer-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 5px 12px;
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.transfer-action-btn:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
 .account-card-hint {
     display: flex;
     align-items: center;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu } from 'lucide-react';
+import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu, Send } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
 import cardImg from '../assets/char-card.png';
@@ -57,13 +57,22 @@ const ProfilePage = () => {
                                     <div className="account-bank-name">{accountInfo.bank}</div>
                                     <div className="account-card-label">내 계좌</div>
                                 </div>
-                                <button
-                                    className="auto-transfer-btn"
-                                    onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
-                                >
-                                    <RefreshCw size={11} />
-                                    자동이체 관리
-                                </button>
+                                <div className="account-card-actions">
+                                    <button
+                                        className="auto-transfer-btn"
+                                        onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
+                                    >
+                                        <RefreshCw size={11} />
+                                        자동이체 관리
+                                    </button>
+                                    <button
+                                        className="transfer-action-btn"
+                                        onClick={(e) => { e.stopPropagation(); navigate('/profile/transfer'); }}
+                                    >
+                                        <Send size={11} />
+                                        이체하기
+                                    </button>
+                                </div>
                             </div>
                             <div className="account-card-chip">
                                 <div className="chip-inner">
