@@ -17,6 +17,7 @@ import ExpenseHistoryPage from './pages/ExpenseHistoryPage';
 import TransferHistoryPage from './pages/TransferHistoryPage';
 import BillingStatusPage from './pages/BillingStatusPage';
 import { TimelineDataProvider } from './timeline/TimelineDataContext';
+import AutoTransferPage from './pages/AutoTransferPage';
 
 import MfaVerifyPage from './pages/MfaVerifyPage';
 
@@ -32,6 +33,26 @@ function App() {
               <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
+            </Route>
+
+            <Route element={<MfaPendingRoute />}>
+              <Route path="/mfa/verify" element={<MfaVerifyPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="/" element={<Layout />}>
+                <Route index element={<Navigate to="/groups" replace />} />
+                <Route path="groups" element={<MainPage />} />
+                <Route path="create" element={<CreateGroupPage />} />
+                <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
+                <Route path="groups/:id" element={<GroupDetailPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="profile/security" element={<ProfileSecurityPage />} />
+                <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
+                <Route path="profile/history" element={<TransferHistoryPage />} />
+                <Route path="timeline" element={<TimelinePage />} />
+                <Route path="billing" element={<BillingStatusPage />} />
+              </Route>
             </Route>
 
             <Route element={<MfaPendingRoute />}>

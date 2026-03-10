@@ -62,7 +62,7 @@ const ProfilePage = () => {
                                     onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
                                 >
                                     <RefreshCw size={11} />
-                                    자동이체 설정
+                                    자동이체 관리
                                 </button>
                             </div>
                             <div className="account-card-chip">

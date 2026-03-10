@@ -74,12 +74,23 @@
     }
 }
 
+.profile-page .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 !important;
+    margin-top: -12px !important;
+    /* Negate the 12px gap from .profile-page container */
+    margin-bottom: 0 !important;
+}
+
 .page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 12px 0 0px;
-    /* Reduced bottom padding */
+    margin: 0;
+    /* Clear any inherited margins from other pages */
 }
 
 .page-title {
