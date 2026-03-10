@@ -846,3 +846,469 @@ API 요청/응답 시 BODY에 공통으로 사용하는 데이터입니다. BODY
 | A5004 | 원화 계좌만 가능합니다.                                  |
 | Q1000 | 그 이외에 에러 메시지                                   |
 | Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. |
+
+## 4.10 계좌 이체
+
+**설명**
+
+한 계좌로부터 다른 계좌로 대금을 이체합니다.
+
+### 요청 메시지 URL
+
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/demandDeposit/updateDemandDepositAccountTransfer | POST |
+
+### 요청 메시지 명세
+
+| 변수명                          | 설명            | TYPE | 길이  | 필수 | 비고 |
+|------------------------------|---------------|------|-----|------|----|
+| Header                       | 공통            | |     | Y |    |
+| depositAccountNo             | 입금계좌번호        | String | 16  | Y | 원화, 외화 계좌 가능 |
+| transactionBalance           | 입금금액          | Long |     | Y | 출금할 금액 입력 |
+| withdrawalAccountno          | 출금계좌번호        | String | 16  | N | 원화 계좌만 가능 |
+| depositTransactionSummary    | 거래 요약내용(입금계좌) | String | 255 | N | |
+| withdrawalTransactionSummary | 거래 요약내용(출금계좌) | String | 255 | N | |
+
+### 요청 메시지 형태
+```json
+{
+  "Header": {
+    "apiName": "updateDemandDepositAccountTransfer",
+    "transmissionDate": "20240401",
+    "transmissionTime": "103500",
+    "institutionCode": "00100",
+    "fintechAppNo": "001",
+    "apiServiceCode": "updateDemandDepositAccountTransfer",
+    "institutionTransactionUniqueNo": "20240215121212123453",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "userKey": "2695628f-11a1-418e-b533-9ae19e0650ec"
+  },
+  "depositAccountNo": "0204667768182760",
+  "depositTransactionSummary": "(수시입출금) : 입금(이체)",
+  "transactionBalance": "10000000",
+  "withdrawalAccountNo": "0016174648358792",
+  "withdrawalTransactionSummary": "(수시입출금) : 출금(이체)"
+}
+```
+
+### 응답 메시지 명세
+
+| 변수명                  | 설명      | TYPE   | 길이 | 필수 | 비고             |
+|----------------------|---------|--------|----|------|----------------|
+| Header               | 공통      |        |    | Y |                |
+| REC                  | 거래 목록   | List   |    | Y |
+| transactionUniqueNo  | 거래고유번호  | Long   |    | Y |
+| accountNo            | 계좌번호    | String | 8  | Y |
+| transactionDate      | 거래일자    | String | 8  | Y | YYYYMMDD       |
+| transactionType      | 거래유형    | String | 1  | Y | 1,2,...        |
+| transactionTypeName  | 거래유형명   | String | 8  | Y | 입금이체, 출금이체 ... |
+| transactionAccountNo | 거래 계좌번호 | String | 16 | Y | 이체 거래에 대한 계좌번호 |
+
+### 응답 메시지 형태
+```json
+{
+  "Header": {
+    "responseCode": "H0000",
+    "responseMessage": "정상처리 되었습니다.",
+    "apiName": "updateDemandDepositAccountTransfer",
+    "transmissionDate": "20240401",
+    "transmissionTime": "103500",
+    "institutionCode": "00100",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "apiServiceCode": "updateDemandDepositAccountTransfer",
+    "institutionTransactionUniqueNo": "20240215121212123453"
+  },
+  "REC": [
+    {
+      "transactionUniqueNo": "61",
+      "accountNo": "0016174648358792",
+      "transactionDate": "20240401",
+      "transactionType": "2",
+      "transactionTypeName": "출금(이체)",
+      "transactionAccountNo": "0204667768182760"
+    },
+    {
+      "transactionUniqueNo": "62",
+      "accountNo": "0204667768182760",
+      "transactionDate": "20240401",
+      "transactionType": "1",
+      "transactionTypeName": "입금(이체)",
+      "transactionAccountNo": "0016174648358792"
+    }
+  ]
+}
+```
+
+### 에러코드 목록
+
+| 코드    | 설명                                              | 비고                  |
+|-------|-------------------------------------------------|---------------------|
+| H1000 | HEADER 정보가 유효하지 않습니다.                           |
+| H1001 | API 이름이 유효하지 않습니다.                              |
+| H1002 | 전송일자 형식이 유효하지 않습니다.                             |
+| H1003 | 전송시각 형식이 유효하지 않습니다.                             |
+| H1004 | 가관코드가 유효하지 않습니다.                                |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다.                          |
+| H1006 | API 서비스코드가 유효하지 않습니다.                           |
+| H1007 | 기관거래고유번호가 중복된 값입니다.                             |
+| H1008 | API_KEY가 유효하지 않습니다.                             |
+| H1009 | USER_KEY가 유효하지 않습니다.                            |
+| H1010 | 기관거래고유번호가 유효하지 않습니다.                            |
+| A1003 | 계좌번호가 유효하지 않습니다.                                |
+| A1011 | 거래금액이 유효하지 않습니다.                                |
+| A1014 | 계좌 잔액이 부족하여 거래가 실패했습니다.                         | 출금 시 계좌의 잔액이 부족하여 발생 |
+| A1016 | 이체 가능 한도 초과(1회)                                 | 1회 이체 가능한 금액을 초과    |
+| A1017 | 이체 가능 한도 초과(1일)                                 | 1일 이체 가능한 금액을 초과    |
+| A1018 | 거래요약내용 길이가 초과되었습니다.                             |
+| A5004 | 원화 계좌만 가능합니다.                                   |
+| Q1000 | 그 이외에 에러 메시지                                    |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. |
+
+## 4.11 계좌 거래 내역 조회
+
+**설명**
+
+계좌 거래 내역 목록을 조회합니다.
+
+### 요청 메시지 URL
+
+| HTTP URL                                                                                  | HTTP Method |
+|-------------------------------------------------------------------------------------------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/demandDeposit/inquireTransactionHistoryList  | POST |
+
+### 요청 메시지 명세
+
+| 변수명             | 설명    | TYPE   | 길이 | 필수 | 비고                            |
+|-----------------|-------|--------|----|----|-------------------------------|
+| Header          | 공통    |        |    | Y  |                               |
+| accountNo       | 계좌번호  | String | 16 | Y  |                               |
+| startDate       | 조회시작일자 | String | 8  | Y  | YYYYMMDD                      |
+| endDate         | 조회종료일자 | String | 8  | Y  | YYYYMMDD                      |
+| transactionType | 거래구분  | String | 1  | Y  | M : 입금 D : 출금 A : 전체          |
+| orderByType     | 정렬순서  | String | 4  | N  | 거래고유번호 기준 ASC:오름차순, DESC:내림차순 |
+
+### 요청 메시지 형태
+```json
+{
+  "Header": {
+    "apiName": "inquireTransactionHistoryList",
+    "transmissionDate": "20240401",
+    "transmissionTime": "105000",
+    "institutionCode": "00100",
+    "fintechAppNo": "001",
+    "apiServiceCode": "inquireTransactionHistoryList",
+    "institutionTransactionUniqueNo": "20240215121212123459",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "userKey": "2695628f-11a1-418e-b533-9ae19e0650ec"
+  },
+  "accountNo": "0016174648358792",
+  "startDate": "20240101",
+  "endDate": "20241231",
+  "transactionType": "A",
+  "orderByType": "ASC"
+}
+```
+
+### 응답 메시지 명세
+
+| 변수명                     | 설명     | TYPE   | 길이  | 필수 | 비고                     |
+|-------------------------|--------|--------|-----|----|------------------------|
+| Header                  | 공통     |        |     | Y  |                        |
+| REC                     | 거래 목록  | List   |     | N  |
+| totalCount              | 조회총건수  | String |     | N  |
+| list                    | 거래목록   | List   |     | N  |
+| transactionUniqueNo     | 거래고유번호 | Long   |     | Y  |                        |
+| transactionDate         | 거래일자   | String | 8   | Y  |                        |
+| transactionTime         | 거래시각   | String | 6   | Y  | 
+| transactionType         | 입금출금구분 | String | 1   | Y  | 1,2                    |
+| transactionTypeName     | 입금출금구분명 | String | 10  | Y  | 입금, 출금, 입금(이체), 출금(이체) |
+| transactionAccountNo    | 거래계좌번호 | String | 16  | N  |
+| transactionBalance      | 거래금액   | Long   |     | Y  |
+| transactionAfterBalance | 거래후잔액  | Long   |     | Y  |
+| transactionSummary      | 거래 요약내용 | String | 255 | N  |
+| transactionMemo         | 거래 메모  | String | 255 | N  |
+
+### 응답 메시지 형태
+```json
+{
+  "Header": {
+    "responseCode": "H0000",
+    "responseMessage": "정상처리 되었습니다.",
+    "apiName": "inquireTransactionHistoryList",
+    "transmissionDate": "20240401",
+    "transmissionTime": "105000",
+    "institutionCode": "00100",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "apiServiceCode": "inquireTransactionHistoryList",
+    "institutionTransactionUniqueNo": "20240215121212123459"
+  },
+  "REC": {
+    "totalCount": "3",
+    "list": [
+      {
+        "transactionUniqueNo": "59",
+        "transactionDate": "20240401",
+        "transactionTime": "102447",
+        "transactionType": "1",
+        "transactionTypeName": "입금",
+        "transactionAccountNo": "",
+        "transactionBalance": "100000000",
+        "transactionAfterBalance": "100000000",
+        "transactionSummary": "(수시입출금) : 입금",
+        "transactionMemo": ""
+      },
+      {
+        "transactionUniqueNo": "60",
+        "transactionDate": "20240401",
+        "transactionTime": "102452",
+        "transactionType": "2",
+        "transactionTypeName": "출금",
+        "transactionAccountNo": "",
+        "transactionBalance": "100000",
+        "transactionAfterBalance": "99900000",
+        "transactionSummary": "(수시입출금) : 출금",
+        "transactionMemo": ""
+      },
+      {
+        "transactionUniqueNo": "61",
+        "transactionDate": "20240401",
+        "transactionTime": "103229",
+        "transactionType": "2",
+        "transactionTypeName": "출금(이체)",
+        "transactionAccountNo": "0204667768182760",
+        "transactionBalance": "10000000",
+        "transactionAfterBalance": "89900000",
+        "transactionSummary": "(수시입출금) : 출금(이체)",
+        "transactionMemo": ""
+      }
+    ]
+  }
+}
+```
+
+### 에러코드 목록
+
+| 코드    | 설명                                             | 비고                  |
+|-------|------------------------------------------------|---------------------|
+| H1000 | HEADER 정보가 유효하지 않습니다.                          |
+| H1001 | API 이름이 유효하지 않습니다.                             |
+| H1002 | 전송일자 형식이 유효하지 않습니다.                            |
+| H1003 | 전송시각 형식이 유효하지 않습니다.                            |
+| H1004 | 가관코드가 유효하지 않습니다.                               |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다.                         |
+| H1006 | API 서비스코드가 유효하지 않습니다.                          |
+| H1007 | 기관거래고유번호가 중복된 값입니다.                            |
+| H1008 | API_KEY가 유효하지 않습니다.                            |
+| H1009 | USER_KEY가 유효하지 않습니다.                           |
+| H1010 | 기관거래고유번호가 유효하지 않습니다.                           |
+| A1003 | 계좌번호가 유효하지 않습니다.                               |
+| A1004 | 조회 시작일자가 유효하지 않습니다.                            |
+| A1005 | 조회 종료일자가 유효하지 않습니다.                            |
+| A1006 | 거래 구분이 유효하지 않습니다.                              |
+| A1007 | 정렬 순서가 유효하지 않습니다.                              |
+| A5004 | 원화 계좌만 가능합니다.                                  |
+| Q1000 | 그 이외에 에러 메시지                                   |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. |
+
+## 4.12 계좌 거래 내역 조회 (단건)
+
+**설명**
+
+계좌 거래 내역 (단건)을 조회합니다.
+
+### 요청 메시지 URL
+
+| HTTP URL                                                                                  | HTTP Method |
+|-------------------------------------------------------------------------------------------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/demandDeposit/inquireTransactionHistory | POST |
+
+### 요청 메시지 명세
+
+| 변수명                 | 설명     | TYPE  | 길이 | 필수 | 비고                            |
+|---------------------|--------|-------|---|----|-------------------------------|
+| Header              | 공통     |       |   | Y  |                               |
+| accountNo           | 계좌번호   | String | 16 | Y  |                               |
+| transactionUniqueNo | 거래고유번호 | Long  |   | Y  |                       |
+
+### 요청 메시지 형태
+```json
+{
+  "Header": {
+    "apiName": "inquireTransactionHistory",
+    "transmissionDate": "20240401",
+    "transmissionTime": "105500",
+    "institutionCode": "00100",
+    "fintechAppNo": "001",
+    "apiServiceCode": "inquireTransactionHistory",
+    "institutionTransactionUniqueNo": "20240215121212123452",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "userKey": "2695628f-11a1-418e-b533-9ae19e0650ec"
+  },
+  "accountNo": "0016174648358792",
+  "transactionUniqueNo": "61"
+}
+```
+
+### 응답 메시지 명세
+
+| 변수명                     | 설명     | TYPE   | 길이  | 필수 | 비고                     |
+|-------------------------|--------|--------|-----|----|------------------------|
+| Header                  | 공통     |        |     | Y  |                        |
+| REC                     | 거래 목록  | List   |     | N  |
+| transactionUniqueNo     | 거래고유번호 | Long   |     | Y  |                        |
+| transactionDate         | 거래일자   | String | 8   | Y  |                        |
+| transactionTime         | 거래시각   | String | 6   | Y  |
+| transactionType         | 입금출금구분 | String | 1   | Y  | 1,2                    |
+| transactionTypeName     | 입금출금구분명 | String | 10  | Y  | 입금, 출금, 입금(이체), 출금(이체) |
+| transactionAccountNo    | 거래계좌번호 | String | 16  | N  |
+| transactionBalance      | 거래금액   | Long   |     | Y  |
+| transactionAfterBalance | 거래후잔액  | Long   |     | Y  |
+| transactionSummary      | 거래 요약내용 | String | 255 | N  |
+| transactionMemo         | 거래 메모  | String | 255 | N  |
+
+### 응답 메시지 형태
+```json
+{
+  "Header": {
+    "responseCode": "H0000",
+    "responseMessage": "정상처리 되었습니다.",
+    "apiName": "inquireTransactionHistory",
+    "transmissionDate": "20240401",
+    "transmissionTime": "105500",
+    "institutionCode": "00100",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "apiServiceCode": "inquireTransactionHistory",
+    "institutionTransactionUniqueNo": "20240215121212123452"
+  },
+  "REC": {
+    "transactionUniqueNo": "61",
+    "transactionDate": "20240401",
+    "transactionTime": "103229",
+    "transactionType": "2",
+    "transactionTypeName": "출금(이체)",
+    "transactionAccountNo": "0204667768182760",
+    "transactionBalance": "10000000",
+    "transactionAfterBalance": "89900000",
+    "transactionSummary": "(수시입출금) : 출금(이체)",
+    "transactionMemo": ""
+  }
+}
+```
+
+### 에러코드 목록
+
+| 코드    | 설명                                             | 비고                  |
+|-------|------------------------------------------------|---------------------|
+| H1000 | HEADER 정보가 유효하지 않습니다.                          |
+| H1001 | API 이름이 유효하지 않습니다.                             |
+| H1002 | 전송일자 형식이 유효하지 않습니다.                            |
+| H1003 | 전송시각 형식이 유효하지 않습니다.                            |
+| H1004 | 가관코드가 유효하지 않습니다.                               |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다.                         |
+| H1006 | API 서비스코드가 유효하지 않습니다.                          |
+| H1010 | 기관거래고유번호가 유효하지 않습니다.                           |
+| A1003 | 계좌번호가 유효하지 않습니다.                               |
+| A1010 | 거래고유번호가 유효하지 않습니다.                             |
+| A5004 | 원화 계좌만 가능합니다.                                  |
+| Q1000 | 그 이외에 에러 메시지                                   |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. |
+
+## 4.13 계좌 해지
+
+**설명**
+
+계좌를 해지합니다. 예금, 적금, 대출, 카드의 연결계좌인 경우 해지가 불가능합니다.
+잔액이 0원인 계좌는 금액 반환 계좌번호를 작성하지 않아도 정상 해지됩니다.
+
+### 요청 메시지 URL
+
+| HTTP URL                                                                                  | HTTP Method |
+|-------------------------------------------------------------------------------------------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/demandDeposit/deleteDemandDepositAccount | POST |
+
+### 요청 메시지 명세
+
+| 변수명             | 설명         | TYPE   | 길이 | 필수 | 비고                      |
+|-----------------|------------|--------|----|----|-------------------------|
+| Header          | 공통         |        |    | Y  |                         |
+| accountNo       | 계좌번호       | String | 16 | Y  |                         |
+| refundAccountNo | 금액 반환 계좌번호 | String | 16 | N  | 해지 계좌번호의 잔액이 0일 시 생략 가능 |
+
+### 요청 메시지 형태
+```json
+{
+  "Header": {
+    "apiName": "deleteDemandDepositAccount",
+    "transmissionDate": "20240401",
+    "transmissionTime": "112000",
+    "institutionCode": "00100",
+    "fintechAppNo": "001",
+    "apiServiceCode": "deleteDemandDepositAccount",
+    "institutionTransactionUniqueNo": "20240215121212123455",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "userKey": "2695628f-11a1-418e-b533-9ae19e0650ec"
+  },
+  "accountNo": "0018770964252220",
+  "refundAccountNo": "0324003842129948"
+}
+```
+
+### 응답 메시지 명세
+
+| 변수명                     | 설명        | TYPE   | 길이 | 필수 | 비고                     |
+|-------------------------|-----------|--------|---|----|------------------------|
+| Header                  | 공통        |        |   | Y  |                        |
+| REC                     | 거래 목록     | List   |   | N  |
+| status                  | 상태        | String | 16 | Y  |                        |
+| accountNo               | 해지 계좌번호   | String | 16 | Y  |                        |
+| refundAccountNo         | 금액 반환 계좌번호 | String | 16 | Y  |
+| accountBalance          | 계좌 해지 잔액  | String |   | Y  |
+
+### 응답 메시지 형태
+```json
+{
+  "Header": {
+    "responseCode": "H0000",
+    "responseMessage": "정상처리 되었습니다.",
+    "apiName": "deleteDemandDepositAccount",
+    "transmissionDate": "20240401",
+    "transmissionTime": "112000",
+    "institutionCode": "00100",
+    "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+    "apiServiceCode": "deleteDemandDepositAccount",
+    "institutionTransactionUniqueNo": "20240215121212123455"
+  },
+  "REC": {
+    "status": "CLOSED",
+    "accountNo": "0018770964252220",
+    "refundAccountNo": "0324003842129948",
+    "accountBalance": "0"
+  }
+}
+```
+
+### 에러코드 목록
+
+| 코드    | 설명                                             | 비고                  |
+|-------|------------------------------------------------|---------------------|
+| H1000 | HEADER 정보가 유효하지 않습니다.                          |
+| H1001 | API 이름이 유효하지 않습니다.                             |
+| H1002 | 전송일자 형식이 유효하지 않습니다.                            |
+| H1003 | 전송시각 형식이 유효하지 않습니다.                            |
+| H1004 | 가관코드가 유효하지 않습니다.                               |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다.                         |
+| H1006 | API 서비스코드가 유효하지 않습니다.                          |
+| H1007 | 기관거래고유번호가 중복된 값입니다.                            |
+| H1008 | API_KEY가 유효하지 않습니다.                            |
+| H1009 | USER_KEY가 유효하지 않습니다.                           |
+| H1010 | 기관거래고유번호가 유효하지 않습니다.                           |
+| A1003 | 계좌번호가 유효하지 않습니다.                               |
+| A1068 | 예금, 적금 계좌에서 연결계좌로 사용 중인 계좌는 삭제가 불가합니다.         |
+| A1069 | 카드 계좌에서 연결계좌로 사용 중인 계좌는 삭제가 불가합니다.             |
+| A1070 | 대출 계좌에서 출금계좌로 사용 중인 계좌는 삭제가 불가합니다.             |
+| A1095 | 같은 통화 계좌만 이체가 가능합니다.                           |
+| A1010 | 거래고유번호가 유효하지 않습니다.                             |
+| A5004 | 원화 계좌만 가능합니다.                                  |
+| Q1000 | 그 이외에 에러 메시지                                   |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. |
