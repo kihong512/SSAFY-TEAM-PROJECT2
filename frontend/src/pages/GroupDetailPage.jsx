@@ -281,7 +281,7 @@ const GroupDetailPage = () => {
                     </Card>
 
                     {/* Split Action Widget */}
-                    <div className="split-action-widget">
+                    <div className="split-action-widget" onClick={() => navigate(`/groups/${id}/split`)} style={{ cursor: 'pointer' }}>
                         <div className="split-text">
                             <h3>N빵하기</h3>
                             <p>반달빵 & N명 구제</p>
