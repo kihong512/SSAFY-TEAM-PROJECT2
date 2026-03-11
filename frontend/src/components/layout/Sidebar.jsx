@@ -5,7 +5,7 @@ import { NavLink } from 'react-router-dom';
 const Sidebar = () => {
     const navItems = [
         { name: '홈', path: '/groups', icon: <Home size={20} /> },
-        { name: '그룹 생성', path: '/create', icon: <PlusSquare size={20} /> },
+        { name: '모임 생성', path: '/create', icon: <PlusSquare size={20} /> },
         { name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
         { name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
         { name: '프로필', path: '/profile', icon: <User size={20} /> },

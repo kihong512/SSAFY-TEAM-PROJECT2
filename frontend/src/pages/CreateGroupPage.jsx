@@ -86,6 +86,7 @@ const CreateGroupPage = () => {
                                     className="amount-input w-full"
                                     name="monthlyFee"
                                     placeholder="0"
+                                    step="10000"
                                     value={formData.monthlyFee}
                                     onChange={handleChange}
                                 />
