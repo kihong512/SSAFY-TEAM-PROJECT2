@@ -42,6 +42,7 @@ function App() {
             </Route>
 
             <Route element={<ProtectedRoute />}>
+              <Route path="timeline/map" element={<TimelineMapPage />} />
               <Route path="/" element={<Layout />}>
                 <Route index element={<Navigate to="/groups" replace />} />
                 <Route path="groups" element={<MainPage />} />
