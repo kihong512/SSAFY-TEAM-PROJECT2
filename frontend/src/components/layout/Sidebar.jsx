@@ -1,16 +1,24 @@
-﻿import React from 'react';
-import { AlignLeft, Home, PlusSquare, Shield, User, Wallet } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import React from 'react';
+import { NavLink, useParams, useLocation } from 'react-router-dom';
+import { Home, AlignLeft, PieChart, User, PlusSquare, Wallet, Shield } from 'lucide-react';
 
 const Sidebar = () => {
+    const { id } = useParams();
+    const location = useLocation();
+
+    // Derive groupId from params or URL path
+    const groupId = id || location.pathname.split('/')[2] || '1';
+
     const navItems = [
         { name: '홈', path: '/groups', icon: <Home size={20} /> },
         { name: '모임 생성', path: '/create', icon: <PlusSquare size={20} /> },
         { name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
         { name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
+        { name: 'N빵하기', path: `/groups/${groupId}/split`, icon: <PieChart size={20} /> },
         { name: '프로필', path: '/profile', icon: <User size={20} /> },
         { name: '보안 설정', path: '/profile/security', icon: <Shield size={20} /> },
     ];
+
 
     return (
         <aside className="sidebar">

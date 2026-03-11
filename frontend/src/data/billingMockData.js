@@ -880,4 +880,48 @@ export const sendBillingChargeReminder = async (groupId, chargeId, memberId) => 
     };
 };
 
+export const createBillingCharge = async (groupId, chargeData) => {
+    await delay(200);
+    const year = new Date().getFullYear();
+    const month = new Date().getMonth() + 1;
+    const monthKey = toMonthKey(year, month);
+    const chargeId = `event-${Date.now()}`;
+
+    if (!billingStore[groupId]) {
+        billingStore[groupId] = {};
+    }
+    if (!billingStore[groupId][monthKey]) {
+        billingStore[groupId][monthKey] = { charges: [] };
+    }
+
+    const newCharge = {
+        id: chargeId,
+        groupId,
+        type: 'event',
+        title: chargeData.title || 'N빵 정산',
+        description: chargeData.description || 'N빵 결과 등록',
+        month: monthKey,
+        dueDate: '',
+        createdAt: new Date().toISOString(),
+        status: 'open',
+        memberStatuses: chargeData.members.map(m => makeMemberStatus({
+            memberId: m.id,
+            memberName: m.name,
+            amountDue: m.amount,
+            amountPaid: 0,
+            avatar: m.avatar
+        })),
+        transactions: [],
+        totalDue: chargeData.members.reduce((sum, m) => sum + (m.amount || 0), 0),
+        totalPaid: 0,
+        unpaidCount: chargeData.members.length,
+        paidCount: 0,
+        remainingAmount: chargeData.members.reduce((sum, m) => sum + (m.amount || 0), 0),
+        paidRatePercent: 0,
+    };
+
+    billingStore[groupId][monthKey].charges.push(newCharge);
+    return clone(newCharge);
+};
+
 export { API_PATHS, toMonthKey, getMonthData };
