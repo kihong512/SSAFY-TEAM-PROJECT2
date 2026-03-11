@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
+import { useTimelineData } from '../timeline/TimelineDataContext';
 import {
     ArrowLeft, Bell, Menu, Plus,
     X,
@@ -30,6 +32,10 @@ import './TimelinePage.css';
 
 const TimelinePage = () => {
     const navigate = useNavigate();
+    const {
+        timelineData: sharedTimelineData,
+        setTimelineData: setSharedTimelineData,
+    } = useTimelineData();
 
     const [isImgModalOpen, setIsImgModalOpen] = useState(false);
     const [modalImages, setModalImages] = useState([]);
@@ -66,9 +72,13 @@ const TimelinePage = () => {
         date: '',
         time: '',
         address: '',
+        displayAddress: '',
+        location: null,
         amount: '',
         description: '',
-        images: []
+        images: [],
+        hashtags: [],
+        comments: [],
     });
 
     // Comment states
@@ -88,29 +98,21 @@ const TimelinePage = () => {
     const [isKakaoReady, setIsKakaoReady] = useState(false);
 
     useEffect(() => {
-        const loadKakaoSDK = () => {
-            if (window.kakao && window.kakao.maps) {
-                window.kakao.maps.load(() => setIsKakaoReady(true));
-                return;
-            }
+        let isMounted = true;
 
-            const script = document.createElement('script');
-            script.id = 'kakao-maps-sdk';
-            script.type = 'text/javascript';
-            script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=02a6d797564dc39607bf845d519992b8&libraries=services&autoload=false`;
+        loadKakaoMapsSdk()
+            .then(() => {
+                if (isMounted) {
+                    setIsKakaoReady(true);
+                }
+            })
+            .catch((error) => {
+                console.error('Failed to load Kakao Maps SDK', error);
+            });
 
-            script.onload = () => {
-                window.kakao.maps.load(() => setIsKakaoReady(true));
-            };
-
-            script.onerror = () => {
-                console.error('Failed to load Kakao Maps SDK');
-            };
-
-            document.head.appendChild(script);
+        return () => {
+            isMounted = false;
         };
-
-        loadKakaoSDK();
     }, []);
 
     const initialTimelineData = [
@@ -180,7 +182,10 @@ const TimelinePage = () => {
         }
     ];
 
-    const [timelineData, setTimelineData] = useState(initialTimelineData);
+    const [timelineData, setTimelineData] = [
+        sharedTimelineData ?? initialTimelineData,
+        setSharedTimelineData,
+    ];
 
     // Lock body scroll when any modal is open
     useEffect(() => {
@@ -216,10 +221,6 @@ const TimelinePage = () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [editCalendarView]);
-
-    const handleBack = () => {
-        navigate(-1);
-    };
 
     const openImgModal = (images, index) => {
         setModalImages(images);
@@ -463,9 +464,13 @@ const TimelinePage = () => {
             date: `${year}.${month}.${day}`,
             time: `${hours}:${minutes}`,
             address: '',
+            displayAddress: '',
+            location: null,
             amount: '',
             description: '',
-            images: []
+            images: [],
+            hashtags: [],
+            comments: [],
         });
         setEditViewDate(now);
         setEditCalendarView('days');
@@ -487,6 +492,10 @@ const TimelinePage = () => {
         const createdItem = {
             ...newItem,
             id: Date.now(),
+            displayAddress: newItem.displayAddress || newItem.address,
+            location: newItem.location ?? null,
+            hashtags: newItem.hashtags ?? [],
+            comments: newItem.comments ?? [],
             imageIcon: cameraSvg,
             imageText: '사진 업로드 하기',
             iconUrl: '📝'
@@ -629,6 +638,10 @@ const TimelinePage = () => {
 
     const searchPlaces = (keyword) => {
         if (!keyword.trim()) return;
+        if (!isKakaoReady && !(window.kakao && window.kakao.maps)) {
+            alert('지도를 아직 불러오는 중이에요. 잠시 후 다시 시도해주세요.');
+            return;
+        }
 
         const executeSearch = () => {
             try {
@@ -667,11 +680,25 @@ const TimelinePage = () => {
         const address = place.road_address_name || place.address_name;
         const placeName = place.place_name;
         const displayAddress = `${placeName} (${address})`;
+        const nextLocation = {
+            lat: Number(place.y),
+            lng: Number(place.x),
+        };
 
         if (placeSearchTarget === 'new') {
-            setNewItem(prev => ({ ...prev, address: displayAddress }));
+            setNewItem(prev => ({
+                ...prev,
+                address: displayAddress,
+                displayAddress,
+                location: nextLocation,
+            }));
         } else {
-            setEditingItem(prev => ({ ...prev, address: displayAddress }));
+            setEditingItem(prev => ({
+                ...prev,
+                address: displayAddress,
+                displayAddress,
+                location: nextLocation,
+            }));
         }
         setIsPlaceSearchOpen(false);
     };
@@ -924,9 +951,6 @@ const TimelinePage = () => {
         handleEditChange('time', result);
     };
 
-    // Grouping logic for rendering
-    let lastDate = null;
-
     return (
         <div className="timeline-page">
             <header className="detail-header desktop-only-flex">
@@ -953,6 +977,14 @@ const TimelinePage = () => {
                                     <path d="M19 4H5C3.89 4 3 4.9 3 6V20C3 21.1 3.89 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM19 20H5V10H19V20ZM19 8H5V6H19V8ZM7 12H9V14H7V12ZM11 12H13V14H11V12ZM15 12H17V14H15V12ZM7 16H9V18H7V16ZM11 16H13V18H11V16ZM15 16H17V18H15V16Z" />
                                 </svg>
                             </button>
+                            <button
+                                className="header-map-btn"
+                                type="button"
+                                onClick={() => navigate('/timeline/map')}
+                            >
+                                <MapPin size={18} />
+                                <span>지도</span>
+                            </button>
                             <button className="timeline-edit-btn desktop-only-flex" onClick={openCreateModal}>
                                 <img src={pencilSvg} alt="edit" className="pencil-icon" />
                             </button>
@@ -960,6 +992,9 @@ const TimelinePage = () => {
                     </div>
 
                     <div className="header-actions mobile-only-flex">
+                        <button className="icon-btn-sm timeline-map-mobile-btn" onClick={() => navigate('/timeline/map')}>
+                            <MapPin size={18} />
+                        </button>
                         <button className="icon-btn-sm" onClick={openCreateModal}>
                             <img src={pencilSvg} alt="edit" className="pencil-icon" style={{ width: '1.2rem', height: '1.2rem' }} />
                         </button>

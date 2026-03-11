@@ -12,9 +12,11 @@ import GroupDetailPage from './pages/GroupDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import ProfileSecurityPage from './pages/ProfileSecurityPage';
 import TimelinePage from './pages/TimelinePage';
+import TimelineMapPage from './pages/TimelineMapPage';
 import ExpenseHistoryPage from './pages/ExpenseHistoryPage';
 import TransferHistoryPage from './pages/TransferHistoryPage';
 import BillingStatusPage from './pages/BillingStatusPage';
+import { TimelineDataProvider } from './timeline/TimelineDataContext';
 import AutoTransferPage from './pages/AutoTransferPage';
 import AutoTransferSetupPage from './pages/AutoTransferSetupPage';
 import TransferPage from './pages/TransferPage';
@@ -25,39 +27,43 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/" element={<RootRedirect />} />
+        <TimelineDataProvider>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
 
-          <Route element={<PublicOnlyRoute />}>
-            <Route path="/onboarding" element={<OnboardingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/auth/callback" element={<AuthCallbackPage />} />
-          </Route>
-
-          <Route element={<MfaPendingRoute />}>
-            <Route path="/mfa/verify" element={<MfaVerifyPage />} />
-          </Route>
-
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Layout />}>
-              <Route index element={<Navigate to="/groups" replace />} />
-              <Route path="groups" element={<MainPage />} />
-              <Route path="create" element={<CreateGroupPage />} />
-              <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
-              <Route path="groups/:id" element={<GroupDetailPage />} />
-              <Route path="profile/transfer" element={<TransferPage />} />
-              <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
-              <Route path="profile/auto-transfer/setup" element={<AutoTransferSetupPage />} />
-              <Route path="profile/history" element={<TransferHistoryPage />} />
-              <Route path="profile/security" element={<ProfileSecurityPage />} />
-              <Route path="profile" element={<ProfilePage />} />
-              <Route path="timeline" element={<TimelinePage />} />
-              <Route path="billing" element={<BillingStatusPage />} />
+            <Route element={<PublicOnlyRoute />}>
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/auth/callback" element={<AuthCallbackPage />} />
             </Route>
-          </Route>
 
-          <Route path="*" element={<RootRedirect />} />
-        </Routes>
+            <Route element={<MfaPendingRoute />}>
+              <Route path="/mfa/verify" element={<MfaVerifyPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="timeline/map" element={<TimelineMapPage />} />
+              <Route path="/" element={<Layout />}>
+                <Route index element={<Navigate to="/groups" replace />} />
+                <Route path="groups" element={<MainPage />} />
+                <Route path="create" element={<CreateGroupPage />} />
+                <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
+                <Route path="groups/:id" element={<GroupDetailPage />} />
+                <Route path="profile/transfer" element={<TransferPage />} />
+                <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
+                <Route path="profile/auto-transfer/setup" element={<AutoTransferSetupPage />} />
+                <Route path="profile/history" element={<TransferHistoryPage />} />
+                <Route path="profile/security" element={<ProfileSecurityPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="timeline" element={<TimelinePage />} />
+                <Route path="billing" element={<BillingStatusPage />} />
+              </Route>
+            </Route>
+            
+            <Route path="*" element={<RootRedirect />} />
+
+          </Routes>
+        </TimelineDataProvider>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -57,7 +57,8 @@
 |-----|------|:----:|------|
 | `title` | String | O | 모임 이름 |
 | `description` | String | X | 모임 설명 |
-| `accountNo` | String | O | 연동할 모임 계좌 번호 |
+| `accountType` | String | O | 계좌 유형 (`PERSONAL`: 개인 계좌, `MEETING`: 모임 계좌) |
+| `accountNo` | String | O | 연동할 계좌 번호 |
 | `duesAmount` | Long | X | 정기 회비 금액 |
 | `duesDay` | Integer | X | 회비 납부일 (1~31) |
 
@@ -65,6 +66,7 @@
 {
   "title": "동호회 모임",
   "description": "매주 등산하는 모임입니다.",
+  "accountType": "MEETING",
   "accountNo": "123-456-789",
   "duesAmount": 30000,
   "duesDay": 15
