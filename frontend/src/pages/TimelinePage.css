@@ -73,6 +73,64 @@
     min-width: 0;
 }
 
+.header-title.clickable {
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.header-title.clickable:hover {
+    opacity: 0.8;
+}
+
+.chevron-down-icon {
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chevron-down-icon.rotate {
+    transform: rotate(180deg);
+}
+
+.timeline-group-selector {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.timeline-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: -12px;
+    /* Aligned with the title text since the title-group/selector padding starts there */
+    width: 200px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    z-index: 1000;
+    overflow: hidden;
+    animation: slideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.timeline-dropdown-item {
+    padding: 14px 20px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #4B5563;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.timeline-dropdown-item:hover {
+    background-color: #F8F9FA;
+    color: #111827;
+}
+
+.timeline-dropdown-item.active {
+    color: #E2886E;
+    background-color: #FEF4ED;
+    font-weight: 700;
+}
+
 .timeline-edit-btn {
     width: 28px;
     height: 28px;
@@ -127,7 +185,7 @@
 }
 
 .header-map-btn:hover {
-    transform: translateY(-1px);
+    transform: scale(1.05);
     background: #FFF;
 }
 
@@ -341,18 +399,8 @@
     align-items: center;
     gap: 8px;
     z-index: 1;
-    cursor: pointer;
-    transition: transform 0.3s;
     padding: 4px 12px;
     border-radius: 12px;
-}
-
-.summary-date-row:hover {
-    transform: scale(1.05);
-}
-
-.summary-date-row:hover .summary-date {
-    color: #E2886E;
 }
 
 .calendar-container {
@@ -375,11 +423,6 @@
 
 .calendar-container .svg-outline {
     fill: var(--icon-color);
-    transition: fill 0.2s;
-}
-
-.summary-date-row:hover .calendar-container .svg-outline {
-    fill: #E2886E;
 }
 
 .timeline-list {
