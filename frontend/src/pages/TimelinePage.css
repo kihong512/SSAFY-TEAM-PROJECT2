@@ -111,6 +111,30 @@
     transform: scale(1.1);
 }
 
+.header-map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid #E5DED4;
+    background: rgba(255, 255, 255, 0.78);
+    color: #111827;
+    font-size: 0.82rem;
+    font-weight: 800;
+    transition: transform 0.15s, background-color 0.15s;
+}
+
+.header-map-btn:hover {
+    transform: translateY(-1px);
+    background: #FFF;
+}
+
+.timeline-map-mobile-btn {
+    color: #E2886E;
+}
+
 .header-calendar-svg {
     width: 21px;
     height: 21px;
@@ -186,6 +210,10 @@
     .timeline-header .icon-btn-sm {
         background-color: #FBFBF9;
         border: none;
+    }
+
+    .header-map-btn {
+        display: none;
     }
 
     /* Pencil icon positioning specifically for mobile */
