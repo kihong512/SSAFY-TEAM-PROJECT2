@@ -145,7 +145,7 @@
 }
 
 .bank-selector:hover {
-    border-color: var(--color-primary);
+    border-color: #247649;
     background-color: #fcfdfe;
 }
 
@@ -240,7 +240,7 @@
 }
 
 .styled-input:focus {
-    border-color: var(--color-primary);
+    border-color: #247649;
     box-shadow: none;
 }
 
@@ -312,7 +312,7 @@
 
 .quick-amount-btns button:hover {
     background: var(--color-background);
-    color: var(--color-primary-dark);
+    color: #247649;
 }
 
 .balance-prediction {
@@ -322,7 +322,7 @@
     font-size: 0.85rem;
     color: var(--color-text-sub);
     padding: 8px 12px;
-    background: rgba(31, 110, 67, 0.04);
+    background: rgba(36, 121, 75, 0.04);
     border-radius: 12px;
     margin-top: 8px;
 }
@@ -346,7 +346,7 @@
 .main-transfer-btn {
     width: 100%;
     padding: 18px;
-    background: var(--color-primary);
+    background: #247649;
     color: white;
     border: none;
     border-radius: var(--radius-lg);
@@ -364,7 +364,7 @@
 }
 
 .text-primary {
-    color: var(--color-primary);
+    color: #247649;
 }
 
 @keyframes slideDown {
