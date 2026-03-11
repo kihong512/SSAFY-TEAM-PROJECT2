@@ -19,11 +19,10 @@
 
 | No | Method | URI | 설명 | 인증 필요 |
 |----|--------|-----|------|-----------|
-| 1 | GET | `/api/v1/accounts` | 등록된 계좌 목록 조회 | Y |
-| 2 | GET | `/api/v1/accounts/{accountId}/transactions` | 특정 계좌 거래 내역 조회 | Y |
-| 3 | POST | `/api/v1/accounts/{accountId}/verify/send` | 1원 인증 메일 발송 | Y |
-| 4 | POST | `/api/v1/accounts/{accountId}/verify/confirm` | 1원 인증 코드 확인 | Y |
-| 5 | POST | `/api/v1/accounts/{accountId}/transfer` | 계좌 이체 실행 | Y |
+| 1 | GET | `/api/v1/accounts/{accountId}/transactions` | 특정 계좌 거래 내역 조회 | Y |
+| 2 | POST | `/api/v1/accounts/{accountId}/verify/send` | 계좌 등록(1원 송금) | Y |
+| 3 | POST | `/api/v1/accounts/{accountId}/verify/confirm` | 계좌 1원 송금 검증 | Y |
+| 4 | POST | `/api/v1/accounts/{accountId}/transfer` | 계좌 이체 실행 | Y |
 
 ---
 
@@ -31,59 +30,7 @@
 
 ---
 
-### 1. 계좌 목록 조회
-
-**설명:** 사용자가 등록한 모든 계좌의 정보를 조회합니다.
-**인증 필요:** Y
-
-**비즈니스 로직**
-- 현재 로그인한 사용자의 ID를 기반으로 `account` 테이블에서 목록을 가져옵니다.
-- 각 계좌의 현재 잔액과 인증 상태를 포함합니다.
-
-#### 요청 (Request)
-
-- **Method:** `GET`
-- **URI:** `/api/v1/accounts`
-
-**Headers**
-
-| Key | Value | 필수 |
-|-----|-------|:----:|
-| Authorization | `Bearer {accessToken}` | O |
-
----
-
-#### 응답 (Response)
-
-**성공 응답** `200 OK`
-
-| 필드 | 타입 | 설명 |
-|-----|------|------|
-| `success` | Boolean | 요청 성공 여부 (`true`) |
-| `data` | List<Object> | 계좌 리스트 |
-| `data[].accountNo` | String | 계좌 번호 |
-| `data[].bankName` | String | 은행 명 |
-| `data[].accountBalance` | Long | 현재 잔액 |
-| `data[].isVerified` | Boolean | 계좌 인증 여부 |
-
-```json
-{
-  "success": true,
-  "data": [
-    {
-      "accountNo": "123-456-789",
-      "bankName": "SSAFY Bank",
-      "accountBalance": 1000000,
-      "isVerified": true
-    }
-  ],
-  "message": null
-}
-```
-
----
-
-### 2. 계좌 거래 내역 조회
+### 1. 계좌 거래 내역 조회
 
 **설명:** 특정 계좌의 입출금 내역을 상세 조회합니다.
 **인증 필요:** Y
@@ -109,6 +56,20 @@
 |---------|------|:----:|------|
 | `accountId` | Long | O | 조회할 계좌 ID |
 
+**Query Parameters**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|---------|------|:----:|------|
+| `year` | String | O | 조회 연도 (예: `2024`) |
+| `month` | String | O | 조회 월 (예: `04`) |
+| `transactionType` | String | X | 거래 유형 (`1`: 입금, `2`: 출금, 미입력 시 전체 조회) |
+
+**요청 예시**
+
+```
+GET /api/v1/accounts/1/transactions?year=2024&month=04&transactionType=2
+```
+
 ---
 
 #### 응답 (Response)
@@ -119,18 +80,22 @@
 |-----|------|------|
 | `success` | Boolean | 요청 성공 여부 (`true`) |
 | `data` | List<Object> | 거래 내역 리스트 |
-| `data[].transactionDate` | String | 거래 일자 (YYYY-MM-DD) |
-| `data[].transactionAmount` | Long | 거래 금액 |
-| `data[].transactionMemo` | String | 적요 및 메모 |
+| `data[].transactionDate` | String | 거래 날짜 (YYYY-MM-DD) |
+| `data[].transactionTime` | String | 거래 시간 (HH:mm:ss) |
+| `data[].transactionSummary` | String | 거래 제목 (적요) |
+| `data[].transactionBalance` | Long | 거래 금액 (음수: 출금, 양수: 입금) |
+| `data[].transactionAfterBalance` | Long | 거래 후 잔액 |
 
 ```json
 {
   "success": true,
   "data": [
     {
-      "transactionDate": "2024-03-09",
-      "transactionAmount": -50000,
-      "transactionMemo": "스타벅스"
+      "transactionDate": "2024-04-09",
+      "transactionTime": "12:35:00",
+      "transactionSummary": "급여",
+      "transactionBalance": 100000,
+      "transactionAfterBalance": 600000
     }
   ],
   "message": null
@@ -139,31 +104,19 @@
 
 ---
 
-### 3. 1원 인증 메일 발송
+### 2. 계좌 등록(1원 송금)
 
 **설명:** 계좌 검증을 위해 1원을 송금하고 입금자명에 인증 코드를 포함합니다.
 **인증 필요:** Y
 
 **비즈니스 로직**
 - SSAFY 금융망 API를 호출하여 해당 계좌로 1원을 이체합니다.
-- 입금자명에 3자리 숫자의 인증 코드를 포함하여 발송합니다.
+- 입금자명에 4자리 숫자의 인증 코드를 포함하여 발송합니다.
 
 #### 요청 (Request)
 
 - **Method:** `POST`
 - **URI:** `/api/v1/accounts/{accountId}/verify/send`
-
-**Request Body**
-
-| 필드 | 타입 | 필수 | 설명 |
-|-----|------|:----:|------|
-| `accountNo` | String | O | 인증받을 계좌 번호 |
-
-```json
-{
-  "accountNo": "123-456-789"
-}
-```
 
 ---
 
@@ -171,7 +124,7 @@
 
 | Method | URI | 설명 |
 |--------|-----|------|
-| `POST` | `/ssafy/api/v1/openDemandDepositAccount1WonVerification` | 1원 인증 메일 발송 |
+| `POST` | `https://finopenapi.ssafy.io/ssafy/api/v1/edu/accountAuth/openAccountAuth` | 계좌 등록(1원 송금) |
 
 ---
 
@@ -189,7 +142,7 @@
 
 ---
 
-### 4. 1원 인증 확인
+### 3. 계좌 1원 송금 검증
 
 **설명:** 입금된 1원의 입금자명에 포함된 인증 코드를 검증합니다.
 **인증 필요:** Y
@@ -207,11 +160,13 @@
 
 | 필드 | 타입 | 필수 | 설명 |
 |-----|------|:----:|------|
-| `authCode` | String | O | 3자리 인증 코드 |
+| `authCode` | String | O | 4자리 인증 코드 |
+| `authText` | String | O | 인증 텍스트 |
 
 ```json
 {
-  "authCode": "123"
+  "authCode": "1234",
+  "authText": "SSAFY"
 }
 ```
 
@@ -221,7 +176,7 @@
 
 | Method | URI | 설명 |
 |--------|-----|------|
-| `POST` | `/ssafy/api/v1/checkDemandDepositAccount1WonVerification` | 1원 인증 코드 확인 |
+| `POST` | `https://finopenapi.ssafy.io/ssafy/api/v1/edu/accountAuth/checkAuthCode` | 계좌 1원 송금 검증 |
 
 ---
 
@@ -239,7 +194,7 @@
 
 ---
 
-### 5. 계좌 이체
+### 4. 계좌 이체
 
 **설명:** 내 계좌에서 지정된 타 계좌로 금액을 이체합니다.
 **인증 필요:** Y
@@ -258,14 +213,14 @@
 | 필드 | 타입 | 필수 | 설명 |
 |-----|------|:----:|------|
 | `depositAccountNo` | String | O | 입금 계좌 번호 |
-| `amount` | Long | O | 이체 금액 |
-| `memo` | String | X | 이체 메모 |
+| `transactionBalance` | Long | O | 이체 금액 |
+| `withdrawalAccountNo` | String | O | 출금 계좌 번호 |
 
 ```json
 {
-  "depositAccountNo": "987-654-321",
-  "amount": 10000,
-  "memo": "모임 회비"
+  "depositAccountNo": "1234213213",
+  "transactionBalance": 10000,
+  "withdrawalAccountNo": "232222222"
 }
 ```
 
@@ -275,7 +230,7 @@
 
 | Method | URI | 설명 |
 |--------|-----|------|
-| `POST` | `/ssafy/api/v1/updateDemandDepositAccountTransfer` | 계좌 이체 실행 |
+| `POST` | `https://finopenapi.ssafy.io/ssafy/api/v1/edu/demandDeposit/updateDemandDepositAccountTransfer` | 계좌 이체 실행 |
 
 ---
 
@@ -286,9 +241,7 @@
 ```json
 {
   "success": true,
-  "data": {
-    "transactionUniqueNo": "TX12345678"
-  },
+  "data": null,
   "message": "이체가 완료되었습니다."
 }
 ```
