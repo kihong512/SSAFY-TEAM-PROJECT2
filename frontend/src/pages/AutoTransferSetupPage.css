@@ -193,6 +193,36 @@
     color: #247649;
 }
 
+.show-more-groups-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px;
+    background: transparent;
+    border: none;
+    color: #6c757d;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+    border-radius: 12px;
+}
+
+.show-more-groups-btn:hover {
+    background: rgba(0, 0, 0, 0.03);
+    color: #495057;
+}
+
+.show-more-icon {
+    transition: transform 0.3s;
+}
+
+.show-more-icon.open {
+    transform: rotate(180deg);
+}
+
 /* Bank Selector Styles */
 .bank-selector {
     display: flex;
