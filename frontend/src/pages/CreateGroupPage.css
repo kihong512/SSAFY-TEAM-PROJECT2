@@ -1,4 +1,12 @@
 /* Standardized header styles */
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    margin-bottom: 24px;
+}
+
 .header-back-btn {
     display: flex;
     align-items: center;
@@ -6,6 +14,8 @@
     cursor: pointer;
     color: var(--color-text-main);
     transition: opacity 0.2s;
+    margin-right: auto;
+    /* Ensure it stays on the left */
 }
 
 .header-back-btn:hover {
