@@ -40,7 +40,7 @@ const Sidebar = () => {
                     tt
                 </div>
                 <div>
-                    <div style={{ fontSize: '1rem', color: '#1A1A1A' }}>토모다치</div>
+                    <div style={{ fontSize: '1rem', color: '#1A1A1A' }}>또모다치</div>
                     <div style={{ fontSize: '0.75rem', color: '#999999', fontWeight: 500 }}>Ttomodachi</div>
                 </div>
             </div>
