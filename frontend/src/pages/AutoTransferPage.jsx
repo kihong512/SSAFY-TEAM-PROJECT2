@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Bell, Menu, Calendar, CreditCard, XCircle, AlertCircle } from 'lucide-react';
+import { ChevronLeft, Bell, Menu, Calendar, CreditCard, XCircle, AlertCircle, Plus, ChevronRight } from 'lucide-react';
 import Card from '../components/ui/Card';
 import './AutoTransferPage.css';
 
@@ -89,46 +89,59 @@ const AutoTransferPage = () => {
                     <p>등록된 자동이체는 지정된 날짜에 주계좌에서 자동으로 출금됩니다.</p>
                 </section>
 
-                <div className="transfer-list">
-                    {autoTransfers.length > 0 ? (
-                        autoTransfers.map((item) => (
-                            <Card key={item.id} className="transfer-card">
-                                <div className="transfer-card-header">
-                                    <h3 className="group-name">{item.groupName}</h3>
-                                    <button
-                                        className="cancel-btn"
-                                        onClick={() => handleCancelClick(item.id)}
-                                    >
-                                        <XCircle size={16} />
-                                        취소하기
-                                    </button>
-                                </div>
-                                <div className="next-payment-info">
-                                    다음 이체일은 <span>{getNextTransferDate(item.transferDay)}</span>입니다.
-                                </div>
-                                <div className="transfer-details">
-                                    <div className="detail-item">
-                                        <div className="detail-label">
-                                            <CreditCard size={14} />
-                                            이체 금액
-                                        </div>
-                                        <div className="detail-value">₩{item.amount}</div>
+                <button className="setup-trigger-card" onClick={() => navigate('/profile/auto-transfer/setup')}>
+                    <div className="setup-trigger-info">
+                        <span className="setup-trigger-title">자동이체 설정하기</span>
+                        <span className="setup-trigger-desc">새로운 자동이체를 등록하고 관리해보세요</span>
+                    </div>
+                    <div className="setup-trigger-icon">
+                        <Plus size={24} />
+                    </div>
+                </button>
+
+                <div className="list-section">
+                    <h3 className="transfer-section-title">자동이체 모임 목록</h3>
+                    <div className="transfer-list">
+                        {autoTransfers.length > 0 ? (
+                            autoTransfers.map((item) => (
+                                <Card key={item.id} className="transfer-card">
+                                    <div className="transfer-card-header">
+                                        <h3 className="group-name">{item.groupName}</h3>
+                                        <button
+                                            className="cancel-btn"
+                                            onClick={() => handleCancelClick(item.id)}
+                                        >
+                                            <XCircle size={16} />
+                                            취소하기
+                                        </button>
                                     </div>
-                                    <div className="detail-item">
-                                        <div className="detail-label">
-                                            <Calendar size={14} />
-                                            이체일
-                                        </div>
-                                        <div className="detail-value">매월 {item.transferDay}일</div>
+                                    <div className="next-payment-info">
+                                        다음 이체일은 <span>{getNextTransferDate(item.transferDay)}</span>입니다.
                                     </div>
-                                </div>
-                            </Card>
-                        ))
-                    ) : (
-                        <div className="empty-state">
-                            <p>등록된 자동이체 내역이 없습니다.</p>
-                        </div>
-                    )}
+                                    <div className="transfer-details">
+                                        <div className="detail-item">
+                                            <div className="detail-label">
+                                                <CreditCard size={14} />
+                                                이체 금액
+                                            </div>
+                                            <div className="detail-value">₩ {item.amount}</div>
+                                        </div>
+                                        <div className="detail-item">
+                                            <div className="detail-label">
+                                                <Calendar size={14} />
+                                                이체일
+                                            </div>
+                                            <div className="detail-value">매월 {item.transferDay}일</div>
+                                        </div>
+                                    </div>
+                                </Card>
+                            ))
+                        ) : (
+                            <div className="empty-state">
+                                <p>등록된 자동이체 내역이 없습니다.</p>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
