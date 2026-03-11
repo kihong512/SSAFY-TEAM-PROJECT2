@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Bell, Search } from 'lucide-react';
+import { Plus, Bell, Search, Menu } from 'lucide-react';
 import Card from '../components/ui/Card';
 import Avatar, { AvatarGroup } from '../components/ui/Avatar';
 import './MainPage.css';
@@ -50,63 +50,79 @@ const MainPage = () => {
     ];
 
     return (
-        <div className="main-page">
-            <header className="main-header">
-                <div>
-                    <h1 className="greeting">안녕하세요, 김하은님 👋</h1>
-                    <p className="greeting-sub">어떤 모임을 관리해볼까요?</p>
-                </div>
+        <div className="main-page-container">
+            {/* Desktop Header */}
+            <header className="detail-header desktop-only-flex">
+                <div style={{ flex: 1 }}></div>
                 <div className="header-actions">
-                    <button className="icon-btn"><Search size={24} /></button>
-                    <button className="icon-btn"><Bell size={24} /></button>
+                    <button className="icon-btn-sm"><Search size={20} /></button>
+                    <button className="icon-btn-sm"><Bell size={20} /></button>
+                    <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
 
-            <section className="group-list-section">
-                <div className="section-header">
-                    <h2>내 모임 <span className="count">{mockGroups.length}</span></h2>
-                    <button className="add-group-btn" onClick={() => navigate('/create')}>
-                        <Plus size={18} /> 새 모임
-                    </button>
+            {/* Mobile Sticky Header */}
+            <div className="main-sticky-header mobile-only-flex">
+                <div className="header-title" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#111827' }}>
+                    홈
+                </div>
+                <div className="header-actions">
+                    <button className="icon-btn-sm"><Search size={20} /></button>
+                    <button className="icon-btn-sm"><Bell size={20} /></button>
+                </div>
+            </div>
+
+            <div className="main-content-layout">
+                <div className="greeting-section">
+                    <h1 className="greeting">안녕하세요, 김하은님 👋</h1>
+                    <p className="greeting-sub">어떤 모임을 관리해볼까요?</p>
                 </div>
 
-                <div className="group-grid">
-                    {mockGroups.map(group => (
-                        <Card
-                            key={group.id}
-                            className="group-card"
-                            onClick={() => navigate(`/groups/${group.id}`)}
-                            style={{ borderLeft: `6px solid ${group.themeColor}` }}
-                        >
-                            <div className="group-card-header">
-                                <h3 className="group-name">{group.name}</h3>
-                                <div className="group-menu">•••</div>
-                            </div>
+                <section className="group-list-section">
+                    <div className="section-header">
+                        <h2>내 모임 <span className="count">{mockGroups.length}</span></h2>
+                        <button className="add-group-btn" onClick={() => navigate('/create')}>
+                            <Plus size={18} /> 새 모임
+                        </button>
+                    </div>
 
-                            <div className="group-balance">
-                                <span className="currency">₩</span>
-                                <span className="amount">{group.balance.toLocaleString()}</span>
-                            </div>
-
-                            <div className="group-footer">
-                                <AvatarGroup max={4} totalCount={group.totalMembers}>
-                                    {group.members.map(member => (
-                                        <Avatar
-                                            key={member.id}
-                                            name={member.name}
-                                            size="sm"
-                                            stacked
-                                        />
-                                    ))}
-                                </AvatarGroup>
-                                <div className="group-status">
-                                    <span className="status-dot"></span> 활성
+                    <div className="group-grid">
+                        {mockGroups.map(group => (
+                            <Card
+                                key={group.id}
+                                className="group-card"
+                                onClick={() => navigate(`/groups/${group.id}`)}
+                            >
+                                <div className="group-card-header">
+                                    <h3 className="group-name">{group.name}</h3>
+                                    <div className="group-menu">•••</div>
                                 </div>
-                            </div>
-                        </Card>
-                    ))}
-                </div>
-            </section>
+
+                                <div className="group-balance">
+                                    <span className="currency">₩</span>
+                                    <span className="amount">{group.balance.toLocaleString()}</span>
+                                </div>
+
+                                <div className="group-footer">
+                                    <AvatarGroup max={4} totalCount={group.totalMembers}>
+                                        {group.members.map(member => (
+                                            <Avatar
+                                                key={member.id}
+                                                name={member.name}
+                                                size="sm"
+                                                stacked
+                                            />
+                                        ))}
+                                    </AvatarGroup>
+                                    <div className="group-status">
+                                        <span className="status-dot" style={{ backgroundColor: group.themeColor }}></span> 활성
+                                    </div>
+                                </div>
+                            </Card>
+                        ))}
+                    </div>
+                </section>
+            </div>
         </div>
     );
 };

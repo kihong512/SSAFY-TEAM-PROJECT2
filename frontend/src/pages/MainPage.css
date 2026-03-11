@@ -1,46 +1,100 @@
-.main-page {
+.main-page-container {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-xxl);
+    gap: 12px;
+    padding: 0 20px 32px;
+    background-color: #F8F9FA;
+    min-height: 100vh;
 }
 
-.main-header {
+@media (min-width: 1024px) {
+    .main-page-container {
+        padding: 0;
+        gap: 8px;
+    }
+}
+
+/* Header (Desktop Enlarged) */
+.detail-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: #F8F9FA;
+    padding: 8px 0;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+}
+
+@media (max-width: 1023px) {
+    .detail-header {
+        display: none;
+    }
+}
+
+.main-sticky-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: #F8F9FA;
+    padding: 12px 20px;
+    margin-left: -20px;
+    margin-right: -20px;
+    width: calc(100% + 40px);
 }
 
-.greeting {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: var(--color-text-main);
-    margin-bottom: 4px;
-}
-
-.greeting-sub {
-    color: var(--color-text-sub);
-    font-size: 1rem;
+@media (min-width: 1024px) {
+    .main-sticky-header {
+        display: none;
+    }
 }
 
 .header-actions {
     display: flex;
-    gap: var(--spacing-sm);
+    align-items: center;
+    gap: 12px;
 }
 
-.icon-btn {
-    width: 44px;
-    height: 44px;
+.icon-btn-sm {
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    background-color: var(--color-surface);
-    color: var(--color-text-main);
-    box-shadow: var(--shadow-sm);
     display: flex;
     align-items: center;
     justify-content: center;
+    color: var(--color-text-main);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
 }
 
-.icon-btn:hover {
-    background-color: var(--color-background);
+.main-sticky-header .icon-btn-sm {
+    background-color: #F8F9FA;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+@media (min-width: 1024px) {
+    .icon-btn-sm:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+}
+
+.main-content-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.greeting-section {
+    margin-top: 12px;
 }
 
 .group-list-section {
@@ -105,13 +159,18 @@
     cursor: pointer;
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-lg);
-    border-left-width: 6px;
-    border-left-style: solid;
+    gap: var(--spacing-md);
+    padding: 24px;
+    background: white;
+    border-radius: 20px;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .group-card:hover {
     transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
 }
 
 .group-card-header {
