@@ -57,7 +57,7 @@
 }
 
 @media (max-width: 1023px) {
-    .content-title {
+    .auto-transfer-content .content-title {
         display: none;
         /* Already shown in sticky header on mobile */
     }
