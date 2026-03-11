@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Bell, Search, Menu } from 'lucide-react';
+import { Plus, Bell, Search, Menu, ChevronDown, ChevronUp } from 'lucide-react';
 import Card from '../components/ui/Card';
 import Avatar, { AvatarGroup } from '../components/ui/Avatar';
 import './MainPage.css';
@@ -46,8 +46,44 @@ const MainPage = () => {
                 { id: 2, name: '철민', avatar: '' },
             ],
             themeColor: 'var(--color-secondary)'
+        },
+        {
+            id: 4,
+            name: '동창회 모임',
+            balance: 2100000,
+            totalMembers: 15,
+            members: [
+                { id: 1, name: '성민', avatar: '' },
+                { id: 2, name: '유진', avatar: '' },
+            ],
+            themeColor: '#FF6B6B'
+        },
+        {
+            id: 5,
+            name: '디자인 스터디',
+            balance: 120000,
+            totalMembers: 4,
+            members: [
+                { id: 1, name: '하은', avatar: '' },
+                { id: 2, name: '소윤', avatar: '' },
+            ],
+            themeColor: '#4ECDC4'
+        },
+        {
+            id: 6,
+            name: '가족 여행 적금',
+            balance: 5600000,
+            totalMembers: 4,
+            members: [
+                { id: 1, name: '아빠', avatar: '' },
+                { id: 2, name: '엄마', avatar: '' },
+            ],
+            themeColor: '#FFA502'
         }
     ];
+
+    const [isExpanded, setIsExpanded] = useState(false);
+    const displayedGroups = isExpanded ? mockGroups : mockGroups.slice(0, 3);
 
     return (
         <div className="main-page-container">
@@ -88,7 +124,7 @@ const MainPage = () => {
                     </div>
 
                     <div className="group-grid">
-                        {mockGroups.map(group => (
+                        {displayedGroups.map(group => (
                             <Card
                                 key={group.id}
                                 className="group-card"
@@ -122,6 +158,18 @@ const MainPage = () => {
                             </Card>
                         ))}
                     </div>
+
+                    {mockGroups.length > 3 && (
+                        <div className="show-more-container">
+                            <button className="show-more-btn" onClick={() => setIsExpanded(!isExpanded)}>
+                                {isExpanded ? (
+                                    <>접기 <ChevronUp className="toggle-icon is-up" size={18} /></>
+                                ) : (
+                                    <>더보기 <ChevronDown className="toggle-icon is-down" size={18} /></>
+                                )}
+                            </button>
+                        </div>
+                    )}
                 </section>
             </div>
         </div>

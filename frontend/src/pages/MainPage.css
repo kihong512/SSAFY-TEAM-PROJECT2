@@ -258,3 +258,37 @@
     border-radius: 50%;
     background-color: var(--color-success);
 }
+
+.show-more-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+    margin-bottom: 24px;
+}
+
+.show-more-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 24px;
+    background-color: white;
+    border: 1px solid var(--color-border);
+    border-radius: 24px;
+    color: var(--color-text-sub);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s;
+}
+
+.show-more-btn:hover {
+    background-color: var(--color-surface);
+    color: var(--color-text-main);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.show-more-btn:hover .toggle-icon {
+    color: var(--color-primary);
+}
