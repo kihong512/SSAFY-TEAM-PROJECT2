@@ -20,6 +20,7 @@ const ProfilePage = () => {
         <div className="profile-page">
             {/* Top Header - Sticky */}
             <header className="detail-header">
+                <div style={{ flex: 1 }}></div>
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
                     <button className="icon-btn-sm"><Menu size={20} /></button>

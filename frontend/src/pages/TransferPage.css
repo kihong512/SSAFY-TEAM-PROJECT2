@@ -17,7 +17,7 @@
 /* Header & Back Button (Desktop Enlarged) */
 .detail-header {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
     position: sticky;
     top: 0;
