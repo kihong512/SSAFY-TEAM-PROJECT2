@@ -97,16 +97,31 @@
     margin-top: 12px;
 }
 
+.greeting {
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+    margin: 0;
+}
+
+.greeting-sub {
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+    margin-top: 8px;
+}
+
 .group-list-section {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-md);
+    gap: 8px;
+    /* Reduced from var(--spacing-md) */
 }
 
 .section-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    margin-bottom: 4px;
 }
 
 .section-header h2 {
@@ -115,6 +130,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    margin: 0;
 }
 
 .section-header .count {
@@ -132,9 +148,23 @@
     color: var(--color-primary);
     font-weight: 600;
     font-size: 0.875rem;
-    padding: 6px 12px;
-    border-radius: var(--radius-sm);
-    background-color: rgba(31, 110, 67, 0.1);
+    padding: 8px 16px;
+    border-radius: 20px;
+    background-color: white;
+    border: 1px solid rgba(31, 110, 67, 0.1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+    cursor: pointer;
+}
+
+.add-group-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    background-color: rgba(31, 110, 67, 0.02);
+}
+
+.add-group-btn svg {
+    color: var(--color-primary);
 }
 
 .group-grid {

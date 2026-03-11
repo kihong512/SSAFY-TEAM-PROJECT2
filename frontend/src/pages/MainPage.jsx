@@ -69,6 +69,7 @@ const MainPage = () => {
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Search size={20} /></button>
                     <button className="icon-btn-sm"><Bell size={20} /></button>
+                    <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </div>
 
