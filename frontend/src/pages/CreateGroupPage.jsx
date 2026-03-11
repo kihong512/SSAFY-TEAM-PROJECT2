@@ -27,7 +27,7 @@ const CreateGroupPage = () => {
         <div className="transfer-page-container">
             {/* Desktop Header */}
             <header className="detail-header desktop-only-flex">
-                <div className="at-header-back" onClick={() => navigate(-1)}>
+                <div className="header-back-btn" onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} />
                     <span>뒤로</span>
                 </div>
@@ -39,12 +39,12 @@ const CreateGroupPage = () => {
 
             {/* Mobile Header */}
             <header className="main-sticky-header mobile-only-flex" style={{ padding: '12px 20px' }}>
-                <div className="at-header-back" onClick={() => navigate(-1)} style={{ margin: 0 }}>
+                <div className="header-back-btn" onClick={() => navigate(-1)} style={{ margin: 0 }}>
                     <ChevronLeft size={24} />
-                    <span style={{ fontSize: '1.1rem' }}>뒤로</span>
                 </div>
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Bell size={20} /></button>
+                    <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
 

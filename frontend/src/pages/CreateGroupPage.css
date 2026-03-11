@@ -1,4 +1,16 @@
-/* Reuses properties from global styles and TransferPage.css where possible (.transfer-page-container, .detail-header, .transfer-content, .transfer-form-layout, .form-section, .section-label, .amount-input-wrapper) */
+/* Standardized header styles */
+.header-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    color: var(--color-text-main);
+    transition: opacity 0.2s;
+}
+
+.header-back-btn:hover {
+    opacity: 0.7;
+}
 
 .create-group-form {
     display: flex;
