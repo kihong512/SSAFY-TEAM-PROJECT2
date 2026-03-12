@@ -1,14 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { authApi, isAuthDevBypassEnabled } from './authApi';
 import { AuthContext } from './authContextValue';
 import { AUTH_STATUS } from './authStatus';
 
 export function AuthProvider({ children }) {
+    const location = useLocation();
+    const skipInitialRefreshRef = useRef(location.pathname === '/auth/callback');
     const [status, setStatus] = useState(AUTH_STATUS.LOADING);
     const [user, setUser] = useState(null);
     const [mfaChallenge, setMfaChallenge] = useState(null);
 
-    async function refreshAuthState({ showLoading = true } = {}) {
+    const refreshAuthState = useCallback(async ({ showLoading = true } = {}) => {
         if (showLoading) {
             setStatus(AUTH_STATUS.LOADING);
         }
@@ -17,6 +20,12 @@ export function AuthProvider({ children }) {
             const currentUser = await authApi.getCurrentUser();
             setUser(currentUser);
             setMfaChallenge(null);
+
+            if (currentUser?.mfaEnrollmentRequired) {
+                setStatus(AUTH_STATUS.MFA_ENROLL_REQUIRED);
+                return AUTH_STATUS.MFA_ENROLL_REQUIRED;
+            }
+
             setStatus(AUTH_STATUS.AUTHENTICATED);
             return AUTH_STATUS.AUTHENTICATED;
         } catch {
@@ -38,9 +47,13 @@ export function AuthProvider({ children }) {
             setStatus(AUTH_STATUS.UNAUTHENTICATED);
             return AUTH_STATUS.UNAUTHENTICATED;
         }
-    }
+    }, []);
 
     useEffect(() => {
+        if (skipInitialRefreshRef.current) {
+            return undefined;
+        }
+
         const timeoutId = window.setTimeout(() => {
             refreshAuthState();
         }, 0);
@@ -48,7 +61,7 @@ export function AuthProvider({ children }) {
         return () => {
             window.clearTimeout(timeoutId);
         };
-    }, []);
+    }, [refreshAuthState]);
 
     async function verifyMfa(input) {
         await authApi.verifyMfa(input);
@@ -56,14 +69,16 @@ export function AuthProvider({ children }) {
     }
 
     async function enableMfa(input) {
-        const result = await authApi.enableMfa(input);
-        await refreshAuthState({ showLoading: false });
-        return result;
+        return authApi.enableMfa(input);
+    }
+
+    async function deferMfaEnrollment() {
+        await authApi.deferMfaEnrollment();
+        return refreshAuthState({ showLoading: false });
     }
 
     async function disableMfa(input) {
         await authApi.disableMfa(input);
-        await refreshAuthState({ showLoading: false });
     }
 
     async function logout() {
@@ -79,6 +94,7 @@ export function AuthProvider({ children }) {
         mfaChallenge,
         devBypassEnabled: isAuthDevBypassEnabled,
         isAuthenticated: status === AUTH_STATUS.AUTHENTICATED,
+        isMfaEnrollRequired: status === AUTH_STATUS.MFA_ENROLL_REQUIRED,
         isMfaPending: status === AUTH_STATUS.MFA_PENDING,
         refreshAuthState,
         startSocialLogin: authApi.startSocialLogin,
@@ -86,6 +102,7 @@ export function AuthProvider({ children }) {
         getMfaStatus: authApi.getMfaStatus,
         startMfaSetup: authApi.startMfaSetup,
         enableMfa,
+        deferMfaEnrollment,
         regenerateBackupCodes: authApi.regenerateBackupCodes,
         disableMfa,
         logout,

@@ -39,4 +39,5 @@ out/
 # ---- 환경 변수 / 민감 정보 ----
 .env
 .env.*
+/src/main/resources/application-local.properties
 

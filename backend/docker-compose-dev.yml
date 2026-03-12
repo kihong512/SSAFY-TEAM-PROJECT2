@@ -17,5 +17,17 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
 
+  redis:
+    image: redis:7.4.2
+    container_name: ttomodachi-local-redis
+    command: redis-server --appendonly yes
+    environment:
+      TZ: Asia/Seoul
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+
 volumes:
   mysql-data:
+  redis-data:

@@ -1,0 +1,98 @@
+.mfa-flow-shell {
+    min-height: 100vh;
+    padding: var(--spacing-xl) var(--spacing-md);
+    background:
+        radial-gradient(circle at top left, rgba(31, 110, 67, 0.1), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(242, 140, 75, 0.12), transparent 26%),
+        #fafafc;
+}
+
+.mfa-flow-container {
+    width: min(100%, 1080px);
+    margin: 0 auto;
+}
+
+.mfa-flow-panel {
+    width: 100%;
+}
+
+.mfa-flow-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    margin-top: 28px;
+}
+
+.mfa-intro-grid {
+    display: grid;
+    grid-template-columns: 1.3fr minmax(280px, 360px);
+    gap: var(--spacing-lg);
+    margin-top: 28px;
+}
+
+.mfa-intro-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.mfa-intro-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.mfa-intro-item svg {
+    margin-top: 2px;
+    color: var(--color-primary);
+    flex-shrink: 0;
+}
+
+.mfa-intro-item h2,
+.mfa-intro-action-card h2 {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+}
+
+.mfa-intro-item p,
+.mfa-intro-action-card p {
+    margin-top: 6px;
+    color: var(--color-text-sub);
+    line-height: 1.6;
+}
+
+.mfa-intro-action-card {
+    justify-content: space-between;
+}
+
+.mfa-flow-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mfa-flow-footer {
+    display: flex;
+    justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+    .mfa-intro-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 767px) {
+    .mfa-flow-shell {
+        padding: var(--spacing-lg) var(--spacing-sm);
+    }
+
+    .mfa-flow-footer {
+        justify-content: stretch;
+    }
+
+    .mfa-flow-footer .btn {
+        width: 100%;
+    }
+}

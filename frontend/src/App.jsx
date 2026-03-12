@@ -2,7 +2,13 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import { AuthProvider } from './auth/AuthContext';
-import { MfaPendingRoute, ProtectedRoute, PublicOnlyRoute, RootRedirect } from './auth/AuthRoutes';
+import {
+  MfaEnrollmentRoute,
+  MfaPendingRoute,
+  ProtectedRoute,
+  PublicOnlyRoute,
+  RootRedirect,
+} from './auth/AuthRoutes';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import OnboardingPage from './pages/OnboardingPage';
 import LoginPage from './pages/LoginPage';
@@ -22,6 +28,8 @@ import AutoTransferSetupPage from './pages/AutoTransferSetupPage';
 import TransferPage from './pages/TransferPage';
 
 import MfaVerifyPage from './pages/MfaVerifyPage';
+import MfaIntroPage from './pages/MfaIntroPage';
+import MfaSetupPage from './pages/MfaSetupPage';
 
 function App() {
   return (
@@ -39,6 +47,11 @@ function App() {
 
             <Route element={<MfaPendingRoute />}>
               <Route path="/mfa/verify" element={<MfaVerifyPage />} />
+            </Route>
+
+            <Route element={<MfaEnrollmentRoute />}>
+              <Route path="/mfa/intro" element={<MfaIntroPage />} />
+              <Route path="/mfa/setup" element={<MfaSetupPage />} />
             </Route>
 
             <Route element={<ProtectedRoute />}>

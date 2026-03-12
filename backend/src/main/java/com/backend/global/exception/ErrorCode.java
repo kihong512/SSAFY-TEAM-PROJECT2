@@ -8,43 +8,48 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public enum ErrorCode {
 
-    // 공통
-    INVALID_INPUT(HttpStatus.BAD_REQUEST, "잘못된 입력입니다"),
-    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다"),
-    FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다"),
+    INVALID_INPUT(HttpStatus.BAD_REQUEST, "Invalid input."),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "Authentication is required."),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "You do not have permission."),
+    INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error."),
 
-    // 유저
-    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다"),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found."),
+    INVALID_PROVIDER(HttpStatus.BAD_REQUEST, "Unsupported social login provider."),
+    SOCIAL_EMAIL_REQUIRED(HttpStatus.BAD_REQUEST, "Social account email is required."),
+    TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "Authentication token expired."),
+    INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Refresh token is invalid."),
 
-    // 모임
-    MEETING_NOT_FOUND(HttpStatus.NOT_FOUND, "모임을 찾을 수 없습니다"),
-    NOT_MEETING_OWNER(HttpStatus.FORBIDDEN, "모임장만 가능한 작업입니다"),
-    MEETING_HAS_BALANCE(HttpStatus.BAD_REQUEST, "잔액이 남아있어 해산할 수 없습니다"),
+    MFA_CHALLENGE_EXPIRED(HttpStatus.UNAUTHORIZED, "MFA challenge expired."),
+    MFA_ALREADY_ENABLED(HttpStatus.CONFLICT, "MFA is already enabled."),
+    MFA_NOT_ENABLED(HttpStatus.BAD_REQUEST, "MFA is not enabled."),
+    INVALID_OTP_CODE(HttpStatus.BAD_REQUEST, "OTP code is invalid."),
+    INVALID_BACKUP_CODE(HttpStatus.BAD_REQUEST, "Backup code is invalid."),
+    MFA_SETUP_NOT_FOUND(HttpStatus.BAD_REQUEST, "MFA setup session not found."),
+    INVALID_MFA_DECISION(HttpStatus.BAD_REQUEST, "MFA decision is invalid."),
 
-    // 계좌
-    ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "계좌를 찾을 수 없습니다"),
-    INSUFFICIENT_BALANCE(HttpStatus.BAD_REQUEST, "잔액이 부족합니다"),
-    TRANSFER_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "이체 한도를 초과했습니다"),
+    MEETING_NOT_FOUND(HttpStatus.NOT_FOUND, "Meeting not found."),
+    NOT_MEETING_OWNER(HttpStatus.FORBIDDEN, "Only meeting owner can perform this action."),
+    MEETING_HAS_BALANCE(HttpStatus.BAD_REQUEST, "Meeting still has remaining balance."),
 
-    // 회비
-    ALREADY_PAID(HttpStatus.CONFLICT, "이미 납부 완료된 회비입니다"),
-    INVALID_FEE_STATUS(HttpStatus.BAD_REQUEST, "유효하지 않은 회비 상태입니다"),
-    FEE_ALREADY_PROCESSING(HttpStatus.CONFLICT, "이미 처리 중인 회비입니다"),
+    ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "Account not found."),
+    INSUFFICIENT_BALANCE(HttpStatus.BAD_REQUEST, "Insufficient balance."),
+    TRANSFER_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "Transfer limit exceeded."),
 
-    // 타임라인
-    ALREADY_PUBLISHED(HttpStatus.CONFLICT, "이미 작성 완료된 게시글입니다"),
-    IMAGE_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "이미지는 최대 10장까지 가능합니다"),
-    DRAFT_COMMENT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "임시작성 게시글에는 댓글 불가"),
+    ALREADY_PAID(HttpStatus.CONFLICT, "Fee already paid."),
+    INVALID_FEE_STATUS(HttpStatus.BAD_REQUEST, "Invalid fee status."),
+    FEE_ALREADY_PROCESSING(HttpStatus.CONFLICT, "Fee already processing."),
 
-    // 이미지
-    INVALID_FILE_EXTENSION(HttpStatus.BAD_REQUEST, "허용되지 않는 파일 확장자입니다"),
-    FILE_SIZE_EXCEEDED(HttpStatus.BAD_REQUEST, "파일 크기가 제한을 초과했습니다"),
-    FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일 업로드에 실패했습니다"),
-    FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "파일을 찾을 수 없습니다"),
+    ALREADY_PUBLISHED(HttpStatus.CONFLICT, "Post already published."),
+    IMAGE_LIMIT_EXCEEDED(HttpStatus.BAD_REQUEST, "Image upload limit exceeded."),
+    DRAFT_COMMENT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "Draft post does not allow comments."),
 
-    // SSAFY
-    SSAFY_API_ERROR(HttpStatus.BAD_GATEWAY, "금융 API 오류가 발생했습니다"),
-    SSAFY_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "금융 API 응답 시간 초과");
+    INVALID_FILE_EXTENSION(HttpStatus.BAD_REQUEST, "Invalid file extension."),
+    FILE_SIZE_EXCEEDED(HttpStatus.BAD_REQUEST, "File size exceeded."),
+    FILE_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "File upload failed."),
+    FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "File not found."),
+
+    SSAFY_API_ERROR(HttpStatus.BAD_GATEWAY, "SSAFY API error."),
+    SSAFY_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "SSAFY API timeout.");
 
     private final HttpStatus httpStatus;
     private final String message;
