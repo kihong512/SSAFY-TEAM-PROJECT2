@@ -38,22 +38,22 @@ public class UserCard extends BaseTimeEntity {
     @Column(nullable = false, length = 16)
     private String withdrawalAccountNo;
 
-    @Column(nullable = false, unique = true, length = 50)
-    private String cardUniqueNo; // SSAFY에서 부여한 고유 번호
-
     @Column(length = 100)
     private String cardName; // 사용자가 지정한 카드 별칭 (ERD: card_name)
 
+    @Column(nullable = false)
+    private Integer withdrawalDate; // 결제일 (1~31)
+
     @Builder
-    public UserCard(CardProduct cardProduct, User user, String cardNo, String cvc, String cardExpiryDate, String withdrawalAccountNo, String cardUniqueNo, String cardName) {
+    public UserCard(CardProduct cardProduct, User user, String cardNo, String cvc, String cardExpiryDate, String withdrawalAccountNo, String cardName, Integer withdrawalDate) {
         this.cardProduct = cardProduct;
         this.user = user;
         this.cardNo = cardNo;
         this.cvc = cvc;
         this.cardExpiryDate = cardExpiryDate;
         this.withdrawalAccountNo = withdrawalAccountNo;
-        this.cardUniqueNo = cardUniqueNo;
         this.cardName = cardName;
+        this.withdrawalDate = withdrawalDate;
     }
 
 

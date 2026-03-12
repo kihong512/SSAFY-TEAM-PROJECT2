@@ -36,7 +36,7 @@ public class User extends BaseTimeEntity {
     private String provider; // KAKAO, GOOGLE
 
     @Column(nullable = false, length = 100)
-    private String providerId; // 소셜 로그인의 고유 ID
+    private String providerId; // 소셜  로그인의 고유 ID
 
     @Builder
     public User(String userKey, String email, String phone, String name, String profileImg, String provider, String providerId) {

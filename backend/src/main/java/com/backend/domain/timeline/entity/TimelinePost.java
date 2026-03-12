@@ -47,8 +47,11 @@ public class TimelinePost extends BaseTimeEntity {
     private Double longitude;
     private String address;
 
+    @Column(length = 50)
+    private String transactionUniqueNo; // 관련 금융 거래 번호 (자동 생성글인 경우 필수)
+
     @Builder
-    public TimelinePost(Meeting meeting, User author, String title, String content, PostStatus status, LocalDateTime postDate, Double latitude, Double longitude, String address) {
+    public TimelinePost(Meeting meeting, User author, String title, String content, PostStatus status, LocalDateTime postDate, Double latitude, Double longitude, String address, String transactionUniqueNo) {
         this.meeting = meeting;
         this.author = author;
         this.title = title;
@@ -58,6 +61,7 @@ public class TimelinePost extends BaseTimeEntity {
         this.latitude = latitude;
         this.longitude = longitude;
         this.address = address;
+        this.transactionUniqueNo = transactionUniqueNo;
     }
 
     // AGENTS.md 4.4 & 6.1 원칙 준수: 상태 전이 메서드
