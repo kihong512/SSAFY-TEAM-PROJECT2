@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, Bell, Menu, Calendar, CreditCard, XCircle, AlertCircle, Plus, ChevronRight } from 'lucide-react';
 import Card from '../components/ui/Card';
+import charTransferImg from '../assets/char-transfer.png';
 import './AutoTransferPage.css';
 
 const AutoTransferPage = () => {
@@ -94,9 +95,7 @@ const AutoTransferPage = () => {
                         <span className="setup-trigger-title">자동이체 설정하기</span>
                         <span className="setup-trigger-desc">새로운 자동이체를 등록하고 관리해보세요</span>
                     </div>
-                    <div className="setup-trigger-icon">
-                        <Plus size={24} />
-                    </div>
+                    <img src={charTransferImg} alt="Transfer Character" className="setup-trigger-bg-img" />
                 </button>
 
                 <div className="list-section">

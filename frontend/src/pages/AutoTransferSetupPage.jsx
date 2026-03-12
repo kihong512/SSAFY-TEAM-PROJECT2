@@ -28,10 +28,15 @@ const AutoTransferSetupPage = () => {
     const [customDay, setCustomDay] = useState('');
     const [showBankList, setShowBankList] = useState(false);
 
+    const [showAllGroups, setShowAllGroups] = useState(false);
+
     // Mock groups that don't have auto-transfer set up
     const availableGroups = [
         { id: 1, name: '강남 맛집 탐방' },
         { id: 2, name: '러닝 크루 2기' },
+        { id: 3, name: '대학 동기 모임' },
+        { id: 4, name: '가족 여행 계모임' },
+        { id: 5, name: '독서 클럽' },
     ];
 
     useEffect(() => {
@@ -111,7 +116,7 @@ const AutoTransferSetupPage = () => {
                         <section className="form-section">
                             <label className="section-label">내 모임 목록</label>
                             <div className="group-grid">
-                                {availableGroups.map(group => (
+                                {(showAllGroups ? availableGroups : availableGroups.slice(0, 2)).map(group => (
                                     <div
                                         key={group.id}
                                         className={`group-item ${selectedGroup?.id === group.id ? 'selected' : ''}`}
@@ -123,6 +128,15 @@ const AutoTransferSetupPage = () => {
                                     </div>
                                 ))}
                             </div>
+                            {availableGroups.length > 2 && (
+                                <button
+                                    className="show-more-groups-btn"
+                                    onClick={() => setShowAllGroups(!showAllGroups)}
+                                >
+                                    <span>{showAllGroups ? '접기' : '더보기'}</span>
+                                    <ChevronDown size={16} className={`show-more-icon ${showAllGroups ? 'open' : ''}`} />
+                                </button>
+                            )}
                         </section>
                     ) : (
                         <>

@@ -88,7 +88,7 @@
 }
 
 .transfer-content {
-    padding: 24px 20px;
+    padding: 12px 20px 24px;
     flex: 1;
 }
 
@@ -101,7 +101,7 @@
 
 .tab-container {
     display: flex;
-    background: #E9ECEF;
+    background: #EEF1F1;
     padding: 4px;
     border-radius: 14px;
     margin-bottom: 30px;
@@ -165,9 +165,9 @@
 }
 
 .group-item.selected {
-    border-color: #1F6E43;
+    border-color: #247649;
     background: #F1F8F4;
-    box-shadow: 0 4px 15px rgba(31, 110, 67, 0.1);
+    box-shadow: 0 4px 15px rgba(36, 121, 75, 0.1);
 }
 
 .group-icon {
@@ -178,7 +178,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #1F6E43;
+    color: #247649;
     margin-right: 16px;
 }
 
@@ -190,7 +190,37 @@
 
 .check-icon {
     margin-left: auto;
-    color: #1F6E43;
+    color: #247649;
+}
+
+.show-more-groups-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px;
+    background: transparent;
+    border: none;
+    color: #6c757d;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+    border-radius: 12px;
+}
+
+.show-more-groups-btn:hover {
+    background: rgba(0, 0, 0, 0.03);
+    color: #495057;
+}
+
+.show-more-icon {
+    transition: transform 0.3s;
+}
+
+.show-more-icon.open {
+    transform: rotate(180deg);
 }
 
 /* Bank Selector Styles */
@@ -302,7 +332,7 @@
     align-items: center;
     gap: 6px;
     padding: 12px 20px;
-    color: #1F6E43;
+    color: #247649;
     font-size: 0.95rem;
     font-weight: 600;
 }
@@ -377,9 +407,9 @@
 }
 
 .day-btn.selected {
-    background: #1F6E43;
+    background: #247649;
     color: white;
-    border-color: #1F6E43;
+    border-color: #247649;
 }
 
 .day-custom-wrapper {
@@ -394,7 +424,7 @@
 }
 
 .day-custom-wrapper.selected {
-    border-color: #1F6E43;
+    border-color: #247649;
 }
 
 .day-custom-input {
@@ -414,15 +444,13 @@
 
 /* Footer Styles */
 .transfer-footer {
-    padding: 20px;
-    background: white;
-    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.05);
+    margin-top: 20px;
 }
 
 .main-transfer-btn {
     width: 100%;
     padding: 18px;
-    background: #1F6E43;
+    background: #247649;
     color: white;
     border: none;
     border-radius: 18px;

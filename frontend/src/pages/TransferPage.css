@@ -1,7 +1,7 @@
 .transfer-page-container {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
     padding: 0 20px 32px;
     background-color: #F8F9FA;
     min-height: 100vh;
@@ -17,7 +17,7 @@
 /* Header & Back Button (Desktop Enlarged) */
 .detail-header {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
     position: sticky;
     top: 0;
@@ -68,7 +68,7 @@
     .detail-header .icon-btn-sm {
         background-color: #F8F9FA;
         border: 1px solid rgba(0, 0, 0, 0.04);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        box-shadow: none;
     }
 }
 
@@ -108,7 +108,7 @@
     font-size: 1.5rem;
     font-weight: 800;
     color: var(--color-text-main);
-    margin-top: 12px;
+    margin-top: 6px;
 }
 
 .transfer-form-layout {
@@ -145,7 +145,7 @@
 }
 
 .bank-selector:hover {
-    border-color: var(--color-primary);
+    border-color: #247649;
     background-color: #fcfdfe;
 }
 
@@ -185,7 +185,7 @@
     right: 0;
     background: white;
     border-radius: var(--radius-lg);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    box-shadow: none;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 12px;
@@ -212,7 +212,7 @@
     color: white;
     font-weight: 800;
     font-size: 1.1rem;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    box-shadow: none;
 }
 
 .bank-grid-item span {
@@ -240,8 +240,8 @@
 }
 
 .styled-input:focus {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 4px rgba(31, 110, 67, 0.05);
+    border-color: #247649;
+    box-shadow: none;
 }
 
 .input-deco-icon {
@@ -312,7 +312,7 @@
 
 .quick-amount-btns button:hover {
     background: var(--color-background);
-    color: var(--color-primary-dark);
+    color: #247649;
 }
 
 .balance-prediction {
@@ -322,7 +322,7 @@
     font-size: 0.85rem;
     color: var(--color-text-sub);
     padding: 8px 12px;
-    background: rgba(31, 110, 67, 0.04);
+    background: rgba(36, 121, 75, 0.04);
     border-radius: 12px;
     margin-top: 8px;
 }
@@ -346,14 +346,14 @@
 .main-transfer-btn {
     width: 100%;
     padding: 18px;
-    background: var(--color-primary);
+    background: #247649;
     color: white;
     border: none;
     border-radius: var(--radius-lg);
     font-size: 1.1rem;
     font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 10px 20px rgba(31, 110, 67, 0.2);
+    box-shadow: none;
     transition: all 0.2s;
 }
 
@@ -364,7 +364,7 @@
 }
 
 .text-primary {
-    color: var(--color-primary);
+    color: #247649;
 }
 
 @keyframes slideDown {

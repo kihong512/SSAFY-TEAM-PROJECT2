@@ -26,7 +26,7 @@ import { TimelineDataProvider } from './timeline/TimelineDataContext';
 import AutoTransferPage from './pages/AutoTransferPage';
 import AutoTransferSetupPage from './pages/AutoTransferSetupPage';
 import TransferPage from './pages/TransferPage';
-
+import SplitExpensePage from './pages/SplitExpensePage';
 import MfaVerifyPage from './pages/MfaVerifyPage';
 import MfaIntroPage from './pages/MfaIntroPage';
 import MfaSetupPage from './pages/MfaSetupPage';
@@ -61,20 +61,21 @@ function App() {
                 <Route path="groups" element={<MainPage />} />
                 <Route path="create" element={<CreateGroupPage />} />
                 <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
+                <Route path="groups/:id/split" element={<SplitExpensePage />} />
                 <Route path="groups/:id" element={<GroupDetailPage />} />
+                <Route path="split" element={<Navigate to="/groups/1/split" replace />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="profile/security" element={<ProfileSecurityPage />} />
                 <Route path="profile/transfer" element={<TransferPage />} />
                 <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
                 <Route path="profile/auto-transfer/setup" element={<AutoTransferSetupPage />} />
                 <Route path="profile/history" element={<TransferHistoryPage />} />
-                <Route path="profile/security" element={<ProfileSecurityPage />} />
-                <Route path="profile" element={<ProfilePage />} />
                 <Route path="timeline" element={<TimelinePage />} />
                 <Route path="billing" element={<BillingStatusPage />} />
               </Route>
             </Route>
-            
-            <Route path="*" element={<RootRedirect />} />
 
+            <Route path="*" element={<RootRedirect />} />
           </Routes>
         </TimelineDataProvider>
       </AuthProvider>
