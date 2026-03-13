@@ -37,6 +37,7 @@
 | `POST` | `/api/v1/auth/mfa/backup-codes/regenerate` | 백업 코드 재발급 | Y |
 | `POST` | `/api/v1/auth/mfa/disable` | MFA 비활성화 | Y |
 | `POST` | `/api/v1/auth/mfa/decision` | 첫 로그인 MFA 권유에서 나중에 하기 저장 | Y |
+| `DELETE` | `/api/v1/auth/withdrawal` | 회원 탈퇴 | Y |
 
 ## 상세 API
 
@@ -305,3 +306,22 @@ challenge 가 없거나 만료되면:
 | `INVALID_BACKUP_CODE` | 백업 코드 불일치 |
 | `MFA_SETUP_NOT_FOUND` | MFA setup 세션 없음 |
 | `INVALID_MFA_DECISION` | 허용되지 않은 MFA decision |
+### 13. 회원 탈퇴
+
+- Method: `DELETE`
+- URI: `/api/v1/auth/withdrawal`
+- 필요 헤더: `X-CSRF-TOKEN`
+
+동작:
+- 사용자의 모든 개인 정보 및 연동 데이터 삭제 (또는 비식별화)
+- Redis 세션 및 쿠키 만료 처리
+
+성공 응답:
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "회원 탈퇴가 완료되었습니다."
+}
+```

@@ -21,8 +21,11 @@
 |----|--------|-----|------|-----------|
 | 1 | POST | `/api/v1/meetings` | 새 모임 생성 | Y |
 | 2 | PATCH | `/api/v1/meetings/{meetingId}` | 모임 정보 수정 | Y |
-| 3 | GET | `/api/v1/meetings/{meetingId}` | 모임 상세 정보 및 멤버 조회 | Y |
+| 3 | GET | `/api/v1/meetings/{meetingId}` | 모임 상세 정보 조회 | Y |
 | 4 | POST | `/api/v1/meetings/join` | 초대 코드로 모임 참여 | Y |
+| 5 | GET | `/api/v1/meetings` | 참여 중인 모임 목록 조회 | Y |
+| 6 | DELETE | `/api/v1/meetings/{meetingId}` | 모임 삭제 (Soft Delete) | Y |
+| 7 | GET | `/api/v1/meetings/{meetingId}/members` | 모임 멤버 목록 조회 | Y |
 
 ---
 
@@ -57,8 +60,6 @@
 |-----|------|:----:|------|
 | `title` | String | O | 모임 이름 |
 | `description` | String | X | 모임 설명 |
-| `accountType` | String | O | 계좌 유형 (`PERSONAL`: 개인 계좌, `MEETING`: 모임 계좌) |
-| `accountNo` | String | O | 연동할 계좌 번호 |
 | `duesAmount` | Long | X | 정기 회비 금액 |
 | `duesDay` | Integer | X | 회비 납부일 (1~31) |
 
@@ -66,8 +67,6 @@
 {
   "title": "동호회 모임",
   "description": "매주 등산하는 모임입니다.",
-  "accountType": "MEETING",
-  "accountNo": "123-456-789",
   "duesAmount": 30000,
   "duesDay": 15
 }
@@ -244,3 +243,90 @@
 ```
 
 ---
+
+### 5. 참여 중인 모임 목록 조회
+
+**설명:** 현재 로그인한 사용자가 참여하고 있는 전체 모임 목록을 조회합니다.
+**인증 필요:** Y
+
+#### 요청 (Request)
+
+- **Method:** `GET`
+- **URI:** `/api/v1/meetings`
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "meetingId": 1,
+      "title": "동호회 모임",
+      "memberNames": ["김싸피", "이싸피", "박싸피"],
+      "role": "LEADER"
+    }
+  ],
+  "message": null
+}
+```
+
+---
+
+### 6. 모임 삭제
+
+**설명:** 모임을 삭제 처리합니다. (실제 삭제가 아닌 `status`를 `DELETED`로 변경하는 Soft Delete)
+**인증 필요:** Y
+
+**비즈니스 로직**
+- 요청자가 해당 모임의 `LEADER`인지 확인합니다.
+- 모임의 상태를 `DELETED`로 변경합니다.
+
+#### 요청 (Request)
+
+- **Method:** `DELETE`
+- **URI:** `/api/v1/meetings/{meetingId}`
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "모임이 삭제되었습니다."
+}
+```
+
+---
+
+### 7. 모임 멤버 목록 조회
+
+**설명:** 특정 모임에 가입된 모든 멤버의 목록을 조회합니다.
+**인증 필요:** Y
+
+#### 요청 (Request)
+
+- **Method:** `GET`
+- **URI:** `/api/v1/meetings/{meetingId}/members`
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "userId": 1,
+      "userName": "김싸피",
+      "profileImg": "https://...",
+    }
+  ],
+  "message": null
+}
+```
