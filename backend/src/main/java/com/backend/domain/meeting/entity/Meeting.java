@@ -43,7 +43,7 @@ public class Meeting extends BaseTimeEntity {
     private String inviteCode;
 
     @Builder
-    public Meeting(String title, String description, String coverImg, Long duesAmount, Integer duesDay, Double lateInterestRate) {
+    private Meeting(String title, String description, String coverImg, Long duesAmount, Integer duesDay, Double lateInterestRate) {
         this.title = title;
         this.description = description;
         this.coverImg = coverImg;
@@ -52,6 +52,17 @@ public class Meeting extends BaseTimeEntity {
         this.lateInterestRate = lateInterestRate != null ? lateInterestRate : 0.0;
         this.status = "ACTIVE";
         this.inviteCode = UUID.randomUUID().toString();
+    }
+
+    public static Meeting create(String title, String description, String coverImg, Long duesAmount, Integer duesDay, Double lateInterestRate) {
+        return Meeting.builder()
+                .title(title)
+                .description(description)
+                .coverImg(coverImg)
+                .duesAmount(duesAmount)
+                .duesDay(duesDay)
+                .lateInterestRate(lateInterestRate)
+                .build();
     }
 
     public void updateInfo(String title, String description, String coverImg, Long duesAmount, Integer duesDay, Double lateInterestRate) {

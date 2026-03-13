@@ -37,12 +37,21 @@ public class FeeEvent extends BaseTimeEntity {
     private FeeStatus status; // PENDING, COMPLETED
 
     @Builder
-    public FeeEvent(Meeting meeting, FeeType type, Long totalAmount, String description) {
+    private FeeEvent(Meeting meeting, FeeType type, Long totalAmount, String description) {
         this.meeting = meeting;
         this.type = type;
         this.totalAmount = totalAmount;
         this.description = description;
         this.status = FeeStatus.PENDING;
+    }
+
+    public static FeeEvent create(Meeting meeting, FeeType type, Long totalAmount, String description) {
+        return FeeEvent.builder()
+                .meeting(meeting)
+                .type(type)
+                .totalAmount(totalAmount)
+                .description(description)
+                .build();
     }
 
     public void complete() {

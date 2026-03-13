@@ -49,7 +49,7 @@ public class AccountTransaction extends BaseTimeEntity {
     private String transactionSummary; // 거래요약
 
     @Builder
-    public AccountTransaction(Account account, String transactionUniqueNo, String transactionDate, String transactionTime, String transactionType, String transactionTypeName, String transactionAccountNo, Long transactionBalance, Long transactionAfterBalance, String transactionSummary) {
+    private AccountTransaction(Account account, String transactionUniqueNo, String transactionDate, String transactionTime, String transactionType, String transactionTypeName, String transactionAccountNo, Long transactionBalance, Long transactionAfterBalance, String transactionSummary) {
         this.account = account;
         this.transactionUniqueNo = transactionUniqueNo;
         this.transactionDate = transactionDate;
@@ -60,5 +60,20 @@ public class AccountTransaction extends BaseTimeEntity {
         this.transactionBalance = transactionBalance;
         this.transactionAfterBalance = transactionAfterBalance;
         this.transactionSummary = transactionSummary;
+    }
+
+    public static AccountTransaction create(Account account, String transactionUniqueNo, String transactionDate, String transactionTime, String transactionType, String transactionTypeName, String transactionAccountNo, Long transactionBalance, Long transactionAfterBalance, String transactionSummary) {
+        return AccountTransaction.builder()
+                .account(account)
+                .transactionUniqueNo(transactionUniqueNo)
+                .transactionDate(transactionDate)
+                .transactionTime(transactionTime)
+                .transactionType(transactionType)
+                .transactionTypeName(transactionTypeName)
+                .transactionAccountNo(transactionAccountNo)
+                .transactionBalance(transactionBalance)
+                .transactionAfterBalance(transactionAfterBalance)
+                .transactionSummary(transactionSummary)
+                .build();
     }
 }

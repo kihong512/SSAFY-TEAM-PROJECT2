@@ -38,13 +38,23 @@ public class AutoTransfer extends BaseTimeEntity {
     private String withdrawalAccount; // 출금 계좌
 
     @Builder
-    public AutoTransfer(User user, Integer transferDay, Long amount, String depositAccount, String withdrawalAccount) {
+    private AutoTransfer(User user, Integer transferDay, Long amount, String depositAccount, String withdrawalAccount) {
         this.user = user;
         this.transferDay = transferDay;
         this.amount = amount;
         this.depositAccount = depositAccount;
         this.withdrawalAccount = withdrawalAccount;
         this.status = "ACTIVE";
+    }
+
+    public static AutoTransfer create(User user, Integer transferDay, Long amount, String depositAccount, String withdrawalAccount) {
+        return AutoTransfer.builder()
+                .user(user)
+                .transferDay(transferDay)
+                .amount(amount)
+                .depositAccount(depositAccount)
+                .withdrawalAccount(withdrawalAccount)
+                .build();
     }
 
     public void updateStatus(String status) {

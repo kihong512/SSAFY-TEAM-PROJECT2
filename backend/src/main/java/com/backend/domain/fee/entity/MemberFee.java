@@ -45,12 +45,20 @@ public class MemberFee extends BaseTimeEntity {
     private Long interestAmount; // 누적 연체 이자
 
     @Builder
-    public MemberFee(FeeEvent feeEvent, MeetingMember meetingMember, Long amount) {
+    private MemberFee(FeeEvent feeEvent, MeetingMember meetingMember, Long amount) {
         this.feeEvent = feeEvent;
         this.meetingMember = meetingMember;
         this.amount = amount;
         this.status = FeeStatus.PENDING;
         this.interestAmount = 0L;
+    }
+
+    public static MemberFee create(FeeEvent feeEvent, MeetingMember meetingMember, Long amount) {
+        return MemberFee.builder()
+                .feeEvent(feeEvent)
+                .meetingMember(meetingMember)
+                .amount(amount)
+                .build();
     }
 
     // AGENTS.md 4.4 원칙 준수: 상태 전이 메서드

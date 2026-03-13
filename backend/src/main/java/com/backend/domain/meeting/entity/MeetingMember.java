@@ -38,12 +38,20 @@ public class MeetingMember extends BaseTimeEntity {
     private String status; // ACTIVE, LEFT
 
     @Builder
-    public MeetingMember(Meeting meeting, User user, MeetingRole role) {
+    private MeetingMember(Meeting meeting, User user, MeetingRole role) {
         this.meeting = meeting;
         this.user = user;
         this.role = role;
         this.joinedAt = LocalDateTime.now();
         this.status = "ACTIVE";
+    }
+
+    public static MeetingMember create(Meeting meeting, User user, MeetingRole role) {
+        return MeetingMember.builder()
+                .meeting(meeting)
+                .user(user)
+                .role(role)
+                .build();
     }
 
     public void leave() {

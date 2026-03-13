@@ -32,7 +32,7 @@ public class TimelineComment extends BaseTimeEntity {
     private String content;
 
     @Builder
-    public TimelineComment(TimelinePost post, User author, String content) {
+    private TimelineComment(TimelinePost post, User author, String content) {
         // AGENTS.md 6.1 원칙 준수: DRAFT 게시글에는 댓글 불가
         if (post.getStatus() == PostStatus.DRAFT) {
             throw new BusinessException(ErrorCode.DRAFT_COMMENT_NOT_ALLOWED);
@@ -40,6 +40,14 @@ public class TimelineComment extends BaseTimeEntity {
         this.post = post;
         this.author = author;
         this.content = content;
+    }
+
+    public static TimelineComment create(TimelinePost post, User author, String content) {
+        return TimelineComment.builder()
+                .post(post)
+                .author(author)
+                .content(content)
+                .build();
     }
 
     public void updateContent(String content) {

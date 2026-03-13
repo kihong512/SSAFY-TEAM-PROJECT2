@@ -28,9 +28,17 @@ public class PostImage extends BaseTimeEntity {
     private Integer sortOrder;
 
     @Builder
-    public PostImage(TimelinePost post, String imageUrl, Integer sortOrder) {
+    private PostImage(TimelinePost post, String imageUrl, Integer sortOrder) {
         this.post = post;
         this.imageUrl = imageUrl;
         this.sortOrder = sortOrder != null ? sortOrder : 0;
+    }
+
+    public static PostImage create(TimelinePost post, String imageUrl, Integer sortOrder) {
+        return PostImage.builder()
+                .post(post)
+                .imageUrl(imageUrl)
+                .sortOrder(sortOrder)
+                .build();
     }
 }

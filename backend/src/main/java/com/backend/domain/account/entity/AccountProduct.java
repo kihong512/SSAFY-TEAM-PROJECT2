@@ -36,12 +36,23 @@ public class AccountProduct extends BaseTimeEntity {
     private String accountProductTypeName;
 
     @Builder
-    public AccountProduct(String accountProductCode, String bankCode, String accountProductName, String accountProductDescription, String accountProductTypeCode, String accountProductTypeName) {
+    private AccountProduct(String accountProductCode, String bankCode, String accountProductName, String accountProductDescription, String accountProductTypeCode, String accountProductTypeName) {
         this.accountProductCode = accountProductCode;
         this.bankCode = bankCode;
         this.accountProductName = accountProductName;
         this.accountProductDescription = accountProductDescription;
         this.accountProductTypeCode = accountProductTypeCode;
         this.accountProductTypeName = accountProductTypeName;
+    }
+
+    public static AccountProduct create(String accountProductCode, String bankCode, String accountProductName, String accountProductDescription, String accountProductTypeCode, String accountProductTypeName) {
+        return AccountProduct.builder()
+                .accountProductCode(accountProductCode)
+                .bankCode(bankCode)
+                .accountProductName(accountProductName)
+                .accountProductDescription(accountProductDescription)
+                .accountProductTypeCode(accountProductTypeCode)
+                .accountProductTypeName(accountProductTypeName)
+                .build();
     }
 }

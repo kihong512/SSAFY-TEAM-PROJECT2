@@ -34,12 +34,21 @@ public class Notification extends BaseTimeEntity {
     private boolean isRead;
 
     @Builder
-    public Notification(User user, String type, String title, String body) {
+    private Notification(User user, String type, String title, String body) {
         this.user = user;
         this.type = type;
         this.title = title;
         this.body = body;
         this.isRead = false;
+    }
+
+    public static Notification create(User user, String type, String title, String body) {
+        return Notification.builder()
+                .user(user)
+                .type(type)
+                .title(title)
+                .body(body)
+                .build();
     }
 
     public void markAsRead() {

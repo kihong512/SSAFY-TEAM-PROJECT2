@@ -54,7 +54,7 @@ public class CardPayment extends BaseTimeEntity {
     private String status; // APPROVED, CANCELED
 
     @Builder
-    public CardPayment(UserCard userCard, Account account, String transactionUniqueNo, String transactionDate, String transactionTime, Long paymentBalance, String merchantId, String merchantName, String categoryId, String categoryName) {
+    private CardPayment(UserCard userCard, Account account, String transactionUniqueNo, String transactionDate, String transactionTime, Long paymentBalance, String merchantId, String merchantName, String categoryId, String categoryName) {
         this.userCard = userCard;
         this.account = account;
         this.transactionUniqueNo = transactionUniqueNo;
@@ -66,6 +66,21 @@ public class CardPayment extends BaseTimeEntity {
         this.categoryId = categoryId;
         this.categoryName = categoryName;
         this.status = "APPROVED";
+    }
+
+    public static CardPayment create(UserCard userCard, Account account, String transactionUniqueNo, String transactionDate, String transactionTime, Long paymentBalance, String merchantId, String merchantName, String categoryId, String categoryName) {
+        return CardPayment.builder()
+                .userCard(userCard)
+                .account(account)
+                .transactionUniqueNo(transactionUniqueNo)
+                .transactionDate(transactionDate)
+                .transactionTime(transactionTime)
+                .paymentBalance(paymentBalance)
+                .merchantId(merchantId)
+                .merchantName(merchantName)
+                .categoryId(categoryId)
+                .categoryName(categoryName)
+                .build();
     }
 
     public void cancel() {

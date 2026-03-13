@@ -51,7 +51,7 @@ public class TimelinePost extends BaseTimeEntity {
     private String transactionUniqueNo; // 관련 금융 거래 번호 (자동 생성글인 경우 필수)
 
     @Builder
-    public TimelinePost(Meeting meeting, User author, String title, String content, PostStatus status, LocalDateTime postDate, Double latitude, Double longitude, String address, String transactionUniqueNo) {
+    private TimelinePost(Meeting meeting, User author, String title, String content, PostStatus status, LocalDateTime postDate, Double latitude, Double longitude, String address, String transactionUniqueNo) {
         this.meeting = meeting;
         this.author = author;
         this.title = title;
@@ -62,6 +62,16 @@ public class TimelinePost extends BaseTimeEntity {
         this.longitude = longitude;
         this.address = address;
         this.transactionUniqueNo = transactionUniqueNo;
+    }
+
+    public static TimelinePost create(Meeting meeting, User author, String transactionUniqueNo, LocalDateTime postDate) {
+        return TimelinePost.builder()
+                .meeting(meeting)
+                .author(author)
+                .transactionUniqueNo(transactionUniqueNo)
+                .postDate(postDate)
+                .status(PostStatus.DRAFT)
+                .build();
     }
 
     // AGENTS.md 4.4 & 6.1 원칙 준수: 상태 전이 메서드

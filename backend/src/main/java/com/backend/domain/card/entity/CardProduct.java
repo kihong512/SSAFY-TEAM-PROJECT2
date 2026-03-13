@@ -40,7 +40,7 @@ public class CardProduct extends BaseTimeEntity {
 
 
     @Builder
-    public CardProduct(String cardProductCode, String cardIssuerCode, String cardIssuerName, String cardName, String cardDescription, Long baselinePerformance, Long maxBenefitLimit) {
+    private CardProduct(String cardProductCode, String cardIssuerCode, String cardIssuerName, String cardName, String cardDescription, Long baselinePerformance, Long maxBenefitLimit) {
         this.cardProductCode = cardProductCode;
         this.cardIssuerCode = cardIssuerCode;
         this.cardIssuerName = cardIssuerName;
@@ -48,5 +48,17 @@ public class CardProduct extends BaseTimeEntity {
         this.cardDescription = cardDescription;
         this.baselinePerformance = baselinePerformance;
         this.maxBenefitLimit = maxBenefitLimit;
+    }
+
+    public static CardProduct create(String cardProductCode, String cardIssuerCode, String cardIssuerName, String cardName, String cardDescription, Long baselinePerformance, Long maxBenefitLimit) {
+        return CardProduct.builder()
+                .cardProductCode(cardProductCode)
+                .cardIssuerCode(cardIssuerCode)
+                .cardIssuerName(cardIssuerName)
+                .cardName(cardName)
+                .cardDescription(cardDescription)
+                .baselinePerformance(baselinePerformance)
+                .maxBenefitLimit(maxBenefitLimit)
+                .build();
     }
 }

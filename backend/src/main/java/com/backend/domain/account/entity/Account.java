@@ -57,7 +57,7 @@ public class Account extends BaseTimeEntity {
     private String status; // ACTIVE, DELETED
 
     @Builder
-    public Account(User user, String accountNo, String bankCode, String bankName, String accountName, Long accountBalance, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate, String currency) {
+    private Account(User user, String accountNo, String bankCode, String bankName, String accountName, Long accountBalance, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate, String currency) {
         this.user = user;
         this.accountNo = accountNo;
         this.bankCode = bankCode;
@@ -70,6 +70,19 @@ public class Account extends BaseTimeEntity {
         this.currency = currency != null ? currency : "KRW";
         this.isVerified = false;
         this.status = "ACTIVE";
+    }
+
+    public static Account create(User user, String accountNo, String bankCode, String bankName, String accountName, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate) {
+        return Account.builder()
+                .user(user)
+                .accountNo(accountNo)
+                .bankCode(bankCode)
+                .bankName(bankName)
+                .accountName(accountName)
+                .dailyTransferLimit(dailyTransferLimit)
+                .oneTimeTransferLimit(oneTimeTransferLimit)
+                .accountExpiryDate(accountExpiryDate)
+                .build();
     }
 
     public void verify() {

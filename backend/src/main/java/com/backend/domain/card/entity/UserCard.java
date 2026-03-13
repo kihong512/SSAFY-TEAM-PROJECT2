@@ -45,7 +45,7 @@ public class UserCard extends BaseTimeEntity {
     private Integer withdrawalDate; // 결제일 (1~31)
 
     @Builder
-    public UserCard(CardProduct cardProduct, User user, String cardNo, String cvc, String cardExpiryDate, String withdrawalAccountNo, String cardName, Integer withdrawalDate) {
+    private UserCard(CardProduct cardProduct, User user, String cardNo, String cvc, String cardExpiryDate, String withdrawalAccountNo, String cardName, Integer withdrawalDate) {
         this.cardProduct = cardProduct;
         this.user = user;
         this.cardNo = cardNo;
@@ -54,6 +54,19 @@ public class UserCard extends BaseTimeEntity {
         this.withdrawalAccountNo = withdrawalAccountNo;
         this.cardName = cardName;
         this.withdrawalDate = withdrawalDate;
+    }
+
+    public static UserCard create(CardProduct cardProduct, User user, String cardNo, String cvc, String cardExpiryDate, String withdrawalAccountNo, String cardName, Integer withdrawalDate) {
+        return UserCard.builder()
+                .cardProduct(cardProduct)
+                .user(user)
+                .cardNo(cardNo)
+                .cvc(cvc)
+                .cardExpiryDate(cardExpiryDate)
+                .withdrawalAccountNo(withdrawalAccountNo)
+                .cardName(cardName)
+                .withdrawalDate(withdrawalDate)
+                .build();
     }
 
 
