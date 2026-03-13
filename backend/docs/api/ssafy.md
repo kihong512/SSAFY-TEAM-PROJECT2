@@ -1312,3 +1312,1344 @@ API 요청/응답 시 BODY에 공통으로 사용하는 데이터입니다. BODY
 | A5004 | 원화 계좌만 가능합니다.                                  |
 | Q1000 | 그 이외에 에러 메시지                                   |
 | Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. |
+
+# 5. 카드
+---
+## 5.1 카테고리 조회
+설명
+가맹점 등록을 위한 카테고리를 조회하는 API 입니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/inquireCategoryList | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | userKey 제외 |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "inquireCategoryList",
+        "transmissionDate": "20240409",
+        "transmissionTime": "094600",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "inquireCategoryList",
+        "institutionTransactionUniqueNo": "20240215121212123555",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1"
+    }
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 카테고리 정보 | | | Y | |
+| categoryId | 카테고리ID | String | 20 | Y | |
+| categoryName | 카테고리명 | String | 255 | Y | |
+| categoryDescription | 카테고리 설명 | String | 255 | N | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "inquireCategoryList",
+        "transmissionDate": "20240409",
+        "transmissionTime": "094600",
+        "institutionCode": "00100",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "apiServiceCode": "inquireCategoryList",
+        "institutionTransactionUniqueNo": "20240215121212123555"
+    },
+    "REC": [
+        {
+            "categoryId": "CG-3fa85f6425e811e",
+            "categoryName": "주유",
+            "categoryDescription": ""
+        },
+        {
+            "categoryId": "CG-4fa85f6425ad1d3",
+            "categoryName": "대형마트",
+            "categoryDescription": ""
+        },
+        {
+            "categoryId": "CG-4fa85f6455cad4a",
+            "categoryName": "교통",
+            "categoryDescription": "(버스, 지하철, 택시)"
+        },
+        {
+            "categoryId": "CG-6dd85f6425ez11o",
+            "categoryName": "교육/육아",
+            "categoryDescription": ""
+        },
+        {
+            "categoryId": "CG-7fa85f6425bc311",
+            "categoryName": "통신",
+            "categoryDescription": "(전화요금, 인터넷 이용료, 케이블TV 업종)"
+        },
+        {
+            "categoryId": "CG-8fa85f6425e1123",
+            "categoryName": "해외",
+            "categoryDescription": "(해외직구)"
+        },
+        {
+            "categoryId": "CG-9ca85f66311a23d",
+            "categoryName": "생활",
+            "categoryDescription": "(음식점, 커피전문점, 편의점, 약국 ..)"
+        }
+    ]
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.2 가맹점 등록
+설명
+카테고리 조회 후 가맹점을 등록합니다.
+카테고리 하위로 다양한 가맹점을 생성할 수 있으며, 추후 등록된 가맹점 목록 내에서 카드 결제를 할 수 있습니다.
+가맹점 목록 조회 API를 통해 샘플 데이터를 참고하여 가맹점을 등록할 수 있습니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/createMerchant | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | userKey 제외 |
+| categoryId | 카테고리ID | String | 20 | Y | |
+| merchantName | 가맹점명 | String | 100 | Y | 카테고리에 맞는 가맹점명 입력 (ex. 이마트, 에쓰오일, 지하철 등) |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "createMerchant",
+        "transmissionDate": "20240409",
+        "transmissionTime": "094800",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "createMerchant",
+        "institutionTransactionUniqueNo": "20240215121212123553",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1"
+    },
+    "categoryId": "CG-4fa85f6425ad1d3",
+    "merchantName": "코스트코"
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 가맹점 정보 | | | Y | |
+| merchantId | 가맹점ID | Long | | Y | |
+| categoryId | 카테고리ID | String | 20 | Y | |
+| categoryName | 카테고리명 | String | 255 | Y | |
+| merchantName | 가맹점명 | String | 100 | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "createMerchant",
+        "transmissionDate": "20240409",
+        "transmissionTime": "094800",
+        "institutionCode": "00100",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "apiServiceCode": "createMerchant",
+        "institutionTransactionUniqueNo": "20240215121212123553"
+    },
+    "REC": [
+        {
+            "categoryId": "CG-9ca85f66311a23d",
+            "categoryName": "생활",
+            "merchantId": "1",
+            "merchantName": "스타벅스"
+        },
+        {
+            "categoryId": "CG-4fa85f6455cad4a",
+            "categoryName": "교통",
+            "merchantId": "2",
+            "merchantName": "지하철"
+        },
+        {
+            "categoryId": "CG-4fa85f6425ad1d3",
+            "categoryName": "대형마트",
+            "merchantId": "3",
+            "merchantName": "코스트코"
+        }
+    ]
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1042 | 카테고리 ID가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.3 카드사 조회
+설명
+카드 상품 등록 시 필요한 카드사 코드를 조회하는 API입니다.
+카드사를 조회하여 각 카드 상품을 만들 수 있습니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/inquireCardIssuerCodes | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | userKey 제외 |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "inquireCardIssuerCodes",
+        "transmissionDate": "20240409",
+        "transmissionTime": "095000",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "inquireCardIssuerCodes",
+        "institutionTransactionUniqueNo": "20240215121212123554",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1"
+    }
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 카드사 정보 | List | | Y | |
+| cardIssuerCode | 카드사 코드 | String | 4 | Y | |
+| cardIssuerName | 카드사명 | String | 20 | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "inquireCardIssuerCodesList",
+        "transmissionDate": "20240409",
+        "transmissionTime": "095900",
+        "institutionCode": "00100",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "apiServiceCode": "inquireCardIssuerCodesList",
+        "institutionTransactionUniqueNo": "20240215121212123553"
+    },
+    "REC": [
+        {
+            "cardIssuerCode": "1001",
+            "cardIssuerName": "KB국민카드"
+        },
+        {
+            "cardIssuerCode": "1002",
+            "cardIssuerName": "삼성카드"
+        }
+    ]
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.4 카드 상품 등록
+설명
+카드사별 카드 상품을 등록합니다. 
+카드고리별 카드 혜택을 설정하여 추후 실적에 따라 금액을 할인받을 수 있습니다.
+카드 혜택은 반드시 하나 이상 지정되어야 하며, 기준실적이 0일 경우, 조건 없이 혜택이 적용됩니다.
+카드 상품 조회 API를 통해 샘플 데이터를 참고하여 상품을 등록할 수 있습니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/createCreditCardProduct | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | userKey 제외 |
+| cardIssuerCode | 카드사 코드 | String | 4 | Y | |
+| cardName | 카드명 | String | 20 | Y | |
+| baselinePerformance | 기준 실적 | Long | | Y | 단위(원) |
+| maxBenefitLimit | 최대 혜택 한도 | Long | | Y | 단위(원) |
+| cardDescription | 카드 설명 | String | 255 | N | |
+| cardBenefits | 카드 혜택 정보 | List | | Y | |
+| categoryId | 카테고리ID | String | 40 | Y | |
+| discountRate | 할인율 | Double | | Y | 단위(%) |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "createCreditCardProduct",
+        "transmissionDate": "20240409",
+        "transmissionTime": "095900",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "createCreditCardProduct",
+        "institutionTransactionUniqueNo": "20240215121212123579",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1"
+    },
+    "cardIssuerCode": "1003",
+    "cardName": "디지로카 London",
+    "baselinePerformance": "700000",
+    "maxBenefitLimit": "130000",
+    "cardDescription": "생활 20%할인, 교통 10% 할인, 대형마트 5% 할인",
+    "cardBenefits": [
+        {
+            "categoryId": "CG-9ca85f66311a23d",
+            "discountRate": "20"
+        },
+        {
+            "categoryId": "CG-4fa85f6455cad4a",
+            "discountRate": "10"
+        },
+        {
+            "categoryId": "CG-4fa85f6425ad1d3",
+            "discountRate": "5"
+        }
+    ] 
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 등록된 카드 상품 정보 | | | Y | |
+| cardUniqueNo | 카드 상품 고유번호 | String | 40 | Y | |
+| cardIssuerCode | 카드사 코드 | String | 10 | Y | |
+| cardIssuerName | 카드사명 | String | 20 | Y | |
+| cardName | 카드명 | String | 100 | Y | |
+| cardTypeCode | 카드 종류 코드 | String | 1 | Y | 1: 신용카드 |
+| cardTypeName | 카드 종류명 | String | 20 | Y | |
+| baselinePerformance | 기준 실적 | Long | | Y | |
+| maxBenefitLimit | 최대 혜택 한도 | Long | | Y | |
+| cardDescription | 카드 설명 | String | 255 | N | |
+| cardBenefitsInfo | 카드 혜택 정보 | List | | Y | |
+| categoryId | 카테고리ID | String | 40 | Y | |
+| categoryName | 카테고리명 | String | 255 | Y | |
+| discountRate | 할인율 | Double | | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "createCreditCardProduct",
+        "transmissionDate": "20240409",
+        "transmissionTime": "095900",
+        "institutionCode": "00100",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "apiServiceCode": "createCreditCardProduct",
+        "institutionTransactionUniqueNo": "20240215121212123579"
+    },
+    "REC": {
+        "cardUniqueNo": "1003-a139e9f23f1a4cc",
+        "cardIssuerCode": "1003",
+        "cardIssuerName": "롯데카드",
+        "cardName": "디지로카 London",
+        "cardTypeCode": "1",
+        "cardTypeName": "신용카드",
+        "baselinePerformance": "700000",
+        "maxBenefitLimit": "130000",
+        "cardDescription": "생활 20%할인",
+        "cardBenefitsInfo": [
+            {
+                "categoryId": "CG-9ca85f66311a23d",
+                "categoryName": "생활",
+                "discountRate": "20.0"
+            },
+            {
+                "categoryId": "CG-4fa85f6455cad4a",
+                "categoryName": "교통",
+                "discountRate": "10.0"
+            },
+            {
+                "categoryId": "CG-4fa85f6425ad1d3",
+                "categoryName": "대형마트",
+                "discountRate": "5.0"
+            }
+        ]
+    }
+}
+```
+
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1042 | 카테고리 ID가 유효하지 않습니다. | |
+| A1043 | 카드사 코드가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.5 카드 상품 조회
+설명
+카드사별 카드 상품 목록을 조회합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/inquireCreditCardList | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | userKey 제외 |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "inquireCreditCardList",
+        "transmissionDate": "20240409",
+        "transmissionTime": "100100",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "inquireCreditCardList",
+        "institutionTransactionUniqueNo": "20240215121212123553",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1"
+    }
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 카드 상품 리스트 | List | | Y | |
+| cardUniqueNo | 카드 상품 고유번호 | String | 40 | Y | |
+| cardIssuerCode | 카드사 코드 | String | 10 | Y | |
+| cardIssuerName | 카드사명 | String | 20 | Y | |
+| cardName | 카드명 | String | 100 | Y | |
+| cardTypeCode | 카드 종류 코드 | String | 1 | Y | 1: 신용카드 |
+| cardTypeName | 카드 종류명 | String | 20 | Y | |
+| baselinePerformance | 기준 실적 | Long | | Y | |
+| maxBenefitLimit | 최대 혜택 한도 | Long | | Y | |
+| cardDescription | 카드 설명 | String | 255 | N | |
+| cardBenefitsInfo | 카드 혜택 정보 | List | | Y | |
+| categoryId | 카테고리ID | String | 40 | Y | |
+| categoryName | 카테고리명 | String | 255 | Y | |
+| discountRate | 할인율 | Double | | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "inquireCreditCardList",
+        "transmissionDate": "20240409",
+        "transmissionTime": "100100",
+        "institutionCode": "00100",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "apiServiceCode": "inquireCreditCardList",
+        "institutionTransactionUniqueNo": "20240215121212123553"
+    },
+    "REC": [
+        {
+            "cardUniqueNo": "1003-a139e9f23f1a4cc",
+            "cardIssuerCode": "1003",
+            "cardIssuerName": "롯데카드",
+            "cardName": "디지로카 London",
+            "cardTypeCode": "1",
+            "cardTypeName": "신용카드",
+            "baselinePerformance": "700000",
+            "maxBenefitLimit": "130000",
+            "cardDescription": "생활 20%할인, 교통 10% 할인, 대형마트 5% 할인",
+            "cardBenefitsInfo": [
+                {
+                    "categoryId": "CG-9ca85f66311a23d",
+                    "categoryName": "생활",
+                    "discountRate": "20.0"
+                },
+                {
+                    "categoryId": "CG-4fa85f6455cad4a",
+                    "categoryName": "교통",
+                    "discountRate": "10.0"
+                },
+                {
+                    "categoryId": "CG-4fa85f6425ad1d3",
+                    "categoryName": "대형마트",
+                    "discountRate": "5.0"
+                }
+            ]
+        },
+        {
+            "cardUniqueNo": "1005-2d29fc2343024a4",
+            "cardIssuerCode": "1005",
+            "cardIssuerName": "신한카드",
+            "cardName": "신한 TRAVEL 카드",
+            "cardTypeCode": "1",
+            "cardTypeName": "신용카드",
+            "baselinePerformance": "100000",
+            "maxBenefitLimit": "100000",
+            "cardDescription": "해외 결제시 15% 할인",
+            "cardBenefitsInfo": [
+                {
+                    "categoryId": "CG-8fa85f6425e1123",
+                    "categoryName": "해외",
+                    "discountRate": "15.0"
+                }
+            ]
+        }
+    ]
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.6 카드 생성
+설명
+카드 상품을 조회한 후, 상품 고유번호를 통해 사용자의 카드를 생성합니다.
+카드 생성 시 카드와 연결할 수시입출금 계좌번호와 청구일을 입력해야 합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/createCreditCard | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| cardUniqueNo | 카드 상품 고유번호 | String | 20 | Y | |
+| withdrawalAccountNo | 출금 계좌번호 | String | 16 | Y | 수시입출금 계좌번호 |
+| withdrawalDate | 청구일 | String | 10 | Y | 월:1, 화:2, 수:3, 목:4, 금:5, 토:6, 일:7 |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "createCreditCard",
+        "transmissionDate": "20240409",
+        "transmissionTime": "103500",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "createCreditCard",
+        "institutionTransactionUniqueNo": "20240215121212123556",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "userKey": "6816c0c0-ec9e-4f62-8092-5a99d84f02cd"
+    },
+    "cardUniqueNo": "1003-a139e9f23f1a4cc",
+    "withdrawalAccountNo": "032355504232351",
+    "withdrawalDate": "4"
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 생성된 카드 정보 | | | Y | |
+| cardNo | 카드번호 | String | 16 | Y | |
+| cvc | CVC | String | 3 | Y | |
+| cardUniqueNo | 카드 상품 고유번호 | String | 40 | Y | |
+| cardIssuerCode | 카드사 코드 | String | 10 | Y | |
+| cardIssuerName | 카드사명 | String | 20 | Y | |
+| cardName | 카드명 | String | 100 | Y | |
+| cardTypeCode | 카드 종류 코드 | String | 1 | Y | |
+| cardTypeName | 카드 종류명 | String | 20 | Y | |
+| baselinePerformance | 기준 실적 | Long | | Y | |
+| maxBenefitLimit | 최대 혜택 한도 | Long | | Y | |
+| cardDescription | 카드 설명 | String | 255 | N | |
+| cardExpiryDate | 카드 유효기간 | String | 8 | Y | YYYYMMDD |
+| withdrawalAccountNo | 출금 계좌번호 | String | 16 | Y | |
+| withdrawalDate | 청구일 | String | 2 | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "createCreditCard",
+        "transmissionDate": "20240409",
+        "transmissionTime": "103500",
+        "institutionCode": "00100",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "apiServiceCode": "createCreditCard",
+        "institutionTransactionUniqueNo": "20240215121212123556"
+    },
+    "REC": {
+        "cardNo": "1003622654847049",
+        "cvc": "713",
+        "cardUniqueNo": "1003-a139e9f23f1a4cc",
+        "cardIssuerCode": "1003",
+        "cardIssuerName": "롯데카드",
+        "cardName": "디지로카 SEOUL",
+        "baselinePerformance": "0",
+        "maxBenefitLimit": "200000",
+        "cardDescription": "생활 20%할인",
+        "cardExpiryDate": "20290409",
+        "withdrawalAccountNo": "032355504232351",
+        "withdrawalDate": "4"
+    }
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1009 | USER_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1023 | 상품고유번호가 유효하지 않습니다. | |
+| A1003 | 계좌번호가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.7 내 카드 목록 조회
+설명
+사용자가 보유한 카드 목록을 조회합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/inquireSignUpCreditCardList | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "inquireSignUpCreditCardList",
+        "transmissionDate": "20240409",
+        "transmissionTime": "103600",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "inquireSignUpCreditCardList",
+        "institutionTransactionUniqueNo": "20240215121212123557",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "userKey": "6816c0c0-ec9e-4f62-8092-5a99d84f02cd"
+    }
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 카드 목록 | List | | N | 발급된 카드가 없는 경우 응답 JSON에 존재하지 않음 |
+| cardNo | 카드번호 | String | 16 | Y | |
+| cvc | CVC | String | 3 | Y | |
+| cardUniqueNo | 카드 상품 고유번호 | String | 40 | Y | |
+| cardIssuerCode | 카드사 코드 | String | 10 | Y | |
+| cardIssuerName | 카드사명 | String | 20 | Y | |
+| cardName | 카드명 | String | 100 | Y | |
+| cardTypeCode | 카드 종류 코드 | String | 1 | Y | |
+| cardTypeName | 카드 종류명 | String | 20 | Y | |
+| baselinePerformance | 기준 실적 | Long | | Y | |
+| maxBenefitLimit | 최대 혜택 한도 | Long | | Y | |
+| cardDescription | 카드 설명 | String | 255 | N | |
+| cardExpiryDate | 카드 유효기간 | String | 8 | Y | YYYYMMDD |
+| withdrawalAccountNo | 출금 계좌번호 | String | 16 | Y | |
+| withdrawalDate | 청구일 | String | 2 | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "inquireSignUpCreditCardList",
+        "transmissionDate": "20240409",
+        "transmissionTime": "103600",
+        "institutionCode": "00100",
+        "apiKey": "91841f63099c434e8190e992c56d2fe1",
+        "apiServiceCode": "inquireSignUpCreditCardList",
+        "institutionTransactionUniqueNo": "20240215121212123557"
+    },
+    "REC": [
+        {
+            "cardNo": "1003198565339181",
+            "cvc": "149",
+            "cardUniqueNo": "1003-a139e9f23f1a4cc",
+            "cardIssuerCode": "1003",
+            "cardIssuerName": "롯데카드",
+            "cardName": "디지로카 SEOUL",
+            "baselinePerformance": "0",
+            "maxBenefitLimit": "200000",
+            "cardDescription": "생활 20%할인",
+            "cardExpiryDate": "20290409",
+            "withdrawalAccountNo": "032355504232351",
+            "withdrawalDate": "4"
+        },
+        {
+            "cardNo": "1005518816096479",
+            "cvc": "725",
+            "cardUniqueNo": "1005-992db475fbb944c",
+            "cardIssuerCode": "1005",
+            "cardIssuerName": "신한카드",
+            "cardName": "신한 TRAVEL 카드",
+            "baselinePerformance": "100000",
+            "maxBenefitLimit": "100000",
+            "cardDescription": "해외 결제시 15% 할인",
+            "cardExpiryDate": "20290403",
+            "withdrawalAccountNo": "032355504232351",
+            "withdrawalDate": "1"
+        }
+    ]
+}
+```
+
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1009 | USER_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.8 가맹점 목록 조회
+설명
+카드 결제에 필요한 가맹점 목록을 조회합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/inquireMerchantList | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | userKey 제외 |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "inquireMerchantList",
+        "transmissionDate": "20240408",
+        "transmissionTime": "135600",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "inquireMerchantList",
+        "institutionTransactionUniqueNo": "20240215121212123551",
+        "apiKey": "21d5e78661d7490895eaebb24f1dfc42"
+    }
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 가맹점 목록 | List | | Y | |
+| categoryId | 카테고리ID | String | 20 | Y | |
+| categoryName | 카테고리명 | String | 255 | Y | |
+| merchantId | 가맹점ID | Long | | Y | |
+| merchantName | 가맹점명 | String | 100 | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "inquireMerchantList",
+        "transmissionDate": "20240408",
+        "transmissionTime": "135600",
+        "institutionCode": "00100",
+        "apiKey": "21d5e78661d7490895eaebb24f1dfc42",
+        "apiServiceCode": "inquireMerchantList",
+        "institutionTransactionUniqueNo": "20240215121212123551"
+    },
+    "REC": [
+        {
+            "categoryId": "CG-4fa85f6425ad1d3",
+            "categoryName": "대형마트",
+            "merchantId": "1",
+            "merchantName": "코스트코"
+        },
+        {
+            "categoryId": "CG-4fa85f6425ad1d3",
+            "categoryName": "대형마트",
+            "merchantId": "2",
+            "merchantName": "홈플러스"
+        },
+        {
+            "categoryId": "CG-8fa85f6425e1123",
+            "categoryName": "해외",
+            "merchantId": "3",
+            "merchantName": "알리 익스프레스"
+        },
+        {
+            "categoryId": "CG-8fa85f6425e1123",
+            "categoryName": "해외",
+            "merchantId": "4",
+            "merchantName": "아마존 익스프레스"
+        },
+        {
+            "categoryId": "CG-7fa85f6425bc311",
+            "categoryName": "통신",
+            "merchantId": "5",
+            "merchantName": "SKT"
+        },
+        {
+            "categoryId": "CG-7fa85f6425bc311",
+            "categoryName": "통신",
+            "merchantId": "6",
+            "merchantName": "LG 유플러스"
+        },
+        {
+            "categoryId": "CG-9ca85f66311a23d",
+            "categoryName": "생활",
+            "merchantId": "7",
+            "merchantName": "스타벅스"
+        },
+        {
+            "categoryId": "CG-9ca85f66311a23d",
+            "categoryName": "생활",
+            "merchantId": "8",
+            "merchantName": "김밥천국"
+        },
+        {
+            "categoryId": "CG-9ca85f66311a23d",
+            "categoryName": "생활",
+            "merchantId": "9",
+            "merchantName": "뚜레쥬르"
+        }
+    ]
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.9 카드 결제
+설명
+조회한 가맹점에서 카드 결제합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/createCreditCardTransaction | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| cardNo | 카드번호 | String | 16 | Y | |
+| cvc | 카드보안코드 | String | 3 | Y | |
+| merchantId | 가맹점ID | Long | | Y | |
+| paymentBalance | 거래금액 | Long | | Y | |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "createCreditCardTransaction",
+        "transmissionDate": "20240408",
+        "transmissionTime": "135600",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "createCreditCardTransaction",
+        "institutionTransactionUniqueNo": "20240215121212123571",
+        "apiKey": "21d5e78661d7490895eaebb24f1dfc42",
+        "userKey": "4dfb0125-27c9-4ab1-9c72-28772c59894a"
+    },
+    "cardNo": "1005518816096479",
+    "cvc": "725",
+    "merchantId": "1",
+    "paymentBalance": "500000"
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 결제 정보 | | | Y | |
+| transactionUniqueNo | 거래고유번호 | Long | | Y | |
+| categoryId | 카테고리ID | String | 20 | Y | |
+| categoryName | 카테고리명 | String | 255 | Y | |
+| merchantId | 가맹점ID | Long | | Y | |
+| merchantName | 가맹점명 | String | 100 | Y | |
+| transactionDate | 거래일자 | String | 8 | Y | YYYYMMDD |
+| transactionTime | 거래시각 | String | 6 | Y | HHMMSS |
+| paymentBalance | 거래금액 | Long | | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "createCreditCardTransaction",
+        "transmissionDate": "20240408",
+        "transmissionTime": "135600",
+        "institutionCode": "00100",
+        "apiKey": "21d5e78661d7490895eaebb24f1dfc42",
+        "apiServiceCode": "createCreditCardTransaction",
+        "institutionTransactionUniqueNo": "20240215121212123571"
+    },
+    "REC": {
+        "transactionUniqueNo": "12",
+        "categoryId": "CG-4fa85f6425ad1d3",
+        "categoryName": "대형마트",
+        "merchantId": "1",
+        "merchantName": "코스트코",
+        "transactionDate": "20240408",
+        "transactionTime": "135242",
+        "paymentBalance": "500000"
+    }
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1009 | USER_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1054 | 카드번호가 유효하지 않습니다. | |
+| A1055 | CVC 번호가 유효하지 않습니다. | |
+| A1056 | 가맹점 ID가 유효하지 않습니다. | |
+| A1057 | 결제 금액이 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.10 카드 결제 내역 조회
+설명
+카드 결제한 내역을 조회합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/inquireCreditCardTransactionList | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| cardNo | 카드번호 | String | 16 | Y | |
+| cvc | 카드보안코드 | String | 3 | Y | |
+| startDate | 조회 시작일자 | String | 8 | Y | YYYYMMDD |
+| endDate | 조회 종료일자 | String | 8 | Y | YYYYMMDD |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "inquireCreditCardTransactionList",
+        "transmissionDate": "20240418",
+        "transmissionTime": "131500",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "inquireCreditCardTransactionList",
+        "institutionTransactionUniqueNo": "20240215121212123507",
+        "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+        "userKey": "2695628f-11a1-418e-b533-9ae19e0650ec"
+    },
+    "cardNo": "1005518816096479",
+    "cvc": "725",
+    "startDate": "20240101",
+    "endDate": "20241231"
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 결제 내역 정보 | | | Y | |
+| cardIssuerCode | 카드사코드 | String | 4 | Y | |
+| cardIssuerName | 카드사명 | String | 20 | Y | |
+| cardName | 카드명 | String | 100 | Y | |
+| cardNo | 카드번호 | String | 16 | Y | |
+| estimatedBalance | 청구예정금액 | Long | | Y | |
+| transactionList | 카드거래내역 | List | | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "inquireCreditCardTransactionList",
+        "transmissionDate": "20240418",
+        "transmissionTime": "131500",
+        "institutionCode": "00100",
+        "apiKey": "6a028e66ddbf42a6b783d78963163e29",
+        "apiServiceCode": "inquireCreditCardTransactionList",
+        "institutionTransactionUniqueNo": "20240215121212123507"
+    },
+    "REC": {
+        "cardIssuerCode": "1005",
+        "cardIssuerName": "신한카드",
+        "cardName": "신한 TRAVEL 카드",
+        "cardNo": "1005518816096479",
+        "estimatedBalance": "2000000",
+        "transactionList": [
+            {
+                "transactionUniqueNo": "20",
+                "categoryId": "CG-3fa85f6425e811e",
+                "categoryName": "주유",
+                "merchantId": "1",
+                "merchantName": "SK 에너지",
+                "transactionDate": "20240418",
+                "transactionTime": "094431",
+                "transactionBalance": "1000000",
+                "cardStatus": "승인",
+                "billStatementsYn": "N",
+                "billStatementsStatus": "미결제"
+            },
+            {
+                "transactionUniqueNo": "19",
+                "categoryId": "CG-3fa85f6425e811e",
+                "categoryName": "주유",
+                "merchantId": "1",
+                "merchantName": "SK 에너지",
+                "transactionDate": "20240418",
+                "transactionTime": "094421",
+                "transactionBalance": "500000",
+                "cardStatus": "승인",
+                "billStatementsYn": "N",
+                "billStatementsStatus": "미결제"
+            }
+        ]
+    }
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1009 | USER_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1004 | 조회 시작일자가 유효하지 않습니다. | |
+| A1005 | 조회 종료일자가 유효하지 않습니다. | |
+| A1054 | 카드번호가 유효하지 않습니다. | |
+| A1055 | CVC 번호가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 5.11 카드 결제 취소
+설명
+거래 고유번호를 이용하여 결제를 취소합니다.
+청구서가 발행된 거래의 경우 취소가 불가합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/creditCard/deleteTransaction | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| cardNo | 카드번호 | String | 16 | Y | |
+| cvc | 카드보안코드 | String | 3 | Y | |
+| transactionUniqueNo | 거래고유번호 | Long | | Y | |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "deleteTransaction",
+        "transmissionDate": "20240408",
+        "transmissionTime": "140200",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "deleteTransaction",
+        "institutionTransactionUniqueNo": "20240215121212123561",
+        "apiKey": "21d5e78661d7490895eaebb24f1dfc42",
+        "userKey": "4dfb0125-27c9-4ab1-9c72-28772c59894a"
+    },
+    "cardNo": "1005518816096479",
+    "cvc": "725",
+    "transactionUniqueNo": "33"
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 카드 취소 내역 | | | Y | |
+| transactionUniqueNo | 거래고유번호 | Long | | Y | |
+| categoryId | 카테고리ID | String | 20 | Y | |
+| categoryName | 카테고리명 | String | 255 | Y | |
+| merchantId | 가맹점ID | Long | | Y | |
+| merchantName | 가맹점명 | String | 100 | Y | |
+| transactionDate | 거래일자 | String | 8 | Y | YYYYMMDD |
+| transactionTime | 거래시각 | String | 6 | Y | HHMMSS |
+| transactionBalance | 거래금액 | Long | | Y | |
+| status | 청구금액 결제 상태 | String | 20 | Y | CANCEL (취소) |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "deleteTransaction",
+        "transmissionDate": "20240408",
+        "transmissionTime": "161900",
+        "institutionCode": "00100",
+        "apiKey": "21d5e78661d7490895eaebb24f1dfc42",
+        "apiServiceCode": "deleteTransaction",
+        "institutionTransactionUniqueNo": "20240215121212123563"
+    },
+    "REC": {
+        "transactionUniqueNo": "33",
+        "categoryId": "CG-4fa85f6425ad1d3",
+        "categoryName": "대형마트",
+        "merchantId": "2",
+        "merchantName": "홈플러스",
+        "transactionDate": "20240408",
+        "transactionTime": "162147",
+        "transactionBalance": "30000",
+        "status": "CANCEL"
+    }
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1009 | USER_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1010 | 거래고유번호가 유효하지 않습니다. | |
+| A1054 | 카드번호가 유효하지 않습니다. | |
+| A1055 | CVC 번호가 유효하지 않습니다. | |
+| A1058 | 청구 완료된 거래내역은 취소가 불가합니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+
+# 6. 1원 인증
+---
+## 6.1 1원 송금
+설명
+회원의 실명 계좌를 확인하기 위해 기업명과 인증코드를 포함하여 1원을 송금합니다.
+인증코드는 4자리 숫자로 랜덤 생성되며, 기업명은 앱 식별을 위해 앱 관리자가(교육생) 입력합니다.
+인증코드는 거래 내역에서 '기업명 인증코드' 형식으로 조회됩니다.
+예시
+- 기업명: SSAFY
+- 인증코드: 1234
+- 거래 내역: SSAFY 1234
+> 원화 수시입출금 상품에만 사용 가능합니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/accountAuth/openAccountAuth | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| accountNo | 계좌번호 | String | 16 | Y | |
+| authText | 기업명 | String | 20 | Y | 회사 이니셜, 메시지 등을 통해 앱 관리자가(교육생) 본인을 식별할 수 있도록 입력 |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "openAccountAuth",
+        "transmissionDate": "20240723",
+        "transmissionTime": "152345",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "openAccountAuth",
+        "institutionTransactionUniqueNo": "20240723152345666098",
+        "apiKey": "e8fb2ac291804bc98834ff7bcef7e340",
+        "userKey": "633d65a0-67c4-48b2-9bbf-94b948d8e141"
+    },
+    "accountNo": "0011214764051239",
+    "authText": "SSAFY"
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 인증 송금 정보 | | | Y | |
+| transactionUniqueNo | 거래 고유번호 | Long | | Y | |
+| accountNo | 계좌번호 | String | 16 | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "openAccountAuth",
+        "transmissionDate": "20240723",
+        "transmissionTime": "152345",
+        "institutionCode": "00100",
+        "apiKey": "e8fb2ac291804bc98834ff7bcef7e340",
+        "apiServiceCode": "openAccountAuth",
+        "institutionTransactionUniqueNo": "20240723152345666098"
+    },
+    "REC": {
+        "transactionUniqueNo": "7",
+        "accountNo": "0011214764051239"
+    }
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1001 | 은행코드가 유효하지 않습니다. | |
+| A1003 | 계좌번호가 유효하지 않습니다. | |
+| A1089 | 기업명이 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---
+## 6.2 1원 송금 검증
+설명
+송금 내역에서 조회되는 기업명, 인증코드와 입력한 기업명, 인증코드가 일치하는지 검증합니다.
+계좌거래내역조회에서 인증코드를 확인할 수 있습니다.
+### 요청 메시지 URL
+| HTTP URL | HTTP Method |
+|----------|-------------|
+| https://finopenapi.ssafy.io/ssafy/api/v1/edu/accountAuth/checkAuthCode | POST |
+### 요청 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| accountNo | 계좌번호 | String | 16 | Y | |
+| authText | 기업명 | String | 20 | Y | 앱 관리자가 본인을 식별할 수 있도록 입력한 문자 |
+| authCode | 인증코드 | String | 16 | Y | 0000 (숫자 4자리) |
+### 요청 메시지 형태
+```json
+{
+    "Header": {
+        "apiName": "checkAuthCode",
+        "transmissionDate": "20240723",
+        "transmissionTime": "152415",
+        "institutionCode": "00100",
+        "fintechAppNo": "001",
+        "apiServiceCode": "checkAuthCode",
+        "institutionTransactionUniqueNo": "20240723152415461262",
+        "apiKey": "e8fb2ac291804bc98834ff7bcef7e340",
+        "userKey": "633d65a0-67c4-48b2-9bbf-94b948d8e141"
+    },
+    "accountNo": "0011214764051239",
+    "authText": "SSAFY",
+    "authCode": "8212"
+}
+```
+### 응답 메시지 명세
+| 변수명 | 설명 | TYPE | 길이 | 필수 | 비고 |
+|--------|------|------|------|------|------|
+| Header | 공통 | | | Y | |
+| REC | 인증 검증 정보 | | | Y | |
+| status | 성공 여부 | String | 10 | Y | SUCCESS, FAIL |
+| transactionUniqueNo | 거래 고유번호 | Long | | Y | |
+| accountNo | 계좌번호 | String | 16 | Y | |
+### 응답 메시지 형태
+```json
+{
+    "Header": {
+        "responseCode": "H0000",
+        "responseMessage": "정상처리 되었습니다.",
+        "apiName": "checkAuthCode",
+        "transmissionDate": "20240723",
+        "transmissionTime": "152415",
+        "institutionCode": "00100",
+        "apiKey": "e8fb2ac291804bc98834ff7bcef7e340",
+        "apiServiceCode": "checkAuthCode",
+        "institutionTransactionUniqueNo": "20240723152415461262"
+    },
+    "REC": {
+        "status": "SUCCESS",
+        "transactionUniqueNo": "7",
+        "accountNo": "0011214764051239"
+    }
+}
+```
+### 에러코드 목록
+| 코드 | 설명 | 비고 |
+|------|------|------|
+| H1000 | HEADER 정보가 유효하지 않습니다. | |
+| H1001 | API 이름이 유효하지 않습니다. | |
+| H1002 | 전송일자 형식이 유효하지 않습니다. | |
+| H1003 | 전송시각 형식이 유효하지 않습니다. | |
+| H1004 | 기관코드가 유효하지 않습니다. | |
+| H1005 | 핀테크 앱 일련번호가 유효하지 않습니다. | |
+| H1006 | API 서비스코드가 유효하지 않습니다. | |
+| H1007 | 기관거래고유번호가 중복된 값입니다. | |
+| H1008 | API_KEY가 유효하지 않습니다. | |
+| H1010 | 기관거래고유번호가 유효하지 않습니다. | |
+| A1001 | 은행코드가 유효하지 않습니다. | |
+| A1003 | 계좌번호가 유효하지 않습니다. | |
+| A1086 | 인증코드 발급 기록이 없습니다. | |
+| A1087 | 인증 시간이 만료되었습니다. | |
+| A1088 | 인증코드가 일치하지 않습니다. | |
+| A1089 | 기업명이 유효하지 않습니다. | |
+| A1090 | 인증코드가 유효하지 않습니다. | |
+| Q1000 | 그 이외에 에러 메시지 | |
+| Q1001 | 요청 본문의 형식이 잘못되었습니다. JSON 형식 또는 데이터 타입을 확인해 주세요. | |
+---

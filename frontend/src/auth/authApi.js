@@ -3,6 +3,11 @@ const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MOCK_OTP_CODE = '123456';
 const MOCK_RECOVERY_CODE_COUNT = 10;
 const AUTH_REQUEST_TIMEOUT_MS = Number(import.meta.env.VITE_AUTH_REQUEST_TIMEOUT_MS ?? 4000);
+const CSRF_BOOTSTRAP_TIMEOUT_MS = AUTH_REQUEST_TIMEOUT_MS;
+const CSRF_BOOTSTRAP_ERROR_MESSAGE =
+    '보안 토큰을 준비하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.';
+const CSRF_BOOTSTRAP_TIMEOUT_MESSAGE =
+    '보안 토큰을 준비하는 데 시간이 너무 오래 걸리고 있습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.';
 
 const defaultApiBaseUrl =
     typeof window !== 'undefined' && window.location.hostname === 'localhost'
@@ -31,65 +36,220 @@ function buildUrl(path) {
     return `${API_BASE_URL}${path}`;
 }
 
-async function requestJson(path, { method = 'GET', body, headers = {} } = {}) {
+function getCookieValue(name) {
+    if (typeof document === 'undefined') {
+        return '';
+    }
+
+    const cookie = document.cookie
+        .split('; ')
+        .find((entry) => entry.startsWith(`${name}=`));
+
+    return cookie ? decodeURIComponent(cookie.split('=').slice(1).join('=')) : '';
+}
+
+function isMutatingMethod(method) {
+    return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase());
+}
+
+function unwrapApiResponse(payload) {
+    if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'success')) {
+        if (!payload.success) {
+            throw new AuthApiError(
+                payload.error?.message || payload.error?.details || 'The request failed.',
+                {
+                    status: 400,
+                    data: payload,
+                },
+            );
+        }
+
+        return payload.data;
+    }
+
+    return payload;
+}
+
+function extractErrorMessage(data) {
+    if (typeof data === 'string' && data.trim()) {
+        return data;
+    }
+
+    if (data && typeof data === 'object') {
+        if (data.error?.message) {
+            return data.error.message;
+        }
+
+        if (data.message) {
+            return data.message;
+        }
+    }
+
+    return 'The request failed.';
+}
+
+let csrfTokenPromise = null;
+
+async function ensureCsrfToken({ forceRefresh = false } = {}) {
+    if (!forceRefresh && getCookieValue('XSRF-TOKEN')) {
+        return;
+    }
+
+    if (csrfTokenPromise) {
+        return csrfTokenPromise;
+    }
+
+    csrfTokenPromise = (async () => {
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => controller.abort(), CSRF_BOOTSTRAP_TIMEOUT_MS);
+        let response;
+
+        try {
+            response = await fetch(buildUrl('/api/v1/auth/csrf'), {
+                method: 'GET',
+                credentials: 'include',
+                headers: {
+                    Accept: 'application/json',
+                },
+                signal: controller.signal,
+            });
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                throw new AuthApiError(CSRF_BOOTSTRAP_TIMEOUT_MESSAGE, { status: 408 });
+            }
+
+            throw new AuthApiError(CSRF_BOOTSTRAP_ERROR_MESSAGE, { status: 503 });
+        } finally {
+            window.clearTimeout(timeoutId);
+        }
+
+        if (!response.ok) {
+            const rawText = await response.text();
+            let parsed = null;
+
+            if (rawText) {
+                try {
+                    parsed = JSON.parse(rawText);
+                } catch {
+                    parsed = rawText;
+                }
+            }
+
+            throw new AuthApiError(extractErrorMessage(parsed) || CSRF_BOOTSTRAP_ERROR_MESSAGE, {
+                status: response.status,
+                data: parsed,
+            });
+        }
+
+        if (!getCookieValue('XSRF-TOKEN')) {
+            throw new AuthApiError(CSRF_BOOTSTRAP_ERROR_MESSAGE, { status: 403 });
+        }
+    })();
+
+    try {
+        await csrfTokenPromise;
+    } finally {
+        csrfTokenPromise = null;
+    }
+}
+
+async function requestJson(path, { method = 'GET', body, headers = {}, retryOnCsrf = true } = {}) {
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
     let response;
 
     try {
+        const nextHeaders = {
+            Accept: 'application/json',
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+            ...headers,
+        };
+
+        if (isMutatingMethod(method)) {
+            await ensureCsrfToken();
+            const csrfToken = getCookieValue('XSRF-TOKEN');
+            if (csrfToken) {
+                nextHeaders['X-CSRF-TOKEN'] = csrfToken;
+            }
+        }
+
         response = await fetch(buildUrl(path), {
             method,
             credentials: 'include',
-            headers: {
-                ...(body ? { 'Content-Type': 'application/json' } : {}),
-                ...headers,
-            },
+            headers: nextHeaders,
             body: body ? JSON.stringify(body) : undefined,
             signal: controller.signal,
         });
     } catch (error) {
-        if (error.name === 'AbortError') {
-            throw new AuthApiError('인증 서버 응답이 지연되고 있습니다. 개발 중이면 mock 모드를 사용하세요.', {
-                status: 408,
-            });
+        if (error instanceof AuthApiError) {
+            throw error;
         }
 
-        throw new AuthApiError('인증 서버에 연결하지 못했습니다.', {
-            status: 503,
-        });
+        if (error.name === 'AbortError') {
+            throw new AuthApiError('The auth server took too long to respond.', { status: 408 });
+        }
+
+        throw new AuthApiError('The auth server is unavailable.', { status: 503 });
     } finally {
         window.clearTimeout(timeoutId);
     }
 
     const rawText = await response.text();
-    let data = null;
+    let parsed = null;
 
     if (rawText) {
         try {
-            data = JSON.parse(rawText);
+            parsed = JSON.parse(rawText);
         } catch {
-            data = rawText;
+            parsed = rawText;
         }
     }
 
     if (!response.ok) {
-        const message =
-            (typeof data === 'object' && data?.message) ||
-            (typeof data === 'string' && data) ||
-            '요청 처리에 실패했습니다.';
+        if (retryOnCsrf && response.status === 403 && isMutatingMethod(method)) {
+            await ensureCsrfToken({ forceRefresh: true });
+            return requestJson(path, { method, body, headers, retryOnCsrf: false });
+        }
 
-        throw new AuthApiError(message, { status: response.status, data });
+        throw new AuthApiError(extractErrorMessage(parsed), {
+            status: response.status,
+            data: parsed,
+        });
     }
 
-    return data;
+    return unwrapApiResponse(parsed);
 }
 
-function normalizeUserPayload(payload) {
-    return payload?.user ?? payload;
+async function refreshSession() {
+    return requestJson('/api/v1/auth/refresh', {
+        method: 'POST',
+    });
+}
+
+async function requestJsonWithRefresh(path, options) {
+    try {
+        return await requestJson(path, options);
+    } catch (error) {
+        if (!(error instanceof AuthApiError) || error.status !== 401) {
+            throw error;
+        }
+
+        await refreshSession();
+        return requestJson(path, options);
+    }
 }
 
 function normalizeChallengePayload(payload) {
-    return payload?.challenge ?? payload;
+    return payload?.challenge ?? payload ?? { challengeActive: false };
+}
+
+function normalizeStatusPayload(payload) {
+    return {
+        enabled: Boolean(payload?.enabled),
+        enrollmentStatus: payload?.enrollmentStatus ?? 'PENDING',
+        backupCodesRemaining: Number(payload?.backupCodesRemaining ?? 0),
+        trustedDeviceSupported: payload?.trustedDeviceSupported !== false,
+    };
 }
 
 const mockStorageKeys = {
@@ -102,12 +262,13 @@ const mockStorageKeys = {
 };
 
 const defaultMockAccount = {
-    id: 'dev-user-01',
-    name: '테스트 사용자',
+    userId: 'dev-user-01',
+    name: 'Demo User',
     email: 'demo@ttomodachi.app',
     provider: 'google',
-    profileImageUrl: '',
+    profileImg: '',
     mfaEnabled: false,
+    mfaEnrollmentStatus: 'PENDING',
 };
 
 function readStorage(key, fallbackValue) {
@@ -221,12 +382,21 @@ function generateRecoveryCodes() {
     });
 }
 
-function buildMockUser(provider) {
+function normalizeBackupCode(code) {
+    return code.trim().toUpperCase();
+}
+
+function buildMockUser(provider = getMockAccount().provider) {
     const account = getMockAccount();
 
     return {
-        ...account,
+        userId: account.userId,
+        name: account.name,
+        email: account.email,
         provider,
+        profileImg: account.profileImg,
+        mfaEnabled: account.mfaEnabled,
+        mfaEnrollmentRequired: account.mfaEnrollmentStatus === 'PENDING',
     };
 }
 
@@ -234,14 +404,30 @@ function getMockSetup() {
     return readStorage(mockStorageKeys.mfaSetup, null);
 }
 
-function normalizeBackupCode(code) {
-    return code.trim().toUpperCase();
+function createMockSetup() {
+    const account = getMockAccount();
+    const manualKey = buildGroupedKey(16);
+    const label = encodeURIComponent(account.email);
+    const issuer = encodeURIComponent('Ttomodachi');
+    return {
+        manualKey,
+        expiresAt: new Date(Date.now() + MFA_CHALLENGE_TTL_MS).toISOString(),
+        otpauthUrl: `otpauth://totp/${issuer}:${label}?secret=${manualKey.replace(/-/g, '')}&issuer=${issuer}`,
+    };
 }
 
 const realAuthApi = {
     async getCurrentUser() {
-        const payload = await requestJson('/api/auth/me');
-        return normalizeUserPayload(payload);
+        try {
+            return await requestJson('/api/v1/auth/me');
+        } catch (error) {
+            if (!(error instanceof AuthApiError) || error.status !== 401) {
+                throw error;
+            }
+
+            await refreshSession();
+            return requestJson('/api/v1/auth/me');
+        }
     },
 
     startSocialLogin(provider) {
@@ -249,43 +435,51 @@ const realAuthApi = {
     },
 
     async getMfaChallenge() {
-        const payload = await requestJson('/api/auth/mfa/challenge');
+        const payload = await requestJson('/api/v1/auth/mfa/challenge');
         return normalizeChallengePayload(payload);
     },
 
     async verifyMfa(input) {
-        await requestJson('/api/auth/mfa/verify', {
+        await requestJson('/api/v1/auth/mfa/verify', {
             method: 'POST',
             body: input,
         });
     },
 
     async getMfaStatus() {
-        return requestJson('/api/auth/mfa/status');
+        const payload = await requestJsonWithRefresh('/api/v1/auth/mfa/status');
+        return normalizeStatusPayload(payload);
     },
 
     async startMfaSetup() {
-        return requestJson('/api/auth/mfa/setup', {
+        return requestJsonWithRefresh('/api/v1/auth/mfa/setup', {
             method: 'POST',
         });
     },
 
     async enableMfa(input) {
-        return requestJson('/api/auth/mfa/enable', {
+        return requestJsonWithRefresh('/api/v1/auth/mfa/enable', {
             method: 'POST',
             body: input,
         });
     },
 
+    async deferMfaEnrollment() {
+        await requestJsonWithRefresh('/api/v1/auth/mfa/decision', {
+            method: 'POST',
+            body: { decision: 'DEFER' },
+        });
+    },
+
     async regenerateBackupCodes(input) {
-        return requestJson('/api/auth/mfa/backup-codes/regenerate', {
+        return requestJsonWithRefresh('/api/v1/auth/mfa/backup-codes/regenerate', {
             method: 'POST',
             body: input,
         });
     },
 
     async disableMfa(input) {
-        await requestJson('/api/auth/mfa/disable', {
+        await requestJsonWithRefresh('/api/v1/auth/mfa/disable', {
             method: 'POST',
             body: input,
         });
@@ -293,7 +487,7 @@ const realAuthApi = {
 
     async logout() {
         try {
-            await requestJson('/api/auth/logout', {
+            await requestJson('/api/v1/auth/logout', {
                 method: 'POST',
             });
         } catch (error) {
@@ -311,15 +505,23 @@ const mockAuthApi = {
         const sessionUser = getMockSession();
 
         if (!sessionUser) {
-            throw new AuthApiError('인증된 사용자가 없습니다.', { status: 401 });
+            throw new AuthApiError('No authenticated user exists.', { status: 401 });
         }
 
         return sessionUser;
     },
 
+    async refreshSession() {
+        const sessionUser = getMockSession();
+
+        if (!sessionUser) {
+            throw new AuthApiError('No refresh session is available.', { status: 401 });
+        }
+    },
+
     startSocialLogin(provider) {
         const account = getMockAccount();
-        const shouldRequireMfa = account.mfaEnabled ? !isTrustedDeviceValid() : provider === 'kakao';
+        const shouldRequireMfa = account.mfaEnabled ? !isTrustedDeviceValid() : false;
 
         if (shouldRequireMfa) {
             setMockSession(null);
@@ -338,7 +540,6 @@ const mockAuthApi = {
 
     async getMfaChallenge() {
         const challenge = getMockChallenge();
-
         return challenge ?? { challengeActive: false };
     },
 
@@ -346,12 +547,12 @@ const mockAuthApi = {
         const challenge = getMockChallenge();
 
         if (!challenge?.challengeActive) {
-            throw new AuthApiError('인증 대기 상태가 아닙니다.', { status: 400 });
+            throw new AuthApiError('There is no active MFA challenge.', { status: 400 });
         }
 
         if (method === 'otp') {
             if (code !== MOCK_OTP_CODE) {
-                throw new AuthApiError('인증번호가 올바르지 않습니다.', { status: 400 });
+                throw new AuthApiError('The OTP code is invalid.', { status: 400 });
             }
         } else {
             const recoveryCodes = readStorage(mockStorageKeys.recoveryCodes, []);
@@ -361,7 +562,7 @@ const mockAuthApi = {
             );
 
             if (matchingIndex === -1) {
-                throw new AuthApiError('백업코드가 올바르지 않습니다.', { status: 400 });
+                throw new AuthApiError('The backup code is invalid.', { status: 400 });
             }
 
             recoveryCodes.splice(matchingIndex, 1);
@@ -384,6 +585,7 @@ const mockAuthApi = {
 
         return {
             enabled: account.mfaEnabled,
+            enrollmentStatus: account.mfaEnrollmentStatus,
             backupCodesRemaining: recoveryCodes.length,
             trustedDeviceSupported: true,
         };
@@ -396,25 +598,20 @@ const mockAuthApi = {
             return existingSetup;
         }
 
-        const account = getMockAccount();
-        const manualKey = buildGroupedKey(16);
-        const label = encodeURIComponent(account.email);
-        const issuer = encodeURIComponent('Ttomodachi');
-        const otpauthUrl = `otpauth://totp/${issuer}:${label}?secret=${manualKey.replace(/-/g, '')}&issuer=${issuer}`;
-        const nextSetup = { otpauthUrl, manualKey };
-
+        const nextSetup = createMockSetup();
         writeStorage(mockStorageKeys.mfaSetup, nextSetup);
         return nextSetup;
     },
 
     async enableMfa({ code }) {
         if (code !== MOCK_OTP_CODE) {
-            throw new AuthApiError('OTP 인증번호가 올바르지 않습니다.', { status: 400 });
+            throw new AuthApiError('The OTP code is invalid.', { status: 400 });
         }
 
         const nextAccount = {
             ...getMockAccount(),
             mfaEnabled: true,
+            mfaEnrollmentStatus: 'ENABLED',
         };
         const recoveryCodes = generateRecoveryCodes();
 
@@ -424,18 +621,29 @@ const mockAuthApi = {
 
         const sessionUser = getMockSession();
         if (sessionUser) {
-            setMockSession({
-                ...sessionUser,
-                mfaEnabled: true,
-            });
+            setMockSession(buildMockUser(sessionUser.provider));
         }
 
         return { recoveryCodes };
     },
 
+    async deferMfaEnrollment() {
+        const nextAccount = {
+            ...getMockAccount(),
+            mfaEnrollmentStatus: 'DEFERRED',
+        };
+
+        updateMockAccount(nextAccount);
+
+        const sessionUser = getMockSession();
+        if (sessionUser) {
+            setMockSession(buildMockUser(sessionUser.provider));
+        }
+    },
+
     async regenerateBackupCodes({ code }) {
         if (code !== MOCK_OTP_CODE) {
-            throw new AuthApiError('OTP 인증번호가 올바르지 않습니다.', { status: 400 });
+            throw new AuthApiError('The OTP code is invalid.', { status: 400 });
         }
 
         const recoveryCodes = generateRecoveryCodes();
@@ -445,12 +653,13 @@ const mockAuthApi = {
 
     async disableMfa({ code }) {
         if (code !== MOCK_OTP_CODE) {
-            throw new AuthApiError('OTP 인증번호가 올바르지 않습니다.', { status: 400 });
+            throw new AuthApiError('The OTP code is invalid.', { status: 400 });
         }
 
         const nextAccount = {
             ...getMockAccount(),
             mfaEnabled: false,
+            mfaEnrollmentStatus: 'DEFERRED',
         };
 
         updateMockAccount(nextAccount);
@@ -461,10 +670,7 @@ const mockAuthApi = {
 
         const sessionUser = getMockSession();
         if (sessionUser) {
-            setMockSession({
-                ...sessionUser,
-                mfaEnabled: false,
-            });
+            setMockSession(buildMockUser(sessionUser.provider));
         }
     },
 
@@ -474,7 +680,16 @@ const mockAuthApi = {
     },
 };
 
-export const authApi = isAuthDevBypassEnabled ? mockAuthApi : realAuthApi;
+export const authApi = isAuthDevBypassEnabled
+    ? {
+          ...mockAuthApi,
+          refreshSession: mockAuthApi.refreshSession,
+      }
+    : {
+          ...realAuthApi,
+          refreshSession,
+      };
+
 export const mockAuthFixtures = {
     otpCode: MOCK_OTP_CODE,
 };

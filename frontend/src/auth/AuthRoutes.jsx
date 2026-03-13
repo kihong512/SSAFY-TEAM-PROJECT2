@@ -19,6 +19,10 @@ export function RootRedirect() {
         return <Navigate to="/mfa/verify" replace />;
     }
 
+    if (status === AUTH_STATUS.MFA_ENROLL_REQUIRED) {
+        return <Navigate to="/mfa/intro" replace />;
+    }
+
     return <Navigate to="/onboarding" replace />;
 }
 
@@ -26,12 +30,12 @@ export function PublicOnlyRoute() {
     const { status } = useAuth();
     const location = useLocation();
 
-    if (status === AUTH_STATUS.LOADING) {
-        return <AuthLoadingScreen />;
-    }
-
     if (location.pathname === '/auth/callback') {
         return <Outlet />;
+    }
+
+    if (status === AUTH_STATUS.LOADING) {
+        return <AuthLoadingScreen />;
     }
 
     if (status === AUTH_STATUS.AUTHENTICATED) {
@@ -40,6 +44,10 @@ export function PublicOnlyRoute() {
 
     if (status === AUTH_STATUS.MFA_PENDING) {
         return <Navigate to="/mfa/verify" replace />;
+    }
+
+    if (status === AUTH_STATUS.MFA_ENROLL_REQUIRED) {
+        return <Navigate to="/mfa/intro" replace />;
     }
 
     return <Outlet />;
@@ -60,6 +68,10 @@ export function ProtectedRoute() {
         return <Navigate to="/mfa/verify" replace />;
     }
 
+    if (status === AUTH_STATUS.MFA_ENROLL_REQUIRED) {
+        return <Navigate to="/mfa/intro" replace />;
+    }
+
     return <Navigate to="/onboarding" replace />;
 }
 
@@ -72,6 +84,28 @@ export function MfaPendingRoute() {
 
     if (status === AUTH_STATUS.MFA_PENDING) {
         return <Outlet />;
+    }
+
+    if (status === AUTH_STATUS.AUTHENTICATED) {
+        return <Navigate to="/groups" replace />;
+    }
+
+    return <Navigate to="/login" replace />;
+}
+
+export function MfaEnrollmentRoute() {
+    const { status } = useAuth();
+
+    if (status === AUTH_STATUS.LOADING) {
+        return <AuthLoadingScreen />;
+    }
+
+    if (status === AUTH_STATUS.MFA_ENROLL_REQUIRED) {
+        return <Outlet />;
+    }
+
+    if (status === AUTH_STATUS.MFA_PENDING) {
+        return <Navigate to="/mfa/verify" replace />;
     }
 
     if (status === AUTH_STATUS.AUTHENTICATED) {

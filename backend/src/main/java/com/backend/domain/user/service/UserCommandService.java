@@ -1,0 +1,42 @@
+package com.backend.domain.user.service;
+
+import com.backend.domain.auth.service.SocialUserInfo;
+import com.backend.domain.user.entity.User;
+import com.backend.domain.user.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class UserCommandService {
+
+    private final UserRepository userRepository;
+
+    @Transactional
+    public User upsertSocialUser(SocialUserInfo socialUserInfo, String userKey) {
+        return userRepository.findByProviderAndProviderId(socialUserInfo.provider(), socialUserInfo.providerId())
+                .map(user -> updateExistingUser(user, socialUserInfo, userKey))
+                .orElseGet(() -> createUser(socialUserInfo, userKey));
+    }
+
+    private User updateExistingUser(User user, SocialUserInfo socialUserInfo, String userKey) {
+        user.updateOAuthProfile(socialUserInfo.email(), socialUserInfo.name(), socialUserInfo.profileImg());
+        if (user.getUserKey() == null || user.getUserKey().isBlank()) {
+            user.assignUserKey(userKey);
+        }
+        return user;
+    }
+
+    private User createUser(SocialUserInfo socialUserInfo, String userKey) {
+        User user = User.create(
+                userKey,
+                socialUserInfo.email(),
+                socialUserInfo.name(),
+                socialUserInfo.profileImg(),
+                socialUserInfo.provider(),
+                socialUserInfo.providerId()
+        );
+        return userRepository.save(user);
+    }
+}

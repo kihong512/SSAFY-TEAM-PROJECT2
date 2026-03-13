@@ -31,6 +31,12 @@ import timelinePink from '../assets/timeline_pink.png';
 import './TimelinePage.css';
 
 const TimelinePage = () => {
+    const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
+    const [selectedGroup, setSelectedGroup] = useState('한강 나들이 모임');
+    const groupPickerRef = useRef(null);
+
+    const availableGroups = ['한강 나들이 모임', '동창회', '우리 가족'];
+
     const navigate = useNavigate();
     const {
         timelineData: sharedTimelineData,
@@ -716,6 +722,9 @@ const TimelinePage = () => {
             if (editTimeRef.current && !editTimeRef.current.contains(event.target)) {
                 setIsEditTimePickerOpen(false);
             }
+            if (groupPickerRef.current && !groupPickerRef.current.contains(event.target)) {
+                setIsGroupDropdownOpen(false);
+            }
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -964,10 +973,28 @@ const TimelinePage = () => {
                 <div className="timeline-header-top">
                     <div className="timeline-header-left">
                         <div className="title-group">
-                            <h1 className="header-title">
-                                <span className="header-title-text">한강 나들이 모임</span>
-                                <ChevronDown size={24} className="chevron-down-icon" />
-                            </h1>
+                            <div className="timeline-group-selector" ref={groupPickerRef}>
+                                <h1 className="header-title clickable" onClick={() => setIsGroupDropdownOpen(!isGroupDropdownOpen)}>
+                                    <span className="header-title-text">{selectedGroup}</span>
+                                    <ChevronDown size={24} className={`chevron-down-icon ${isGroupDropdownOpen ? 'rotate' : ''}`} />
+                                </h1>
+                                {isGroupDropdownOpen && (
+                                    <div className="timeline-dropdown-menu">
+                                        {availableGroups.map(group => (
+                                            <div
+                                                key={group}
+                                                className={`timeline-dropdown-item ${selectedGroup === group ? 'active' : ''}`}
+                                                onClick={() => {
+                                                    setSelectedGroup(group);
+                                                    setIsGroupDropdownOpen(false);
+                                                }}
+                                            >
+                                                {group}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                             <button
                                 className="header-calendar-btn"
                                 title="날짜 필터"
@@ -977,6 +1004,9 @@ const TimelinePage = () => {
                                     <path d="M19 4H5C3.89 4 3 4.9 3 6V20C3 21.1 3.89 22 5 22H19C20.1 22 21 21.1 21 20V6C21 4.9 20.1 4 19 4ZM19 20H5V10H19V20ZM19 8H5V6H19V8ZM7 12H9V14H7V12ZM11 12H13V14H11V12ZM15 12H17V14H15V12ZM7 16H9V18H7V16ZM11 16H13V18H11V16ZM15 16H17V18H15V16Z" />
                                 </svg>
                             </button>
+                            <button className="timeline-edit-btn desktop-only-flex" onClick={openCreateModal}>
+                                <img src={pencilSvg} alt="edit" className="pencil-icon" />
+                            </button>
                             <button
                                 className="header-map-btn"
                                 type="button"
@@ -984,9 +1014,6 @@ const TimelinePage = () => {
                             >
                                 <MapPin size={18} />
                                 <span>지도</span>
-                            </button>
-                            <button className="timeline-edit-btn desktop-only-flex" onClick={openCreateModal}>
-                                <img src={pencilSvg} alt="edit" className="pencil-icon" />
                             </button>
                         </div>
                     </div>

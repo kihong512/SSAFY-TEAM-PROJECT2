@@ -13,9 +13,6 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /**
-     * BusinessException 처리 - 비즈니스 로직 예외
-     */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<?>> handleBusinessException(BusinessException e) {
         log.warn("BusinessException: {} - {}", e.getErrorCode(), e.getMessage());
@@ -24,28 +21,21 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(e.getErrorCode(), e.getDetails()));
     }
 
-    /**
-     * Validation 예외 처리
-     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<?>> handleValidationException(MethodArgumentNotValidException e) {
         String details = e.getBindingResult().getFieldErrors().stream()
-                .map(f -> f.getField() + ": " + f.getDefaultMessage())
+                .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
                 .collect(Collectors.joining(", "));
-        log.warn("ValidationException: {}", details);
         return ResponseEntity
                 .badRequest()
                 .body(ApiResponse.error(ErrorCode.INVALID_INPUT, details));
     }
 
-    /**
-     * 최상위 Exception 처리 - 알 수 없는 에러
-     */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<?>> handleException(Exception e) {
         log.error("Unhandled Exception: {}", e.getMessage(), e);
         return ResponseEntity
                 .internalServerError()
-                .body(ApiResponse.error(ErrorCode.SSAFY_API_ERROR, "서버 내부 오류가 발생했습니다."));
+                .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR, "Unexpected server error."));
     }
 }

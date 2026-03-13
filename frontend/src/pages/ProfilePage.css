@@ -17,7 +17,7 @@
 
 .profile-page .detail-header {
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
     position: sticky;
     top: 0;
@@ -38,7 +38,7 @@
         padding: 12px 20px;
         width: calc(100% + 40px);
         background-color: #F8F9FA !important;
-        justify-content: flex-end !important;
+        justify-content: space-between !important;
         /* Force buttons to the right */
         border-bottom: none !important;
     }
