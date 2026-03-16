@@ -4,7 +4,7 @@
 }
 
 .context-menu-trigger {
-    background: none;
+    background: transparent !important;
     border: none;
     cursor: pointer;
     display: flex;
@@ -13,10 +13,17 @@
     padding: 8px;
     border-radius: 50%;
     transition: background-color 0.2s;
+    outline: none;
 }
 
-.context-menu-trigger:hover {
-    background-color: rgba(0, 0, 0, 0.05);
+@media (hover: hover) {
+    .context-menu-trigger:hover {
+        background-color: rgba(0, 0, 0, 0.05) !important;
+    }
+}
+
+.context-menu-trigger.active {
+    background-color: rgba(0, 0, 0, 0.1) !important;
 }
 
 .context-menu-dropdown {

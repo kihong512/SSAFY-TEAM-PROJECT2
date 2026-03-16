@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { AlignLeft, Home, PlusCircle, User, Users, Wallet } from 'lucide-react';
 
@@ -35,20 +35,18 @@ const BottomNav = () => {
         { id: 'profile', name: '프로필', path: '/profile', icon: <User size={24} /> },
     ];
 
-    function getNavItemClassName(item) {
+    function getNavItemClassName(isActive, item) {
+        const path = location.pathname;
+
         if (item.id === 'home') {
-            return location.pathname === '/groups' ? 'nav-item active' : 'nav-item';
+            return (isActive && path === '/groups') ? 'nav-item active' : 'nav-item';
         }
 
         if (item.id === 'groups') {
-            const isGroupDetailRoute =
-                location.pathname.startsWith('/groups/') &&
-                location.pathname !== '/groups';
-
-            return isGroupDetailRoute ? 'nav-item active' : 'nav-item';
+            return path.startsWith('/groups/') ? 'nav-item active' : 'nav-item';
         }
 
-        return location.pathname.startsWith(item.path) ? 'nav-item active' : 'nav-item';
+        return isActive ? 'nav-item active' : 'nav-item';
     }
 
     return (
@@ -64,7 +62,12 @@ const BottomNav = () => {
                         {item.icon}
                     </NavLink>
                 ) : (
-                    <NavLink key={idx} to={item.path} className={getNavItemClassName(item)}>
+                    <NavLink
+                        key={idx}
+                        to={item.path}
+                        end={item.id === 'home'}
+                        className={({ isActive }) => getNavItemClassName(isActive, item)}
+                    >
                         {item.icon}
                         <span>{item.name}</span>
                     </NavLink>

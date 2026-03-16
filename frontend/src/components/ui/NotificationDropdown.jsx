@@ -115,7 +115,7 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = "" 
         <div className="notif-wrapper" ref={dropdownRef}>
             {/* Bell 버튼 */}
             <button
-                className={`icon-btn-sm notif-bell-btn ${triggerClassName}`}
+                className={`icon-btn-sm notif-bell-btn ${triggerClassName} ${isOpen ? 'active' : ''}`}
                 onClick={handleToggle}
                 aria-label="알림"
             >
