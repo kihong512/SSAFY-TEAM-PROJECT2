@@ -16,7 +16,6 @@ const Sidebar = () => {
         { name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
         { name: 'N빵하기', path: `/groups/${groupId}/split`, icon: <PieChart size={20} /> },
         { name: '프로필', path: '/profile', icon: <User size={20} /> },
-        { name: '보안 설정', path: '/profile/security', icon: <Shield size={20} /> },
     ];
 
 

@@ -98,8 +98,7 @@ const ProfilePage = () => {
                 </Card>
 
                 <Card className="settings-card" noShadow padding="none">
-                    <div className="settings-group-title">앱 설정</div>
-                    <div className="settings-item border-none">
+                    <div className="settings-item">
                         <div className="item-icon-wrapper"><Bell size={20} /></div>
                         <div className="item-content">
                             <h4>푸시 알림</h4>
@@ -110,7 +109,14 @@ const ProfilePage = () => {
                             <span className="slider round"></span>
                         </label>
                     </div>
-
+                    <div className="settings-item border-none" onClick={() => navigate('/profile/security')}>
+                        <div className="item-icon-wrapper"><Shield size={20} /></div>
+                        <div className="item-content">
+                            <h4>보안 설정</h4>
+                            <p>결제 및 주요 설정 수정 시 사용</p>
+                        </div>
+                        <ChevronRight className="item-arrow" size={20} />
+                    </div>
                 </Card>
 
                 <Card className="settings-card" noShadow padding="none">
