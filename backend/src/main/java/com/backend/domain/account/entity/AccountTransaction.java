@@ -1,7 +1,15 @@
 package com.backend.domain.account.entity;
 
 import com.backend.global.entity.BaseTimeEntity;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -22,34 +30,53 @@ public class AccountTransaction extends BaseTimeEntity {
     private Account account;
 
     @Column(nullable = false, length = 50)
-    private String transactionUniqueNo; // SSAFY 거래 고유 번호
+    private String transactionUniqueNo;
 
     @Column(nullable = false, length = 8)
-    private String transactionDate; // YYYYMMDD
+    private String transactionDate;
 
     @Column(nullable = false, length = 6)
-    private String transactionTime; // HHMMSS
+    private String transactionTime;
 
     @Column(nullable = false, length = 1)
-    private String transactionType; // 1:입금, 2:출금
+    private String transactionType;
 
     @Column(nullable = false, length = 20)
     private String transactionTypeName;
 
     @Column(nullable = false, length = 100)
-    private String transactionAccountNo; // 상대 계좌 번호
+    private String transactionAccountNo;
 
     @Column(nullable = false)
-    private Long transactionBalance; // 거래 금액
+    private Long transactionBalance;
 
     @Column(nullable = false)
-    private Long transactionAfterBalance; // 거래 후 잔액
+    private Long transactionAfterBalance;
 
     @Column(length = 255)
-    private String transactionSummary; // 거래요약
+    private String transactionSummary;
+
+    @Column(length = 50)
+    private String categoryName;
+
+    @Column(length = 100)
+    private String merchantName;
 
     @Builder
-    private AccountTransaction(Account account, String transactionUniqueNo, String transactionDate, String transactionTime, String transactionType, String transactionTypeName, String transactionAccountNo, Long transactionBalance, Long transactionAfterBalance, String transactionSummary) {
+    private AccountTransaction(
+            Account account,
+            String transactionUniqueNo,
+            String transactionDate,
+            String transactionTime,
+            String transactionType,
+            String transactionTypeName,
+            String transactionAccountNo,
+            Long transactionBalance,
+            Long transactionAfterBalance,
+            String transactionSummary,
+            String categoryName,
+            String merchantName
+    ) {
         this.account = account;
         this.transactionUniqueNo = transactionUniqueNo;
         this.transactionDate = transactionDate;
@@ -60,9 +87,24 @@ public class AccountTransaction extends BaseTimeEntity {
         this.transactionBalance = transactionBalance;
         this.transactionAfterBalance = transactionAfterBalance;
         this.transactionSummary = transactionSummary;
+        this.categoryName = categoryName;
+        this.merchantName = merchantName;
     }
 
-    public static AccountTransaction create(Account account, String transactionUniqueNo, String transactionDate, String transactionTime, String transactionType, String transactionTypeName, String transactionAccountNo, Long transactionBalance, Long transactionAfterBalance, String transactionSummary) {
+    public static AccountTransaction create(
+            Account account,
+            String transactionUniqueNo,
+            String transactionDate,
+            String transactionTime,
+            String transactionType,
+            String transactionTypeName,
+            String transactionAccountNo,
+            Long transactionBalance,
+            Long transactionAfterBalance,
+            String transactionSummary,
+            String categoryName,
+            String merchantName
+    ) {
         return AccountTransaction.builder()
                 .account(account)
                 .transactionUniqueNo(transactionUniqueNo)
@@ -74,6 +116,8 @@ public class AccountTransaction extends BaseTimeEntity {
                 .transactionBalance(transactionBalance)
                 .transactionAfterBalance(transactionAfterBalance)
                 .transactionSummary(transactionSummary)
+                .categoryName(categoryName)
+                .merchantName(merchantName)
                 .build();
     }
 }

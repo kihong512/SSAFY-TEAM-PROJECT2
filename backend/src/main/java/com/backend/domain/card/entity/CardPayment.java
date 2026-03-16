@@ -1,8 +1,17 @@
 package com.backend.domain.card.entity;
 
 import com.backend.domain.account.entity.Account;
+import com.backend.domain.meeting.entity.Meeting;
 import com.backend.global.entity.BaseTimeEntity;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -23,8 +32,12 @@ public class CardPayment extends BaseTimeEntity {
     private UserCard userCard;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "account_id") // 결제 시 사용된 계좌 (모임 통장 등)
+    @JoinColumn(name = "account_id")
     private Account account;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "meeting_id")
+    private Meeting meeting;
 
     @Column(nullable = false, length = 50)
     private String transactionUniqueNo;
@@ -36,7 +49,7 @@ public class CardPayment extends BaseTimeEntity {
     private String transactionTime;
 
     @Column(nullable = false)
-    private Long paymentBalance;    // 거래금액
+    private Long paymentBalance;
 
     @Column(nullable = false, length = 50)
     private String merchantId;
@@ -51,12 +64,25 @@ public class CardPayment extends BaseTimeEntity {
     private String categoryName;
 
     @Column(nullable = false, length = 20)
-    private String status; // APPROVED, CANCELED
+    private String status;
 
     @Builder
-    private CardPayment(UserCard userCard, Account account, String transactionUniqueNo, String transactionDate, String transactionTime, Long paymentBalance, String merchantId, String merchantName, String categoryId, String categoryName) {
+    private CardPayment(
+            UserCard userCard,
+            Account account,
+            Meeting meeting,
+            String transactionUniqueNo,
+            String transactionDate,
+            String transactionTime,
+            Long paymentBalance,
+            String merchantId,
+            String merchantName,
+            String categoryId,
+            String categoryName
+    ) {
         this.userCard = userCard;
         this.account = account;
+        this.meeting = meeting;
         this.transactionUniqueNo = transactionUniqueNo;
         this.transactionDate = transactionDate;
         this.transactionTime = transactionTime;
@@ -68,10 +94,23 @@ public class CardPayment extends BaseTimeEntity {
         this.status = "APPROVED";
     }
 
-    public static CardPayment create(UserCard userCard, Account account, String transactionUniqueNo, String transactionDate, String transactionTime, Long paymentBalance, String merchantId, String merchantName, String categoryId, String categoryName) {
+    public static CardPayment create(
+            UserCard userCard,
+            Account account,
+            Meeting meeting,
+            String transactionUniqueNo,
+            String transactionDate,
+            String transactionTime,
+            Long paymentBalance,
+            String merchantId,
+            String merchantName,
+            String categoryId,
+            String categoryName
+    ) {
         return CardPayment.builder()
                 .userCard(userCard)
                 .account(account)
+                .meeting(meeting)
                 .transactionUniqueNo(transactionUniqueNo)
                 .transactionDate(transactionDate)
                 .transactionTime(transactionTime)
