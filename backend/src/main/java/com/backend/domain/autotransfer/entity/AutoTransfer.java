@@ -1,12 +1,23 @@
 package com.backend.domain.autotransfer.entity;
 
+import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.user.entity.User;
 import com.backend.global.entity.BaseTimeEntity;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
 
 @Entity
 @Getter
@@ -22,48 +33,85 @@ public class AutoTransfer extends BaseTimeEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "meeting_id")
+    private Meeting meeting;
+
     @Column(nullable = false)
-    private Integer transferDay; // 1~31
+    private Integer transferDay;
 
     @Column(nullable = false)
     private Long amount;
 
     @Column(nullable = false, length = 20)
-    private String status; // ACTIVE, INACTIVE
+    private String status;
 
-    @Column(nullable = false, length = 16)
-    private String depositAccount; // 받는 계좌 (모임 계좌 등)
+    @Column(length = 3)
+    private String depositBankCode;
 
-    @Column(nullable = false, length = 16)
-    private String withdrawalAccount; // 출금 계좌
+    @Column(length = 50)
+    private String depositBankName;
+
+    @Column(nullable = false, length = 50)
+    private String depositAccountNo;
+
+    @Column(nullable = false, length = 50)
+    private String withdrawalAccountNo;
 
     @Builder
-    private AutoTransfer(User user, Integer transferDay, Long amount, String depositAccount, String withdrawalAccount) {
+    private AutoTransfer(
+            User user,
+            Meeting meeting,
+            Integer transferDay,
+            Long amount,
+            String depositBankCode,
+            String depositBankName,
+            String depositAccountNo,
+            String withdrawalAccountNo
+    ) {
         this.user = user;
+        this.meeting = meeting;
         this.transferDay = transferDay;
         this.amount = amount;
-        this.depositAccount = depositAccount;
-        this.withdrawalAccount = withdrawalAccount;
+        this.depositBankCode = depositBankCode;
+        this.depositBankName = depositBankName;
+        this.depositAccountNo = depositAccountNo;
+        this.withdrawalAccountNo = withdrawalAccountNo;
         this.status = "ACTIVE";
     }
 
-    public static AutoTransfer create(User user, Integer transferDay, Long amount, String depositAccount, String withdrawalAccount) {
+    public static AutoTransfer create(
+            User user,
+            Meeting meeting,
+            Integer transferDay,
+            Long amount,
+            String depositBankCode,
+            String depositBankName,
+            String depositAccountNo,
+            String withdrawalAccountNo
+    ) {
         return AutoTransfer.builder()
                 .user(user)
+                .meeting(meeting)
                 .transferDay(transferDay)
                 .amount(amount)
-                .depositAccount(depositAccount)
-                .withdrawalAccount(withdrawalAccount)
+                .depositBankCode(depositBankCode)
+                .depositBankName(depositBankName)
+                .depositAccountNo(depositAccountNo)
+                .withdrawalAccountNo(withdrawalAccountNo)
                 .build();
     }
 
-    public void updateStatus(String status) {
-        this.status = status;
+    public void deactivate() {
+        this.status = "INACTIVE";
     }
 
-    public void updateInfo(Integer transferDay, Long amount, String withdrawalAccount) {
-        this.transferDay = transferDay;
-        this.amount = amount;
-        this.withdrawalAccount = withdrawalAccount;
+    public LocalDate calculateNextTransferDate(LocalDate today) {
+        LocalDate candidate = today.withDayOfMonth(Math.min(transferDay, today.lengthOfMonth()));
+        if (!candidate.isAfter(today)) {
+            LocalDate nextMonth = today.plusMonths(1);
+            candidate = nextMonth.withDayOfMonth(Math.min(transferDay, nextMonth.lengthOfMonth()));
+        }
+        return candidate;
     }
 }
