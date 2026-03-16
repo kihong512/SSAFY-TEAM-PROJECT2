@@ -7,20 +7,7 @@
     margin-bottom: 24px;
 }
 
-.header-back-btn {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    color: var(--color-text-main);
-    transition: opacity 0.2s;
-    margin-right: auto;
-    /* Ensure it stays on the left */
-}
 
-.header-back-btn:hover {
-    opacity: 0.7;
-}
 
 .create-group-form {
     display: flex;
