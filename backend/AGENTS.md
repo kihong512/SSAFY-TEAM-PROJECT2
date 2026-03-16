@@ -150,7 +150,7 @@ catch (SocketTimeoutException e) {
 ## 3.1 최상위 구조
 
 ```
-src/main/java/com/moim/
+src/main/java/com/backend/
 ├── global/
 └── domain/
 ```

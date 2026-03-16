@@ -15,6 +15,30 @@
 
 ---
 
+## 알림 체계
+
+### 알림 유형별 트리거 및 이동 경로
+
+| 알림 유형 | 트리거 | 예상 이동 경로 |
+|----------|--------|----------------|
+| MEETING_INVITE | 모임 초대 발송 시 | `/moim/{moimId}` |
+| DUES_REQUEST | 회비 걷기 요청 시 | `/moim/{moimId}/dues` |
+| DUES_PAID | 회비 납부 완료 시 (모임장에게) | `/moim/{moimId}/dues` |
+| OVERDUE | 회비 미납 + 연체 발생 시 | `/moim/{moimId}/dues` |
+| SETTLEMENT | 정산 완료 시 | `/moim/{moimId}/settlement` |
+| PHOTO_REQUEST | 결제 발생 → 사진 업로드 요청 | `/moim/{moimId}/payment/{paymentId}` |
+| AUTO_TRANSFER_SUCCESS | 자동이체 성공 시 | `/mypage/auto-transfer` |
+| AUTO_TRANSFER_FAIL | 자동이체 실패 시 | `/mypage/auto-transfer` |
+| DOCK_CHOCK | 독촉 | `/moim/{moimId}/dues` |
+| MOIM_PAID | 모임 결제 시 | `/moim/{moimId}/payment` |
+| REMITTANCE | 송금 시 | `/account/transfer` |
+| NEW_MEMBER | 추가 멤버 발생 시 | `/moim/{moimId}/members` |
+| CARD_ISSUED | 카드 발급 시 | `/mypage/cards` |
+
+> **참고:** `targetUrl`은 프론트엔드에서 딥링크 또는 라우팅 처리에 사용됩니다.
+
+---
+
 ## API 목록
 
 | No | Method | URI | 설명 | 인증 필요 |
@@ -59,10 +83,12 @@
 | `success` | Boolean | 요청 성공 여부 (`true`) |
 | `data` | List<Object> | 알림 리스트 |
 | `data[].notificationId` | Long | 알림 ID |
-| `data[].type` | String | 알림 유형 |
+| `data[].type` | String | 알림 유형 (예: `DUES_REQUEST`, `MEETING_INVITE`) |
 | `data[].title` | String | 알림 제목 |
 | `data[].body` | String | 알림 내용 |
 | `data[].isRead` | Boolean | 읽음 여부 |
+| `data[].targetUrl` | String | 클릭 시 이동할 경로 (nullable) |
+| `data[].createdAt` | DateTime | 알림 생성 시각 |
 
 ```json
 {
@@ -73,7 +99,18 @@
       "type": "DUES_REQUEST",
       "title": "공지",
       "body": "회비 납부 부탁드립니다.",
-      "isRead": false
+      "isRead": false,
+      "targetUrl": "/moim/123/dues",
+      "createdAt": "2026-03-12T10:30:00"
+    },
+    {
+      "notificationId": 2,
+      "type": "MEETING_INVITE",
+      "title": "모임 초대",
+      "body": "새로운 모임에 초대되었습니다.",
+      "isRead": true,
+      "targetUrl": "/moim/456",
+      "createdAt": "2026-03-11T14:20:00"
     }
   ],
   "message": null

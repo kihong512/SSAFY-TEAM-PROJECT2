@@ -2,7 +2,13 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import { AuthProvider } from './auth/AuthContext';
-import { MfaPendingRoute, ProtectedRoute, PublicOnlyRoute, RootRedirect } from './auth/AuthRoutes';
+import {
+  MfaEnrollmentRoute,
+  MfaPendingRoute,
+  ProtectedRoute,
+  PublicOnlyRoute,
+  RootRedirect,
+} from './auth/AuthRoutes';
 import AuthCallbackPage from './pages/AuthCallbackPage';
 import OnboardingPage from './pages/OnboardingPage';
 import LoginPage from './pages/LoginPage';
@@ -20,8 +26,10 @@ import { TimelineDataProvider } from './timeline/TimelineDataContext';
 import AutoTransferPage from './pages/AutoTransferPage';
 import AutoTransferSetupPage from './pages/AutoTransferSetupPage';
 import TransferPage from './pages/TransferPage';
-
+import SplitExpensePage from './pages/SplitExpensePage';
 import MfaVerifyPage from './pages/MfaVerifyPage';
+import MfaIntroPage from './pages/MfaIntroPage';
+import MfaSetupPage from './pages/MfaSetupPage';
 
 function App() {
   return (
@@ -41,6 +49,11 @@ function App() {
               <Route path="/mfa/verify" element={<MfaVerifyPage />} />
             </Route>
 
+            <Route element={<MfaEnrollmentRoute />}>
+              <Route path="/mfa/intro" element={<MfaIntroPage />} />
+              <Route path="/mfa/setup" element={<MfaSetupPage />} />
+            </Route>
+
             <Route element={<ProtectedRoute />}>
               <Route path="timeline/map" element={<TimelineMapPage />} />
               <Route path="/" element={<Layout />}>
@@ -48,20 +61,21 @@ function App() {
                 <Route path="groups" element={<MainPage />} />
                 <Route path="create" element={<CreateGroupPage />} />
                 <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
+                <Route path="groups/:id/split" element={<SplitExpensePage />} />
                 <Route path="groups/:id" element={<GroupDetailPage />} />
+                <Route path="split" element={<Navigate to="/groups/1/split" replace />} />
+                <Route path="profile" element={<ProfilePage />} />
+                <Route path="profile/security" element={<ProfileSecurityPage />} />
                 <Route path="profile/transfer" element={<TransferPage />} />
                 <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
                 <Route path="profile/auto-transfer/setup" element={<AutoTransferSetupPage />} />
                 <Route path="profile/history" element={<TransferHistoryPage />} />
-                <Route path="profile/security" element={<ProfileSecurityPage />} />
-                <Route path="profile" element={<ProfilePage />} />
                 <Route path="timeline" element={<TimelinePage />} />
                 <Route path="billing" element={<BillingStatusPage />} />
               </Route>
             </Route>
-            
-            <Route path="*" element={<RootRedirect />} />
 
+            <Route path="*" element={<RootRedirect />} />
           </Routes>
         </TimelineDataProvider>
       </AuthProvider>

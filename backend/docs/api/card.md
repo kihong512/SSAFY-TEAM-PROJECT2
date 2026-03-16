@@ -23,6 +23,7 @@
 | 2 | POST | `/api/v1/cards` | 새 카드 등록 | Y |
 | 3 | DELETE | `/api/v1/cards/{cardNo}` | 등록된 카드 삭제 | Y |
 | 4 | POST | `/api/v1/cards/{cardNo}/payment` | 카드 결제 수행 | Y |
+| 5 | POST | `/api/v1/cards/payments/{paymentUniqueNo}/cancel` | 카드 결제 취소 | Y |
 
 ---
 
@@ -234,3 +235,36 @@
 ```
 
 ---
+---
+
+### 5. 카드 결제 취소
+
+**설명:** 이전에 수행된 카드 결제 건을 취소합니다.
+**인증 필요:** Y
+
+**비즈니스 로직**
+- 결제 고유 번호(`paymentUniqueNo`)를 통해 해당 결제 건을 확인합니다.
+- 금융망 API를 통해 취소 처리를 수행하고, DB 내 해당 결제 상태를 `CANCELED`로 업데이트합니다.
+
+#### 요청 (Request)
+
+- **Method:** `POST`
+- **URI:** `/api/v1/cards/payments/{paymentUniqueNo}/cancel`
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "결제가 성공적으로 취소되었습니다."
+}
+```
+
+#### 연동 SSAFY API
+
+| Method | URI | 설명 |
+|--------|-----|------|
+| `POST` | `/ssafy/api/v1/cancelCardPayment` | 실제 카드 결제 취소 |
