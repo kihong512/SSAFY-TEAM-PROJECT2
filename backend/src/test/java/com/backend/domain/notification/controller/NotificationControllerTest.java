@@ -1,6 +1,5 @@
 package com.backend.domain.notification.controller;
 
-import com.backend.domain.notification.dto.NotificationDto;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -58,7 +57,7 @@ class NotificationControllerTest {
     @Test
     void 알림_목록조회는_targetUrl을_포함해_반환한다() throws Exception {
         // 준비: 알림 목록 조회 결과에 targetUrl과 읽음 여부가 포함되도록 구성한다.
-        NotificationDto.NotificationItem notification = new NotificationDto.NotificationItem(
+        com.backend.domain.notification.dto.response.NotificationItem notification = new com.backend.domain.notification.dto.response.NotificationItem(
                 10L,
                 "CARD_PAYMENT_COMPLETED",
                 "카드 결제 완료",

@@ -1,6 +1,5 @@
 package com.backend.domain.account.service;
 
-import com.backend.domain.account.dto.AccountDto;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.repository.AccountRepository;
@@ -26,7 +25,7 @@ public class AccountTransactionService {
     private final PendingTransactionRepository pendingTransactionRepository;
 
     @Transactional
-    public void saveTransferResult(Long accountId, AccountDto.TransferRequest request, SsafyApiClient.TransferResult result) {
+    public void saveTransferResult(Long accountId, com.backend.domain.account.dto.request.TransferRequest request, SsafyApiClient.TransferResult result) {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
         if (accountTransactionRepository.existsByTransactionUniqueNo(result.transactionUniqueNo())) {

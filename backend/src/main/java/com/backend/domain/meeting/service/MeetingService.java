@@ -2,7 +2,6 @@ package com.backend.domain.meeting.service;
 
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.repository.AccountRepository;
-import com.backend.domain.meeting.dto.MeetingDto;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.entity.MeetingMember;
 import com.backend.domain.meeting.entity.MeetingRole;
@@ -29,7 +28,7 @@ public class MeetingService {
     private final UserQueryService userQueryService;
 
     @Transactional
-    public MeetingDto.CreateResponse createMeeting(Long userId, MeetingDto.CreateRequest request) {
+    public com.backend.domain.meeting.dto.response.CreateResponse createMeeting(Long userId, com.backend.domain.meeting.dto.request.CreateRequest request) {
         User user = userQueryService.getByIdOrThrow(userId);
         Account meetingAccount = getOwnedAccount(userId, request.meetingAccountId());
         validateMeetingAccountLink(meetingAccount.getAccountId(), null);
@@ -44,11 +43,11 @@ public class MeetingService {
                 meetingAccount
         ));
         meetingMemberRepository.save(MeetingMember.create(meeting, user, MeetingRole.OWNER));
-        return new MeetingDto.CreateResponse(meeting.getMeetingId(), meeting.getInviteCode());
+        return new com.backend.domain.meeting.dto.response.CreateResponse(meeting.getMeetingId(), meeting.getInviteCode());
     }
 
     @Transactional
-    public void updateMeeting(Long userId, Long meetingId, MeetingDto.UpdateRequest request) {
+    public void updateMeeting(Long userId, Long meetingId, com.backend.domain.meeting.dto.request.UpdateRequest request) {
         Meeting meeting = getOwnedMeeting(userId, meetingId);
         Account meetingAccount = getOwnedAccount(userId, request.meetingAccountId());
         validateMeetingAccountLink(meetingAccount.getAccountId(), meetingId);
@@ -63,24 +62,24 @@ public class MeetingService {
         );
     }
 
-    public MeetingDto.DetailResponse getMeeting(Long userId, Long meetingId) {
+    public com.backend.domain.meeting.dto.response.DetailResponse getMeeting(Long userId, Long meetingId) {
         ensureActiveMember(userId, meetingId);
         Meeting meeting = meetingRepository.findByMeetingIdAndStatusNot(meetingId, "DELETED")
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEETING_NOT_FOUND));
-        List<MeetingDto.MemberSummary> members = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
+        List<com.backend.domain.meeting.dto.response.MemberSummary> members = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
                 .stream()
-                .map(member -> new MeetingDto.MemberSummary(
+                .map(member -> new com.backend.domain.meeting.dto.response.MemberSummary(
                         member.getUser().getUserId(),
                         member.getUser().getName(),
                         member.getUser().getProfileImg(),
                         member.getRole().name()
                 ))
                 .toList();
-        return new MeetingDto.DetailResponse(meeting.getTitle(), meeting.getInviteCode(), members);
+        return new com.backend.domain.meeting.dto.response.DetailResponse(meeting.getTitle(), meeting.getInviteCode(), members);
     }
 
     @Transactional
-    public MeetingDto.JoinResponse joinMeeting(Long userId, String inviteCode) {
+    public com.backend.domain.meeting.dto.response.JoinResponse joinMeeting(Long userId, String inviteCode) {
         Meeting meeting = meetingRepository.findByInviteCodeAndStatus(inviteCode, "ACTIVE")
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INVITE_CODE));
         if (meetingMemberRepository.existsByMeetingMeetingIdAndUserUserIdAndStatus(meeting.getMeetingId(), userId, "ACTIVE")) {
@@ -88,10 +87,10 @@ public class MeetingService {
         }
         User user = userQueryService.getByIdOrThrow(userId);
         meetingMemberRepository.save(MeetingMember.create(meeting, user, MeetingRole.MEMBER));
-        return new MeetingDto.JoinResponse(meeting.getMeetingId());
+        return new com.backend.domain.meeting.dto.response.JoinResponse(meeting.getMeetingId());
     }
 
-    public List<MeetingDto.MeetingSummary> getMyMeetings(Long userId, int memberLimit) {
+    public List<com.backend.domain.meeting.dto.response.MeetingSummary> getMyMeetings(Long userId, int memberLimit) {
         return meetingMemberRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
                 .map(member -> toSummary(member, memberLimit))
@@ -104,11 +103,11 @@ public class MeetingService {
         meeting.delete();
     }
 
-    public List<MeetingDto.MemberSummary> getMembers(Long userId, Long meetingId) {
+    public List<com.backend.domain.meeting.dto.response.MemberSummary> getMembers(Long userId, Long meetingId) {
         ensureActiveMember(userId, meetingId);
         return meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
                 .stream()
-                .map(member -> new MeetingDto.MemberSummary(
+                .map(member -> new com.backend.domain.meeting.dto.response.MemberSummary(
                         member.getUser().getUserId(),
                         member.getUser().getName(),
                         member.getUser().getProfileImg(),
@@ -162,19 +161,19 @@ public class MeetingService {
         }
     }
 
-    private MeetingDto.MeetingSummary toSummary(MeetingMember member, int memberLimit) {
+    private com.backend.domain.meeting.dto.response.MeetingSummary toSummary(MeetingMember member, int memberLimit) {
         Meeting meeting = member.getMeeting();
-        List<MeetingDto.MemberPreview> previews = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meeting.getMeetingId(), "ACTIVE")
+        List<com.backend.domain.meeting.dto.response.MemberPreview> previews = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meeting.getMeetingId(), "ACTIVE")
                 .stream()
                 .limit(Math.max(memberLimit, 1))
-                .map(meetingMember -> new MeetingDto.MemberPreview(
+                .map(meetingMember -> new com.backend.domain.meeting.dto.response.MemberPreview(
                         meetingMember.getUser().getUserId(),
                         meetingMember.getUser().getName(),
                         meetingMember.getUser().getProfileImg()
                 ))
                 .toList();
         int totalMemberCount = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meeting.getMeetingId(), "ACTIVE").size();
-        return new MeetingDto.MeetingSummary(
+        return new com.backend.domain.meeting.dto.response.MeetingSummary(
                 meeting.getMeetingId(),
                 meeting.getTitle(),
                 meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountBalance() : 0L,

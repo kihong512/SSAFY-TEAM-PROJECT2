@@ -1,6 +1,5 @@
 package com.backend.domain.account.controller;
 
-import com.backend.domain.account.dto.AccountDto;
 import com.backend.domain.account.service.AccountService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -54,7 +53,7 @@ class AccountControllerTest {
     @Test
     void 이체_성공응답은_message를_포함한다() throws Exception {
         // 준비: 이체 요청 DTO를 만든다.
-        AccountDto.TransferRequest request = new AccountDto.TransferRequest("088", "9988776655443322", 50_000L, "1111222233334444");
+        com.backend.domain.account.dto.request.TransferRequest request = new com.backend.domain.account.dto.request.TransferRequest("088", "9988776655443322", 50_000L, "1111222233334444");
 
         // 실행: 인증된 사용자가 이체를 요청한다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/accounts/{accountId}/transfer", () -> objectMapper, request, 10L))
@@ -78,7 +77,7 @@ class AccountControllerTest {
     @Test
     void 계좌인증_확인요청이_비어있으면_INVALID_INPUT을_반환한다() throws Exception {
         // 준비: 필수값이 비어 있는 인증 확인 요청을 만든다.
-        AccountDto.VerifyConfirmRequest request = new AccountDto.VerifyConfirmRequest("", "");
+        com.backend.domain.account.dto.request.VerifyConfirmRequest request = new com.backend.domain.account.dto.request.VerifyConfirmRequest("", "");
 
         // 실행: 검증 실패가 나도록 요청을 보낸다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/accounts/{accountId}/verify/confirm", () -> objectMapper, request, 10L))

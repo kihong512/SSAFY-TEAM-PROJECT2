@@ -1,6 +1,5 @@
 package com.backend.domain.notification.service;
 
-import com.backend.domain.notification.dto.NotificationDto;
 import com.backend.domain.notification.entity.Notification;
 import com.backend.domain.notification.repository.NotificationRepository;
 import com.backend.domain.user.entity.User;
@@ -22,10 +21,10 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UserQueryService userQueryService;
 
-    public List<NotificationDto.NotificationItem> getNotifications(Long userId) {
+    public List<com.backend.domain.notification.dto.response.NotificationItem> getNotifications(Long userId) {
         return notificationRepository.findAllByUserUserIdOrderByCreatedAtDesc(userId)
                 .stream()
-                .map(NotificationDto.NotificationItem::from)
+                .map(com.backend.domain.notification.dto.response.NotificationItem::from)
                 .toList();
     }
 

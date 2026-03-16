@@ -1,6 +1,5 @@
 package com.backend.domain.fee.controller;
 
-import com.backend.domain.fee.dto.FeeDto;
 import com.backend.domain.fee.service.FeeService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
@@ -25,7 +24,7 @@ public class FeeController {
     private final FeeService feeService;
 
     @GetMapping("/fees")
-    public ApiResponse<List<FeeDto.FeeStatusItem>> getFees(
+    public ApiResponse<List<com.backend.domain.fee.dto.response.FeeStatusItem>> getFees(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId
     ) {
@@ -33,10 +32,10 @@ public class FeeController {
     }
 
     @PostMapping("/settlements")
-    public ApiResponse<FeeDto.SettlementResponse> createSettlement(
+    public ApiResponse<com.backend.domain.fee.dto.response.SettlementResponse> createSettlement(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
-            @Valid @RequestBody FeeDto.SettlementRequest request
+            @Valid @RequestBody com.backend.domain.fee.dto.request.SettlementRequest request
     ) {
         return ApiResponse.success(feeService.createSettlement(principal.userId(), meetingId, request), "정산 요청이 생성되었습니다.");
     }

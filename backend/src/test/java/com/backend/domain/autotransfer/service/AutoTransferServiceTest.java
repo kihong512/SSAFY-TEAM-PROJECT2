@@ -1,10 +1,8 @@
 package com.backend.domain.autotransfer.service;
 
-import com.backend.domain.account.dto.AccountDto;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.service.AccountService;
-import com.backend.domain.autotransfer.dto.AutoTransferDto;
 import com.backend.domain.autotransfer.entity.AutoTransfer;
 import com.backend.domain.autotransfer.repository.AutoTransferRepository;
 import com.backend.domain.meeting.entity.Meeting;
@@ -62,7 +60,7 @@ class AutoTransferServiceTest {
         Account withdrawalAccount = DomainFixtures.verifiedAccount(10L, user);
         Account meetingAccount = DomainFixtures.verifiedAccount(20L, user);
         Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
-        AutoTransferDto.CreateRequest request = new AutoTransferDto.CreateRequest(100L, null, null, 50_000L, 20);
+        com.backend.domain.autotransfer.dto.request.CreateRequest request = new com.backend.domain.autotransfer.dto.request.CreateRequest(100L, null, null, 50_000L, 20);
 
         when(accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(1L, "ACTIVE")).thenReturn(List.of(withdrawalAccount));
         when(meetingService.ensureActiveMember(1L, 100L)).thenReturn(meeting);
@@ -74,7 +72,7 @@ class AutoTransferServiceTest {
         });
 
         // 실행: 자동이체를 생성한다.
-        AutoTransferDto.CreateResponse response = autoTransferService.create(1L, request);
+        com.backend.domain.autotransfer.dto.response.CreateResponse response = autoTransferService.create(1L, request);
 
         // 검증: 모임 계좌번호가 목적지로 저장되어야 한다.
         assertThat(response.autoTransferId()).isEqualTo(300L);
@@ -88,7 +86,7 @@ class AutoTransferServiceTest {
         // 준비: 같은 목적지 계좌에 ACTIVE 자동이체가 이미 있다고 가정한다.
         com.backend.domain.user.entity.User user = DomainFixtures.user(1L);
         Account withdrawalAccount = DomainFixtures.verifiedAccount(10L, user);
-        AutoTransferDto.CreateRequest request = new AutoTransferDto.CreateRequest(null, "004", "999900001111", 50_000L, 20);
+        com.backend.domain.autotransfer.dto.request.CreateRequest request = new com.backend.domain.autotransfer.dto.request.CreateRequest(null, "004", "999900001111", 50_000L, 20);
 
         when(accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(1L, "ACTIVE")).thenReturn(List.of(withdrawalAccount));
         when(autoTransferRepository.existsByUserUserIdAndDepositAccountNoAndStatus(1L, "999900001111", "ACTIVE")).thenReturn(true);
@@ -110,7 +108,7 @@ class AutoTransferServiceTest {
 
         when(autoTransferRepository.findAllByStatusAndTransferDay("ACTIVE", LocalDate.now().getDayOfMonth())).thenReturn(List.of(autoTransfer));
         when(accountRepository.findByAccountNoAndStatus(autoTransfer.getWithdrawalAccountNo(), "ACTIVE")).thenReturn(Optional.of(withdrawalAccount));
-        doNothing().when(accountService).transfer(eq(1L), eq(10L), any(AccountDto.TransferRequest.class));
+        doNothing().when(accountService).transfer(eq(1L), eq(10L), any(com.backend.domain.account.dto.request.TransferRequest.class));
 
         // 실행: 자동이체 스케줄러 로직을 수행한다.
         autoTransferService.executeScheduledTransfers();
@@ -129,7 +127,7 @@ class AutoTransferServiceTest {
 
         when(autoTransferRepository.findAllByStatusAndTransferDay("ACTIVE", LocalDate.now().getDayOfMonth())).thenReturn(List.of(autoTransfer));
         when(accountRepository.findByAccountNoAndStatus(autoTransfer.getWithdrawalAccountNo(), "ACTIVE")).thenReturn(Optional.of(withdrawalAccount));
-        doThrow(new RuntimeException("이체 실패")).when(accountService).transfer(eq(1L), eq(10L), any(AccountDto.TransferRequest.class));
+        doThrow(new RuntimeException("이체 실패")).when(accountService).transfer(eq(1L), eq(10L), any(com.backend.domain.account.dto.request.TransferRequest.class));
 
         // 실행: 자동이체 스케줄러 로직을 수행한다.
         autoTransferService.executeScheduledTransfers();

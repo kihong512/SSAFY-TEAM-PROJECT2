@@ -1,6 +1,5 @@
 package com.backend.domain.card.controller;
 
-import com.backend.domain.card.dto.CardDto;
 import com.backend.domain.card.service.CardService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
@@ -25,14 +24,14 @@ public class CardController {
     private final CardService cardService;
 
     @GetMapping
-    public ApiResponse<List<CardDto.CardItem>> getCards(@AuthenticationPrincipal UserPrincipal principal) {
+    public ApiResponse<List<com.backend.domain.card.dto.response.CardItem>> getCards(@AuthenticationPrincipal UserPrincipal principal) {
         return ApiResponse.success(cardService.getMyCards(principal.userId()));
     }
 
     @PostMapping
     public ApiResponse<Void> registerCard(
             @AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody CardDto.RegisterRequest request
+            @Valid @RequestBody com.backend.domain.card.dto.request.RegisterRequest request
     ) {
         cardService.registerCard(principal.userId(), request);
         return ApiResponse.success(null, "카드가 성공적으로 등록되었습니다.");
@@ -48,10 +47,10 @@ public class CardController {
     }
 
     @PostMapping("/{cardNo}/payment")
-    public ApiResponse<CardDto.PaymentResponse> pay(
+    public ApiResponse<com.backend.domain.card.dto.response.PaymentResponse> pay(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable String cardNo,
-            @Valid @RequestBody CardDto.PaymentRequest request
+            @Valid @RequestBody com.backend.domain.card.dto.request.PaymentRequest request
     ) {
         return ApiResponse.success(cardService.pay(principal.userId(), cardNo, request), "결제가 성공적으로 처리되었습니다.");
     }

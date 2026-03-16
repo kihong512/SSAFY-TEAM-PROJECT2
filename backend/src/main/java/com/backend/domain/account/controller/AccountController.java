@@ -1,6 +1,5 @@
 package com.backend.domain.account.controller;
 
-import com.backend.domain.account.dto.AccountDto;
 import com.backend.domain.account.service.AccountService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
@@ -24,7 +23,7 @@ public class AccountController {
     private final AccountService accountService;
 
     @GetMapping("/api/v1/accounts/{accountId}/transactions")
-    public ApiResponse<List<AccountDto.TransactionItem>> getTransactions(
+    public ApiResponse<List<com.backend.domain.account.dto.response.TransactionItem>> getTransactions(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long accountId,
             @RequestParam String year,
@@ -48,7 +47,7 @@ public class AccountController {
     public ApiResponse<Void> confirmVerification(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long accountId,
-            @Valid @RequestBody AccountDto.VerifyConfirmRequest request
+            @Valid @RequestBody com.backend.domain.account.dto.request.VerifyConfirmRequest request
     ) {
         accountService.confirmVerification(principal.userId(), accountId, request);
         return ApiResponse.success(null, "계좌 인증에 성공했습니다.");
@@ -58,19 +57,19 @@ public class AccountController {
     public ApiResponse<Void> transfer(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long accountId,
-            @Valid @RequestBody AccountDto.TransferRequest request
+            @Valid @RequestBody com.backend.domain.account.dto.request.TransferRequest request
     ) {
         accountService.transfer(principal.userId(), accountId, request);
         return ApiResponse.success(null, "이체가 완료되었습니다.");
     }
 
     @GetMapping("/api/v1/accounts/me")
-    public ApiResponse<List<AccountDto.AccountItem>> getMyAccounts(@AuthenticationPrincipal UserPrincipal principal) {
+    public ApiResponse<List<com.backend.domain.account.dto.response.AccountItem>> getMyAccounts(@AuthenticationPrincipal UserPrincipal principal) {
         return ApiResponse.success(accountService.getMyAccounts(principal.userId()));
     }
 
     @GetMapping("/api/v1/meetings/{meetingId}/account/transactions")
-    public ApiResponse<List<AccountDto.TransactionItem>> getMeetingTransactions(
+    public ApiResponse<List<com.backend.domain.account.dto.response.TransactionItem>> getMeetingTransactions(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @RequestParam String year,
@@ -82,7 +81,7 @@ public class AccountController {
     }
 
     @GetMapping("/api/v1/meetings/{meetingId}/account/transactions/calendar")
-    public ApiResponse<List<AccountDto.CalendarItem>> getMeetingCalendar(
+    public ApiResponse<List<com.backend.domain.account.dto.response.CalendarItem>> getMeetingCalendar(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @RequestParam String year,

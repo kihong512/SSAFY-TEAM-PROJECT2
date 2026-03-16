@@ -5,7 +5,6 @@ import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.card.entity.CardProduct;
 import com.backend.domain.card.entity.UserCard;
 import com.backend.domain.card.repository.CardPaymentRepository;
-import com.backend.domain.dashboard.dto.DashboardDto;
 import com.backend.domain.fee.entity.FeeType;
 import com.backend.domain.fee.entity.MemberFee;
 import com.backend.domain.fee.repository.MemberFeeRepository;
@@ -85,7 +84,7 @@ class DashboardServiceTest {
         when(meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(100L, "ACTIVE")).thenReturn(List.of(ownerMember, memberMember));
 
         // 실행: 대시보드 집계를 수행한다.
-        DashboardDto.DashboardResponse response = dashboardService.getDashboard(1L, 100L, 5);
+        com.backend.domain.dashboard.dto.response.DashboardResponse response = dashboardService.getDashboard(1L, 100L, 5);
 
         // 검증: 각 섹션이 기대한 개수와 값으로 조합되어야 한다.
         assertThat(response.meetingSummary().meetingName()).isEqualTo(meeting.getTitle());

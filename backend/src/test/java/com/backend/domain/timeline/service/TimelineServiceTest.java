@@ -4,7 +4,6 @@ import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.entity.MeetingMember;
 import com.backend.domain.meeting.entity.MeetingRole;
 import com.backend.domain.meeting.service.MeetingService;
-import com.backend.domain.timeline.dto.TimelineDto;
 import com.backend.domain.timeline.entity.PostImage;
 import com.backend.domain.timeline.entity.TimelinePost;
 import com.backend.domain.timeline.repository.PostImageRepository;
@@ -63,7 +62,7 @@ class TimelineServiceTest {
         // 준비: 게시물 작성 폼과 업로드 결과 URL 목록을 만든다.
         User author = DomainFixtures.user(1L);
         Meeting meeting = DomainFixtures.meeting(100L, null);
-        TimelineDto.PostForm form = postForm("봄 소풍", "게시물 내용");
+        com.backend.domain.timeline.dto.request.PostForm form = postForm("봄 소풍", "게시물 내용");
         form.setImages(List.of(
                 new MockMultipartFile("images", "one.jpg", "image/jpeg", "one".getBytes()),
                 new MockMultipartFile("images", "two.jpg", "image/jpeg", "two".getBytes())
@@ -80,7 +79,7 @@ class TimelineServiceTest {
                 .thenReturn(List.of("/api/v1/images/100/300/one.jpg", "/api/v1/images/100/300/two.jpg"));
 
         // 실행: 게시물 작성을 수행한다.
-        TimelineDto.PostIdResponse response = timelineService.createPost(1L, 100L, form);
+        com.backend.domain.timeline.dto.response.PostIdResponse response = timelineService.createPost(1L, 100L, form);
 
         // 검증: 게시물 ID가 반환되고 이미지 저장 레코드가 생성되어야 한다.
         assertThat(response.postId()).isEqualTo(300L);
@@ -94,7 +93,7 @@ class TimelineServiceTest {
         Meeting meeting = DomainFixtures.meeting(100L, null);
         MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, author, MeetingRole.MEMBER);
         TimelinePost draftPost = DomainFixtures.draftPost(300L, meeting, author);
-        TimelineDto.PostForm form = postForm("발행 제목", "발행 내용");
+        com.backend.domain.timeline.dto.request.PostForm form = postForm("발행 제목", "발행 내용");
         form.setImages(List.of(new MockMultipartFile("images", "new.jpg", "image/jpeg", "new".getBytes())));
 
         when(meetingService.getMembership(1L, 100L)).thenReturn(membership);
@@ -139,7 +138,7 @@ class TimelineServiceTest {
         Meeting meeting = DomainFixtures.meeting(100L, null);
         MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, anotherUser, MeetingRole.MEMBER);
         TimelinePost post = DomainFixtures.publishedPost(300L, meeting, author);
-        TimelineDto.PostForm form = postForm("수정 제목", "수정 내용");
+        com.backend.domain.timeline.dto.request.PostForm form = postForm("수정 제목", "수정 내용");
 
         when(meetingService.getMembership(2L, 100L)).thenReturn(membership);
         when(timelinePostRepository.findByPostIdAndMeetingMeetingId(300L, 100L)).thenReturn(Optional.of(post));
@@ -151,8 +150,8 @@ class TimelineServiceTest {
                 .isEqualTo(ErrorCode.FORBIDDEN);
     }
 
-    private TimelineDto.PostForm postForm(String title, String content) {
-        TimelineDto.PostForm form = new TimelineDto.PostForm();
+    private com.backend.domain.timeline.dto.request.PostForm postForm(String title, String content) {
+        com.backend.domain.timeline.dto.request.PostForm form = new com.backend.domain.timeline.dto.request.PostForm();
         form.setTitle(title);
         form.setRoadAddress("서울 강남구");
         form.setDate("2026-03-16");

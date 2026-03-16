@@ -1,6 +1,5 @@
 package com.backend.domain.card.service;
 
-import com.backend.domain.card.dto.CardDto;
 import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.card.entity.UserCard;
 import com.backend.domain.card.repository.CardPaymentRepository;
@@ -37,14 +36,14 @@ public class CardService {
     private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
-    public List<CardDto.CardItem> getMyCards(Long userId) {
+    public List<com.backend.domain.card.dto.response.CardItem> getMyCards(Long userId) {
         return userCardRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
-                .map(CardDto.CardItem::from)
+                .map(com.backend.domain.card.dto.response.CardItem::from)
                 .toList();
     }
 
-    public void registerCard(Long userId, CardDto.RegisterRequest request) {
+    public void registerCard(Long userId, com.backend.domain.card.dto.request.RegisterRequest request) {
         if (userCardRepository.existsByCardNoAndStatus(request.cardNo(), "ACTIVE")) {
             throw new BusinessException(ErrorCode.CARD_ALREADY_REGISTERED);
         }
@@ -65,7 +64,7 @@ public class CardService {
         userCard.delete();
     }
 
-    public CardDto.PaymentResponse pay(Long userId, String cardNo, CardDto.PaymentRequest request) {
+    public com.backend.domain.card.dto.response.PaymentResponse pay(Long userId, String cardNo, com.backend.domain.card.dto.request.PaymentRequest request) {
         UserCard userCard = userCardRepository.findByCardNoAndUserUserIdAndStatusWithUser(cardNo, userId, "ACTIVE")
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARD_NOT_FOUND));
         User user = userCard.getUser();
@@ -74,7 +73,7 @@ public class CardService {
         try {
             result = ssafyApiClient.payCard(user.getUserKey(), cardNo, request.amount(), request.merchantName());
             CardPayment payment = cardTransactionService.persistApprovedPayment(userCard, meeting, result);
-            return CardDto.PaymentResponse.from(payment);
+            return com.backend.domain.card.dto.response.PaymentResponse.from(payment);
         } catch (SsafyApiException e) {
             if ("TIMEOUT".equalsIgnoreCase(e.getCode())) {
                 cardTransactionService.savePendingTransaction(

@@ -1,7 +1,6 @@
 package com.backend.domain.dashboard.service;
 
 import com.backend.domain.card.repository.CardPaymentRepository;
-import com.backend.domain.dashboard.dto.DashboardDto;
 import com.backend.domain.fee.repository.MemberFeeRepository;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.repository.MeetingMemberRepository;
@@ -27,26 +26,26 @@ public class DashboardService {
     private final MemberFeeRepository memberFeeRepository;
     private final MeetingMemberRepository meetingMemberRepository;
 
-    public DashboardDto.DashboardResponse getDashboard(Long userId, Long meetingId, int memberLimit) {
+    public com.backend.domain.dashboard.dto.response.DashboardResponse getDashboard(Long userId, Long meetingId, int memberLimit) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
-        DashboardDto.MeetingSummary meetingSummary = new DashboardDto.MeetingSummary(
+        com.backend.domain.dashboard.dto.response.MeetingSummary meetingSummary = new com.backend.domain.dashboard.dto.response.MeetingSummary(
                 meeting.getTitle(),
                 meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountBalance() : 0L,
                 meeting.getDuesAmount() != null && meeting.getDuesAmount() > 0 ? "REGULAR" : "IRREGULAR",
                 meeting.getDuesAmount() != null && meeting.getDuesAmount() > 0 ? meeting.getDuesAmount() : null
         );
-        List<DashboardDto.ExpenseItem> expenses = cardPaymentRepository.findTop2ByMeetingMeetingIdAndStatusOrderByCreatedAtDesc(meetingId, "APPROVED")
+        List<com.backend.domain.dashboard.dto.response.ExpenseItem> expenses = cardPaymentRepository.findTop2ByMeetingMeetingIdAndStatusOrderByCreatedAtDesc(meetingId, "APPROVED")
                 .stream()
-                .map(payment -> new DashboardDto.ExpenseItem(
+                .map(payment -> new com.backend.domain.dashboard.dto.response.ExpenseItem(
                         payment.getTransactionDate().substring(4, 6) + "/" + payment.getTransactionDate().substring(6, 8),
                         payment.getCategoryName(),
                         payment.getMerchantName(),
                         payment.getPaymentBalance()
                 ))
                 .toList();
-        List<DashboardDto.TimelineItem> timelines = timelinePostRepository.findTop2ByMeetingMeetingIdOrderByCreatedAtDesc(meetingId)
+        List<com.backend.domain.dashboard.dto.response.TimelineItem> timelines = timelinePostRepository.findTop2ByMeetingMeetingIdOrderByCreatedAtDesc(meetingId)
                 .stream()
-                .map(post -> new DashboardDto.TimelineItem(
+                .map(post -> new com.backend.domain.dashboard.dto.response.TimelineItem(
                         post.getPostId(),
                         post.getTitle(),
                         post.getCreatedAt().toLocalDate().toString(),
@@ -54,13 +53,13 @@ public class DashboardService {
                 ))
                 .toList();
         LocalDate now = LocalDate.now();
-        List<DashboardDto.FeeMemberItem> feeMembers = memberFeeRepository.findByMeetingAndDueDateRange(
+        List<com.backend.domain.dashboard.dto.response.FeeMemberItem> feeMembers = memberFeeRepository.findByMeetingAndDueDateRange(
                         meetingId,
                         now.withDayOfMonth(1),
                         now.withDayOfMonth(now.lengthOfMonth())
                 ).stream()
                 .limit(Math.max(memberLimit, 1))
-                .map(memberFee -> new DashboardDto.FeeMemberItem(
+                .map(memberFee -> new com.backend.domain.dashboard.dto.response.FeeMemberItem(
                         memberFee.getMeetingMember().getUser().getUserId(),
                         memberFee.getMeetingMember().getUser().getName(),
                         memberFee.getMeetingMember().getUser().getProfileImg(),
@@ -75,12 +74,12 @@ public class DashboardService {
                 ).stream()
                 .filter(memberFee -> "PAID".equals(memberFee.getStatus().name()))
                 .count();
-        DashboardDto.FeeStatus feeStatus = new DashboardDto.FeeStatus(
+        com.backend.domain.dashboard.dto.response.FeeStatus feeStatus = new com.backend.domain.dashboard.dto.response.FeeStatus(
                 meeting.getTitle(),
                 totalMemberCount,
                 paidMemberCount,
                 feeMembers
         );
-        return new DashboardDto.DashboardResponse(meetingSummary, expenses, timelines, feeStatus);
+        return new com.backend.domain.dashboard.dto.response.DashboardResponse(meetingSummary, expenses, timelines, feeStatus);
     }
 }

@@ -1,6 +1,5 @@
 package com.backend.domain.card.controller;
 
-import com.backend.domain.card.dto.CardDto;
 import com.backend.domain.card.service.CardService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -57,8 +56,8 @@ class CardControllerTest {
     @Test
     void 카드결제_성공응답은_payment_unique_no와_message를_포함한다() throws Exception {
         // 준비: 결제 요청과 서비스 응답을 구성한다.
-        CardDto.PaymentRequest request = new CardDto.PaymentRequest(12_000L, "테스트 상점", 100L);
-        when(cardService.pay(1L, "1234123412341234", request)).thenReturn(new CardDto.PaymentResponse("PAY-1"));
+        com.backend.domain.card.dto.request.PaymentRequest request = new com.backend.domain.card.dto.request.PaymentRequest(12_000L, "테스트 상점", 100L);
+        when(cardService.pay(1L, "1234123412341234", request)).thenReturn(new com.backend.domain.card.dto.response.PaymentResponse("PAY-1"));
 
         // 실행: 인증된 사용자가 카드 결제를 요청한다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/cards/{cardNo}/payment", () -> objectMapper, request, "1234123412341234"))
@@ -83,7 +82,7 @@ class CardControllerTest {
     @Test
     void 존재하지_않는_카드로_결제하면_도메인에러를_반환한다() throws Exception {
         // 준비: 서비스가 카드 없음 예외를 던지도록 설정한다.
-        CardDto.PaymentRequest request = new CardDto.PaymentRequest(12_000L, "테스트 상점", 100L);
+        com.backend.domain.card.dto.request.PaymentRequest request = new com.backend.domain.card.dto.request.PaymentRequest(12_000L, "테스트 상점", 100L);
         when(cardService.pay(1L, "1234123412341234", request)).thenThrow(new BusinessException(ErrorCode.CARD_NOT_FOUND));
 
         // 실행: 인증된 사용자가 결제를 요청한다.

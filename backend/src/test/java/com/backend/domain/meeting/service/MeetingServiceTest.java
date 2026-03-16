@@ -2,7 +2,6 @@ package com.backend.domain.meeting.service;
 
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.repository.AccountRepository;
-import com.backend.domain.meeting.dto.MeetingDto;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.entity.MeetingMember;
 import com.backend.domain.meeting.entity.MeetingRole;
@@ -53,7 +52,7 @@ class MeetingServiceTest {
         User owner = DomainFixtures.user(1L);
         Account meetingAccount = DomainFixtures.verifiedAccount(10L, owner);
         Meeting savedMeeting = DomainFixtures.meeting(100L, meetingAccount);
-        MeetingDto.CreateRequest request = new MeetingDto.CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
+        com.backend.domain.meeting.dto.request.CreateRequest request = new com.backend.domain.meeting.dto.request.CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
 
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(owner);
         when(accountRepository.findByAccountIdAndStatus(10L, "ACTIVE")).thenReturn(Optional.of(meetingAccount));
@@ -61,7 +60,7 @@ class MeetingServiceTest {
         when(meetingRepository.save(any(Meeting.class))).thenReturn(savedMeeting);
 
         // 실행: 모임 생성 서비스를 호출한다.
-        MeetingDto.CreateResponse response = meetingService.createMeeting(1L, request);
+        com.backend.domain.meeting.dto.response.CreateResponse response = meetingService.createMeeting(1L, request);
 
         // 검증: 모임 ID가 반환되고 OWNER 멤버가 함께 저장되어야 한다.
         assertThat(response.meetingId()).isEqualTo(100L);
@@ -77,7 +76,7 @@ class MeetingServiceTest {
         // 준비: 이미 다른 모임에 연결된 계좌라고 가정한다.
         User owner = DomainFixtures.user(1L);
         Account meetingAccount = DomainFixtures.verifiedAccount(10L, owner);
-        MeetingDto.CreateRequest request = new MeetingDto.CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
+        com.backend.domain.meeting.dto.request.CreateRequest request = new com.backend.domain.meeting.dto.request.CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
 
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(owner);
         when(accountRepository.findByAccountIdAndStatus(10L, "ACTIVE")).thenReturn(Optional.of(meetingAccount));
@@ -96,7 +95,7 @@ class MeetingServiceTest {
         User memberUser = DomainFixtures.user(1L);
         Meeting meeting = DomainFixtures.meeting(100L, null);
         MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, memberUser, MeetingRole.MEMBER);
-        MeetingDto.UpdateRequest request = new MeetingDto.UpdateRequest("수정 이름", "설명", null, 40_000L, 20, 4.0, 10L);
+        com.backend.domain.meeting.dto.request.UpdateRequest request = new com.backend.domain.meeting.dto.request.UpdateRequest("수정 이름", "설명", null, 40_000L, 20, 4.0, 10L);
 
         when(meetingMemberRepository.findByMeetingMeetingIdAndUserUserIdAndStatus(100L, 1L, "ACTIVE"))
                 .thenReturn(Optional.of(membership));

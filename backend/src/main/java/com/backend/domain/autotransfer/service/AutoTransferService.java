@@ -1,10 +1,8 @@
 package com.backend.domain.autotransfer.service;
 
-import com.backend.domain.account.dto.AccountDto;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.service.AccountService;
-import com.backend.domain.autotransfer.dto.AutoTransferDto;
 import com.backend.domain.autotransfer.entity.AutoTransfer;
 import com.backend.domain.autotransfer.repository.AutoTransferRepository;
 import com.backend.domain.meeting.entity.Meeting;
@@ -30,15 +28,15 @@ public class AutoTransferService {
     private final AccountService accountService;
     private final NotificationService notificationService;
 
-    public List<AutoTransferDto.AutoTransferItem> getMyAutoTransfers(Long userId) {
+    public List<com.backend.domain.autotransfer.dto.response.AutoTransferItem> getMyAutoTransfers(Long userId) {
         return autoTransferRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
-                .map(autoTransfer -> AutoTransferDto.AutoTransferItem.from(autoTransfer, autoTransfer.calculateNextTransferDate(LocalDate.now())))
+                .map(autoTransfer -> com.backend.domain.autotransfer.dto.response.AutoTransferItem.from(autoTransfer, autoTransfer.calculateNextTransferDate(LocalDate.now())))
                 .toList();
     }
 
     @Transactional
-    public AutoTransferDto.CreateResponse create(Long userId, AutoTransferDto.CreateRequest request) {
+    public com.backend.domain.autotransfer.dto.response.CreateResponse create(Long userId, com.backend.domain.autotransfer.dto.request.CreateRequest request) {
         Account withdrawalAccount = findDefaultWithdrawalAccount(userId);
         Meeting meeting = null;
         String depositBankCode = request.depositBankCode();
@@ -69,7 +67,7 @@ public class AutoTransferService {
                 depositAccountNo,
                 withdrawalAccount.getAccountNo()
         ));
-        return new AutoTransferDto.CreateResponse(autoTransfer.getAutoTransferId());
+        return new com.backend.domain.autotransfer.dto.response.CreateResponse(autoTransfer.getAutoTransferId());
     }
 
     @Transactional
@@ -89,7 +87,7 @@ public class AutoTransferService {
                 accountService.transfer(
                         withdrawalAccount.getUser().getUserId(),
                         withdrawalAccount.getAccountId(),
-                        new AccountDto.TransferRequest(
+                        new com.backend.domain.account.dto.request.TransferRequest(
                                 autoTransfer.getDepositBankCode(),
                                 autoTransfer.getDepositAccountNo(),
                                 autoTransfer.getAmount(),

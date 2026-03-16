@@ -1,6 +1,5 @@
 package com.backend.domain.timeline.controller;
 
-import com.backend.domain.timeline.dto.TimelineDto;
 import com.backend.domain.timeline.service.TimelineService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
@@ -28,7 +27,7 @@ public class TimelineController {
     private final TimelineService timelineService;
 
     @GetMapping
-    public ApiResponse<List<TimelineDto.PostItem>> getPosts(
+    public ApiResponse<List<com.backend.domain.timeline.dto.response.PostItem>> getPosts(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @RequestParam(required = false) String startDate,
@@ -39,10 +38,10 @@ public class TimelineController {
     }
 
     @PostMapping
-    public ApiResponse<TimelineDto.PostIdResponse> createPost(
+    public ApiResponse<com.backend.domain.timeline.dto.response.PostIdResponse> createPost(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
-            @Valid @ModelAttribute TimelineDto.PostForm form
+            @Valid @ModelAttribute com.backend.domain.timeline.dto.request.PostForm form
     ) {
         return ApiResponse.success(timelineService.createPost(principal.userId(), meetingId, form), "게시물이 작성되었습니다.");
     }
@@ -52,7 +51,7 @@ public class TimelineController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @PathVariable Long postId,
-            @Valid @ModelAttribute TimelineDto.PostForm form
+            @Valid @ModelAttribute com.backend.domain.timeline.dto.request.PostForm form
     ) {
         timelineService.updatePost(principal.userId(), meetingId, postId, form);
         return ApiResponse.success(null, "게시물이 수정되었습니다.");
@@ -69,7 +68,7 @@ public class TimelineController {
     }
 
     @GetMapping("/{postId}/comments")
-    public ApiResponse<List<TimelineDto.CommentItem>> getComments(
+    public ApiResponse<List<com.backend.domain.timeline.dto.response.CommentItem>> getComments(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @PathVariable Long postId
@@ -82,7 +81,7 @@ public class TimelineController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @PathVariable Long postId,
-            @Valid @RequestBody TimelineDto.CommentRequest request
+            @Valid @RequestBody com.backend.domain.timeline.dto.request.CommentRequest request
     ) {
         timelineService.addComment(principal.userId(), meetingId, postId, request.content());
         return ApiResponse.success(null, "댓글이 등록되었습니다.");
@@ -94,7 +93,7 @@ public class TimelineController {
             @PathVariable Long meetingId,
             @PathVariable Long postId,
             @PathVariable Long commentId,
-            @Valid @RequestBody TimelineDto.CommentRequest request
+            @Valid @RequestBody com.backend.domain.timeline.dto.request.CommentRequest request
     ) {
         timelineService.updateComment(principal.userId(), meetingId, postId, commentId, request.content());
         return ApiResponse.success(null, "댓글이 수정되었습니다.");

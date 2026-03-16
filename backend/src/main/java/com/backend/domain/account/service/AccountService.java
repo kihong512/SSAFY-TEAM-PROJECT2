@@ -1,6 +1,5 @@
 package com.backend.domain.account.service;
 
-import com.backend.domain.account.dto.AccountDto;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.repository.AccountRepository;
@@ -41,19 +40,19 @@ public class AccountService {
     private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
-    public List<AccountDto.AccountItem> getMyAccounts(Long userId) {
+    public List<com.backend.domain.account.dto.response.AccountItem> getMyAccounts(Long userId) {
         return accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
-                .map(AccountDto.AccountItem::from)
+                .map(com.backend.domain.account.dto.response.AccountItem::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<AccountDto.TransactionItem> getTransactions(Long userId, Long accountId, String year, String month, String transactionType, String category) {
+    public List<com.backend.domain.account.dto.response.TransactionItem> getTransactions(Long userId, Long accountId, String year, String month, String transactionType, String category) {
         getOwnedAccount(userId, accountId);
         return accountTransactionRepository.searchUserTransactions(userId, accountId, year + month, transactionType, category)
                 .stream()
-                .map(AccountDto.TransactionItem::from)
+                .map(com.backend.domain.account.dto.response.TransactionItem::from)
                 .toList();
     }
 
@@ -67,7 +66,7 @@ public class AccountService {
         }
     }
 
-    public void confirmVerification(Long userId, Long accountId, AccountDto.VerifyConfirmRequest request) {
+    public void confirmVerification(Long userId, Long accountId, com.backend.domain.account.dto.request.VerifyConfirmRequest request) {
         Account account = getOwnedAccount(userId, accountId);
         User user = userQueryService.getByIdOrThrow(userId);
         try {
@@ -78,7 +77,7 @@ public class AccountService {
         }
     }
 
-    public void transfer(Long userId, Long accountId, AccountDto.TransferRequest request) {
+    public void transfer(Long userId, Long accountId, com.backend.domain.account.dto.request.TransferRequest request) {
         Account account = getOwnedAccount(userId, accountId);
         if (!account.isVerified()) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_VERIFIED);
@@ -116,7 +115,7 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public List<AccountDto.TransactionItem> getMeetingTransactions(Long userId, Long meetingId, String year, String month, String transactionType, String category) {
+    public List<com.backend.domain.account.dto.response.TransactionItem> getMeetingTransactions(Long userId, Long meetingId, String year, String month, String transactionType, String category) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
         Account meetingAccount = meeting.getMeetingAccount();
         if (meetingAccount == null) {
@@ -126,12 +125,12 @@ public class AccountService {
                 .stream()
                 .filter(transaction -> transactionType == null || transactionType.equals(transaction.getTransactionType()))
                 .filter(transaction -> category == null || category.equals(transaction.getCategoryName()))
-                .map(AccountDto.TransactionItem::from)
+                .map(com.backend.domain.account.dto.response.TransactionItem::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<AccountDto.CalendarItem> getMeetingCalendar(Long userId, Long meetingId, String year, String month) {
+    public List<com.backend.domain.account.dto.response.CalendarItem> getMeetingCalendar(Long userId, Long meetingId, String year, String month) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
         Account meetingAccount = meeting.getMeetingAccount();
         if (meetingAccount == null) {
@@ -149,8 +148,8 @@ public class AccountService {
                 amounts[1] += transaction.getTransactionBalance();
             }
         }
-        List<AccountDto.CalendarItem> items = new ArrayList<>();
-        bucket.forEach((date, amounts) -> items.add(new AccountDto.CalendarItem(date, amounts[0], amounts[1])));
+        List<com.backend.domain.account.dto.response.CalendarItem> items = new ArrayList<>();
+        bucket.forEach((date, amounts) -> items.add(new com.backend.domain.account.dto.response.CalendarItem(date, amounts[0], amounts[1])));
         return items;
     }
 

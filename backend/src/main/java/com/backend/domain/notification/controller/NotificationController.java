@@ -1,6 +1,5 @@
 package com.backend.domain.notification.controller;
 
-import com.backend.domain.notification.dto.NotificationDto;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
@@ -22,7 +21,7 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping
-    public ApiResponse<List<NotificationDto.NotificationItem>> getNotifications(
+    public ApiResponse<List<com.backend.domain.notification.dto.response.NotificationItem>> getNotifications(
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return ApiResponse.success(notificationService.getNotifications(principal.userId()));

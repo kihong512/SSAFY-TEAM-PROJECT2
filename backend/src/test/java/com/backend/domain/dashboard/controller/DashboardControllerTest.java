@@ -1,6 +1,5 @@
 package com.backend.domain.dashboard.controller;
 
-import com.backend.domain.dashboard.dto.DashboardDto;
 import com.backend.domain.dashboard.service.DashboardService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -55,15 +54,15 @@ class DashboardControllerTest {
     @Test
     void 대시보드_조회는_집계데이터를_반환한다() throws Exception {
         // 준비: 모임 요약, 최근 소비, 최근 타임라인, 회비 현황을 포함한 응답을 구성한다.
-        DashboardDto.DashboardResponse response = new DashboardDto.DashboardResponse(
-                new DashboardDto.MeetingSummary("봄소풍", 320_000L, "MONTHLY", 30_000L),
-                List.of(new DashboardDto.ExpenseItem("2026-03-16", "식비", "브런치카페", 18_000L)),
-                List.of(new DashboardDto.TimelineItem(200L, "봄 소풍 기록", "2026-03-16T09:30:00", "/images/1.jpg")),
-                new DashboardDto.FeeStatus(
+        com.backend.domain.dashboard.dto.response.DashboardResponse response = new com.backend.domain.dashboard.dto.response.DashboardResponse(
+                new com.backend.domain.dashboard.dto.response.MeetingSummary("봄소풍", 320_000L, "MONTHLY", 30_000L),
+                List.of(new com.backend.domain.dashboard.dto.response.ExpenseItem("2026-03-16", "식비", "브런치카페", 18_000L)),
+                List.of(new com.backend.domain.dashboard.dto.response.TimelineItem(200L, "봄 소풍 기록", "2026-03-16T09:30:00", "/images/1.jpg")),
+                new com.backend.domain.dashboard.dto.response.FeeStatus(
                         "봄소풍",
                         4,
                         3,
-                        List.of(new DashboardDto.FeeMemberItem(1L, "김싸피", "/profiles/1.png", "PAID"))
+                        List.of(new com.backend.domain.dashboard.dto.response.FeeMemberItem(1L, "김싸피", "/profiles/1.png", "PAID"))
                 )
         );
         when(dashboardService.getDashboard(1L, 100L, 3)).thenReturn(response);

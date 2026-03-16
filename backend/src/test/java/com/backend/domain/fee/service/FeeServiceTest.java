@@ -1,6 +1,5 @@
 package com.backend.domain.fee.service;
 
-import com.backend.domain.fee.dto.FeeDto;
 import com.backend.domain.fee.entity.FeeEvent;
 import com.backend.domain.fee.entity.FeeStatus;
 import com.backend.domain.fee.entity.FeeType;
@@ -64,7 +63,7 @@ class FeeServiceTest {
         MeetingMember memberA = DomainFixtures.meetingMember(2L, meeting, DomainFixtures.user(2L), MeetingRole.MEMBER);
         MeetingMember memberB = DomainFixtures.meetingMember(3L, meeting, DomainFixtures.user(3L), MeetingRole.MEMBER);
         FeeEvent savedEvent = DomainFixtures.feeEvent(300L, meeting, FeeType.EQUAL);
-        FeeDto.SettlementRequest request = new FeeDto.SettlementRequest(
+        com.backend.domain.fee.dto.request.SettlementRequest request = new com.backend.domain.fee.dto.request.SettlementRequest(
                 20_000L,
                 "저녁 정산",
                 "EQUAL",
@@ -79,12 +78,12 @@ class FeeServiceTest {
         when(feeEventRepository.save(any(FeeEvent.class))).thenReturn(savedEvent);
 
         // 실행: 정산 생성을 수행한다.
-        FeeDto.SettlementResponse response = feeService.createSettlement(1L, 100L, request);
+        com.backend.domain.fee.dto.response.SettlementResponse response = feeService.createSettlement(1L, 100L, request);
 
         // 검증: 정산 이벤트가 생성되고 두 멤버에게 균등 분배되어야 한다.
         assertThat(response.feeEventId()).isEqualTo(300L);
         assertThat(response.memberFees()).hasSize(2);
-        assertThat(response.memberFees()).extracting(FeeDto.MemberAmount::amount).containsExactlyInAnyOrder(10_000L, 10_000L);
+        assertThat(response.memberFees()).extracting(com.backend.domain.fee.dto.response.MemberAmount::amount).containsExactlyInAnyOrder(10_000L, 10_000L);
         verify(memberFeeRepository, times(2)).save(any(MemberFee.class));
         verify(notificationService).sendBulk(any(), any(), any(), any(), any());
     }
@@ -94,7 +93,7 @@ class FeeServiceTest {
         // 준비: 호출 사용자의 역할을 MEMBER로 둔다.
         Meeting meeting = DomainFixtures.meeting(100L, null);
         MeetingMember member = DomainFixtures.meetingMember(1L, meeting, DomainFixtures.user(1L), MeetingRole.MEMBER);
-        FeeDto.SettlementRequest request = new FeeDto.SettlementRequest(20_000L, "저녁 정산", "EQUAL", List.of(2L), null, null);
+        com.backend.domain.fee.dto.request.SettlementRequest request = new com.backend.domain.fee.dto.request.SettlementRequest(20_000L, "저녁 정산", "EQUAL", List.of(2L), null, null);
 
         when(meetingService.getMembership(1L, 100L)).thenReturn(member);
 

@@ -1,6 +1,5 @@
 package com.backend.domain.autotransfer.controller;
 
-import com.backend.domain.autotransfer.dto.AutoTransferDto;
 import com.backend.domain.autotransfer.service.AutoTransferService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
@@ -25,16 +24,16 @@ public class AutoTransferController {
     private final AutoTransferService autoTransferService;
 
     @GetMapping
-    public ApiResponse<List<AutoTransferDto.AutoTransferItem>> getAutoTransfers(
+    public ApiResponse<List<com.backend.domain.autotransfer.dto.response.AutoTransferItem>> getAutoTransfers(
             @AuthenticationPrincipal UserPrincipal principal
     ) {
         return ApiResponse.success(autoTransferService.getMyAutoTransfers(principal.userId()));
     }
 
     @PostMapping
-    public ApiResponse<AutoTransferDto.CreateResponse> create(
+    public ApiResponse<com.backend.domain.autotransfer.dto.response.CreateResponse> create(
             @AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody AutoTransferDto.CreateRequest request
+            @Valid @RequestBody com.backend.domain.autotransfer.dto.request.CreateRequest request
     ) {
         return ApiResponse.success(autoTransferService.create(principal.userId(), request), "자동 이체 설정이 완료되었습니다.");
     }

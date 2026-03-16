@@ -1,6 +1,5 @@
 package com.backend.global.ssafy;
 
-import com.backend.domain.account.dto.AccountDto;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.service.AccountTransactionService;
 import com.backend.domain.card.service.CardService;
