@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, Utensils, Coffee, Car, Home, Receipt, Plus, ChevronRight, ChevronLeft, Ticket, ShoppingBag, Bed, Bell, Menu } from 'lucide-react';
+import { ChevronDown, Utensils, Coffee, Car, Home, Receipt, Plus, ChevronRight, ChevronLeft, Ticket, ShoppingBag, Bed } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 
 
 
@@ -341,8 +343,8 @@ const ExpenseHistoryPage = () => {
                     {activeGroup} <ChevronDown size={20} color="white" />
                 </div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
-                    <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
+                    <NotificationDropdown iconColor="white" />
+                    <GroupContextMenu iconColor="white" groupId={1} groupName={activeGroup} />
                 </div>
             </div>
         );
@@ -353,8 +355,8 @@ const ExpenseHistoryPage = () => {
             {/* Desktop Header */}
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu groupId={1} groupName={activeGroup} />
                 </div>
             </header>
 

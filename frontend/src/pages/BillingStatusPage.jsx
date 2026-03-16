@@ -1,6 +1,8 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bell, ChevronDown, ChevronLeft, ChevronRight, Menu, Send } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Send } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
@@ -367,22 +369,14 @@ const BillingStatusPage = () => {
                     <ChevronDown size={20} />
                 </div>
                 <div className="billing-sticky-actions">
-                    <button className="billing-icon-btn billing-card-icon-btn" type="button" aria-label="알림">
-                        <Bell size={18} />
-                    </button>
-                    <button className="billing-icon-btn billing-card-icon-btn" type="button" aria-label="메뉴">
-                        <Menu size={18} />
-                    </button>
+                    <NotificationDropdown />
+                    <GroupContextMenu groupId={selectedGroupId} groupName={group?.name || '한강 나들이 모임'} />
                 </div>
             </div>
 
             <div className="billing-page-actions billing-desktop-only-flex">
-                <button className="billing-icon-btn" type="button" aria-label="알림">
-                    <Bell size={18} />
-                </button>
-                <button className="billing-icon-btn" type="button" aria-label="메뉴">
-                    <Menu size={18} />
-                </button>
+                <NotificationDropdown />
+                <GroupContextMenu groupId={selectedGroupId} groupName={group?.name || '한강 나들이 모임'} />
             </div>
 
             {error && (
@@ -467,7 +461,7 @@ const BillingStatusPage = () => {
                                 <p className="billing-hero-empty">이번 달 회비가 없습니다.</p>
                             )}
 
-                            
+
                         </div>
 
                         <div className="card-illustration" aria-hidden="true">
@@ -510,131 +504,131 @@ const BillingStatusPage = () => {
 
                                     return (
                                         <Card key={charge.id} className="billing-charge-card">
-                                        <div className="billing-charge-top-row">
-                                            <span className={`billing-type-badge ${getChargeTypeBadgeClass(charge.type)}`}>
-                                                {CHARGE_TYPE_LABELS[charge.type]}
-                                            </span>
-                                            <h3>{charge.title}</h3>
-                                            <span className="billing-charge-due">마감일 {formatDue(charge.dueDate)}</span>
-                                        </div>
+                                            <div className="billing-charge-top-row">
+                                                <span className={`billing-type-badge ${getChargeTypeBadgeClass(charge.type)}`}>
+                                                    {CHARGE_TYPE_LABELS[charge.type]}
+                                                </span>
+                                                <h3>{charge.title}</h3>
+                                                <span className="billing-charge-due">마감일 {formatDue(charge.dueDate)}</span>
+                                            </div>
 
-                                        <div className="billing-charge-stats">
-                                            <div className="billing-stat-item">
-                                                <p>{charge.type === 'always_on' ? '현재 미납 잔액' : '이번 달 금액'}</p>
-                                                <strong>{formatMoney(detail.mainAmount)}</strong>
+                                            <div className="billing-charge-stats">
+                                                <div className="billing-stat-item">
+                                                    <p>{charge.type === 'always_on' ? '현재 미납 잔액' : '이번 달 금액'}</p>
+                                                    <strong>{formatMoney(detail.mainAmount)}</strong>
+                                                </div>
+                                                <div className="billing-stat-item">
+                                                    <p>이 달 발생분</p>
+                                                    <strong>{formatMoney(Number(charge.totalDue || 0))}</strong>
+                                                </div>
+                                                <div className="billing-stat-item">
+                                                    <p>납부율</p>
+                                                    <strong>{detail.paidRate}%</strong>
+                                                </div>
+                                                <div className="billing-stat-item">
+                                                    <p>대상 인원</p>
+                                                    <strong>{detail.totalCount}명</strong>
+                                                </div>
                                             </div>
-                                            <div className="billing-stat-item">
-                                                <p>이 달 발생분</p>
-                                                <strong>{formatMoney(Number(charge.totalDue || 0))}</strong>
-                                            </div>
-                                            <div className="billing-stat-item">
-                                                <p>납부율</p>
-                                                <strong>{detail.paidRate}%</strong>
-                                            </div>
-                                            <div className="billing-stat-item">
-                                                <p>대상 인원</p>
-                                                <strong>{detail.totalCount}명</strong>
-                                            </div>
-                                        </div>
 
-                                        <div className="billing-charge-progress-wrap">
-                                            <div className="billing-charge-progress-head">
-                                                <span>납부율</span>
-                                                <span>{detail.paidRate}%</span>
+                                            <div className="billing-charge-progress-wrap">
+                                                <div className="billing-charge-progress-head">
+                                                    <span>납부율</span>
+                                                    <span>{detail.paidRate}%</span>
+                                                </div>
+                                                <div className="billing-charge-progress-track">
+                                                    <div
+                                                        className="billing-charge-progress-fill"
+                                                        style={{ width: `${clamp(detail.paidRate, 0, 100)}%` }}
+                                                    />
+                                                </div>
                                             </div>
-                                            <div className="billing-charge-progress-track">
-                                                <div
-                                                    className="billing-charge-progress-fill"
-                                                    style={{ width: `${clamp(detail.paidRate, 0, 100)}%` }}
-                                                />
-                                            </div>
-                                        </div>
 
-                                        <button
-                                            type="button"
-                                            className="billing-member-expand-btn"
-                                            onClick={() => toggleMemberExpand(charge.id)}
-                                        >
-                                            납부 현황 {isMemberExpanded ? '접기' : '열기'} · {detail.memberStatuses.length}명
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="billing-member-expand-btn"
+                                                onClick={() => toggleMemberExpand(charge.id)}
+                                            >
+                                                납부 현황 {isMemberExpanded ? '접기' : '열기'} · {detail.memberStatuses.length}명
+                                            </button>
 
-                                        {isMemberExpanded && (
-                                            <ul className="billing-charge-members">
-                                                {detail.memberStatuses.map((member) => {
-                                                    return (
-                                                        <li key={member.memberId} className="billing-charge-member-item">
-                                                            <div className="billing-member-avatar-wrap">
-                                                                <Avatar name={member.memberName} size="sm" className="billing-member-avatar" />
-                                                                <span className={`billing-member-status-dot ${member.status}`} aria-hidden="true" />
-                                                            </div>
-                                                            <div className="billing-charge-member-main">
-                                                                <p className="billing-charge-member-name">{member.memberName}</p>
-                                                                <p className="billing-charge-member-status">
-                                                                    {member.status === 'paid' ? '납부완료' : '미납'}
-                                                                </p>
-                                                            </div>
-                                                            {member.status !== 'paid' && (
-                                                                <div className="billing-charge-member-actions">
-                                                                    <Button
-                                                                        variant="outline"
-                                                                        size="sm"
-                                                                        onClick={() => handleReminder(charge.id, member.memberId, member.memberName)}
-                                                                    >
-                                                                        <Send size={14} />
-                                                                        리마인드
-                                                                    </Button>
+                                            {isMemberExpanded && (
+                                                <ul className="billing-charge-members">
+                                                    {detail.memberStatuses.map((member) => {
+                                                        return (
+                                                            <li key={member.memberId} className="billing-charge-member-item">
+                                                                <div className="billing-member-avatar-wrap">
+                                                                    <Avatar name={member.memberName} size="sm" className="billing-member-avatar" />
+                                                                    <span className={`billing-member-status-dot ${member.status}`} aria-hidden="true" />
                                                                 </div>
-                                                            )}
-                                                        </li>
-                                                    );
-                                                })}
-                                            </ul>
-                                        )}
+                                                                <div className="billing-charge-member-main">
+                                                                    <p className="billing-charge-member-name">{member.memberName}</p>
+                                                                    <p className="billing-charge-member-status">
+                                                                        {member.status === 'paid' ? '납부완료' : '미납'}
+                                                                    </p>
+                                                                </div>
+                                                                {member.status !== 'paid' && (
+                                                                    <div className="billing-charge-member-actions">
+                                                                        <Button
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                            onClick={() => handleReminder(charge.id, member.memberId, member.memberName)}
+                                                                        >
+                                                                            <Send size={14} />
+                                                                            리마인드
+                                                                        </Button>
+                                                                    </div>
+                                                                )}
+                                                            </li>
+                                                        );
+                                                    })}
+                                                </ul>
+                                            )}
 
-                                        <button
-                                            type="button"
-                                            className="billing-transaction-expand-btn"
-                                            onClick={() => toggleChargeExpand(charge.id)}
-                                        >
-                                            거래 내역 {isExpanded ? '접기' : '열기'} · {detail.transactions.length}건
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="billing-transaction-expand-btn"
+                                                onClick={() => toggleChargeExpand(charge.id)}
+                                            >
+                                                거래 내역 {isExpanded ? '접기' : '열기'} · {detail.transactions.length}건
+                                            </button>
 
-                                        {isExpanded && (
-                                            <div className="billing-transaction-section">
-                                                {detail.transactions.length === 0 ? (
-                                                    <div className="billing-empty-inline-item">아직 거래된 내역이 없습니다.</div>
-                                                ) : (
-                                                    <div className="billing-date-groups">
-                                                                {detail.transactionDates.map((date) => (
-                                                            <section key={date} className="billing-date-group">
-                                                                <h4>{date}</h4>
-                                                                <ul className="billing-transaction-list">
-                                                                    {detail.grouped[date].map((transaction) => {
-                                                                        return (
-                                                                            <li key={transaction.id} className={`billing-transaction-row ${transaction.status}`}>
-                                                                                <Avatar size="sm" name={transaction.memberName} />
-                                                                                <div className="billing-transaction-info">
-                                                                                    <p>{transaction.memberName}</p>
-                                                                                    <span>
-                                                                                       {transaction.time || '--'} · {transaction.memo || '메모 없음'}
-                                                                                   </span>
-                                                                                </div>
-                                                                                <div className="billing-transaction-right">
-                                                                                    <strong>{formatMoney(transaction.amount || 0)}</strong>
-                                                                                    <span className={`status-chip ${transaction.status}`}>
-                                                                                        {transaction.status === 'paid' ? '완료' : '미납'}
-                                                                                    </span>
-                                                                                </div>
-                                                                            </li>
-                                                                        );
-                                                                    })}
-                                                                </ul>
-                                                            </section>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        )}
+                                            {isExpanded && (
+                                                <div className="billing-transaction-section">
+                                                    {detail.transactions.length === 0 ? (
+                                                        <div className="billing-empty-inline-item">아직 거래된 내역이 없습니다.</div>
+                                                    ) : (
+                                                        <div className="billing-date-groups">
+                                                            {detail.transactionDates.map((date) => (
+                                                                <section key={date} className="billing-date-group">
+                                                                    <h4>{date}</h4>
+                                                                    <ul className="billing-transaction-list">
+                                                                        {detail.grouped[date].map((transaction) => {
+                                                                            return (
+                                                                                <li key={transaction.id} className={`billing-transaction-row ${transaction.status}`}>
+                                                                                    <Avatar size="sm" name={transaction.memberName} />
+                                                                                    <div className="billing-transaction-info">
+                                                                                        <p>{transaction.memberName}</p>
+                                                                                        <span>
+                                                                                            {transaction.time || '--'} · {transaction.memo || '메모 없음'}
+                                                                                        </span>
+                                                                                    </div>
+                                                                                    <div className="billing-transaction-right">
+                                                                                        <strong>{formatMoney(transaction.amount || 0)}</strong>
+                                                                                        <span className={`status-chip ${transaction.status}`}>
+                                                                                            {transaction.status === 'paid' ? '완료' : '미납'}
+                                                                                        </span>
+                                                                                    </div>
+                                                                                </li>
+                                                                            );
+                                                                        })}
+                                                                    </ul>
+                                                                </section>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                         </Card>
                                     );
                                 })}

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Bell, Menu } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Button from '../components/ui/Button';
 import './CreateGroupPage.css';
 
@@ -32,8 +34,8 @@ const CreateGroupPage = () => {
                     <span>뒤로</span>
                 </div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu />
                 </div>
             </header>
 
@@ -43,8 +45,8 @@ const CreateGroupPage = () => {
                     <ChevronLeft size={20} />
                 </div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu />
                 </div>
             </header>
 

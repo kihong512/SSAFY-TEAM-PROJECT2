@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronDown, ChevronRight, Bell, Menu, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { ChevronLeft, ChevronDown, ChevronRight, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import cardImg from '../assets/char-card.png';
 import charHighfive from '../assets/char-highfive.png';
 import './TransferHistoryPage.css';
@@ -254,8 +256,8 @@ const TransferHistoryPage = () => {
                     이체 내역
                 </div>
                 <div className="th-header-actions">
-                    <button className="icon-btn-sm th-card-icon-btn"><Bell size={20} /></button>
-                    <button className="icon-btn-sm th-card-icon-btn"><Menu size={20} /></button>
+                    <NotificationDropdown iconColor="white" />
+                    <GroupContextMenu iconColor="white" />
                 </div>
             </div>
         );
@@ -270,8 +272,8 @@ const TransferHistoryPage = () => {
                     <span>뒤로</span>
                 </div>
                 <div className="th-header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu />
                 </div>
             </header>
 
