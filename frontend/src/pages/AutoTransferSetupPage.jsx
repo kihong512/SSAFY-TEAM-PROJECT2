@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Bell, Menu, Users, CheckCircle2, ChevronDown } from 'lucide-react';
+import { ChevronLeft, Search, CheckCircle2, ChevronDown, Users } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import './AutoTransferSetupPage.css';
 
 const AutoTransferSetupPage = () => {
@@ -117,8 +119,8 @@ const AutoTransferSetupPage = () => {
                     <span>뒤로</span>
                 </div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu />
                 </div>
             </header>
 

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 
-import { ChevronDown, Bell, Menu, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
+import { ChevronDown, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -47,8 +49,8 @@ const GroupDetailPage = () => {
                     한강 나들이 모임 <ChevronDown size={20} color="white" />
                 </div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
-                    <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
+                    <NotificationDropdown iconColor="white" />
+                    <GroupContextMenu iconColor="white" groupId={id} groupName="한강 나들이 모임" />
                 </div>
             </div>
         );
@@ -59,8 +61,8 @@ const GroupDetailPage = () => {
             {/* Header (Desktop Only) */}
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu groupId={id} groupName="한강 나들이 모임" />
                 </div>
             </header>
 
@@ -99,7 +101,7 @@ const GroupDetailPage = () => {
 
                 {/* Scrollable Wrapper for Mobile Overlap Effect */}
                 <div className="scrollable-widgets-wrapper">
-                        {/* Payment Status */}
+                    {/* Payment Status */}
                     <Card className="dashboard-widget payment-widget">
                         <div className="widget-header payment-widget-header">
                             <h3>이번 달 납부 현황</h3>
