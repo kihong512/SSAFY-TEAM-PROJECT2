@@ -37,7 +37,6 @@ const ProfilePage = () => {
                         <h2>김하은</h2>
                         <p>haene@example.com</p>
                     </div>
-                    <button className="edit-btn">수정</button>
                 </div>
             </section>
 
