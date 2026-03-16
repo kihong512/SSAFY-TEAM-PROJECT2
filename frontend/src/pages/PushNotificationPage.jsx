@@ -69,7 +69,7 @@ const PushNotificationPage = () => {
     ];
 
     const [isExpanded, setIsExpanded] = useState(false);
-    const displayedNotifications = isExpanded ? mockNotifications : mockNotifications.slice(0, 5);
+    const displayedNotifications = isExpanded ? mockNotifications : mockNotifications.slice(0, 3);
 
     return (
         <div className="push-page-container">
@@ -182,7 +182,7 @@ const PushNotificationPage = () => {
                         ))}
                     </div>
 
-                    {mockNotifications.length > 5 && (
+                    {mockNotifications.length > 3 && (
                         <div className="show-more-container">
                             <button className="show-more-btn" onClick={() => setIsExpanded(!isExpanded)}>
                                 {isExpanded ? (
