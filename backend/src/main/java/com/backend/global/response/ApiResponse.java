@@ -14,17 +14,22 @@ public class ApiResponse<T> {
     private final boolean success;
     private final T data;
     private final ErrorDetail error;
+    private final String message;
 
     public static <T> ApiResponse<T> success(T data) {
-        return new ApiResponse<>(true, data, null);
+        return new ApiResponse<>(true, data, null, null);
+    }
+
+    public static <T> ApiResponse<T> success(T data, String message) {
+        return new ApiResponse<>(true, data, null, message);
     }
 
     public static ApiResponse<?> error(ErrorCode code) {
-        return new ApiResponse<>(false, null, new ErrorDetail(code));
+        return new ApiResponse<>(false, null, new ErrorDetail(code), null);
     }
 
     public static ApiResponse<?> error(ErrorCode code, String details) {
-        return new ApiResponse<>(false, null, new ErrorDetail(code, details));
+        return new ApiResponse<>(false, null, new ErrorDetail(code, details), null);
     }
 
     @Getter
@@ -34,13 +39,13 @@ public class ApiResponse<T> {
         private final String details;
 
         public ErrorDetail(ErrorCode errorCode) {
-            this.code = errorCode.name();
+            this.code = errorCode.getCode();
             this.message = errorCode.getMessage();
             this.details = null;
         }
 
         public ErrorDetail(ErrorCode errorCode, String details) {
-            this.code = errorCode.name();
+            this.code = errorCode.getCode();
             this.message = errorCode.getMessage();
             this.details = details;
         }
