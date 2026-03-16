@@ -1,0 +1,16 @@
+package com.backend.domain.account.repository;
+
+import com.backend.domain.account.entity.Account;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface AccountRepository extends JpaRepository<Account, Long> {
+
+    List<Account> findAllByUserUserIdAndStatusOrderByCreatedAtDesc(Long userId, String status);
+
+    Optional<Account> findByAccountIdAndStatus(Long accountId, String status);
+
+    Optional<Account> findByAccountNoAndStatus(String accountNo, String status);
+}
