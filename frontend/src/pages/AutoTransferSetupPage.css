@@ -34,6 +34,17 @@
         border: 1px solid rgba(0, 0, 0, 0.04);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
     }
+
+    .tr-header-back {
+        color: var(--color-text-main);
+        font-size: 1.1rem;
+        padding: 0;
+        gap: 8px;
+    }
+
+    .tr-header-back span {
+        display: none;
+    }
 }
 
 .tr-header-back {
@@ -47,6 +58,10 @@
     padding: 4px 8px;
     border-radius: 8px;
     transition: background 0.2s;
+}
+
+.tr-header-back:hover {
+    background: rgba(0, 0, 0, 0.04);
 }
 
 @media (min-width: 1024px) {

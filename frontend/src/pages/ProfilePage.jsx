@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu, Send } from 'lucide-react';
+import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu, Send, UserX } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
 import cardImg from '../assets/char-card.png';
@@ -38,7 +38,6 @@ const ProfilePage = () => {
                         <h2>김하은</h2>
                         <p>haene@example.com</p>
                     </div>
-                    <button className="edit-btn">수정</button>
                 </div>
             </section>
 
@@ -99,7 +98,6 @@ const ProfilePage = () => {
                 </Card>
 
                 <Card className="settings-card" noShadow padding="none">
-                    <div className="settings-group-title">앱 설정</div>
                     <div className="settings-item">
                         <div className="item-icon-wrapper"><Bell size={20} /></div>
                         <div className="item-content">
@@ -114,7 +112,7 @@ const ProfilePage = () => {
                     <div className="settings-item border-none" onClick={() => navigate('/profile/security')}>
                         <div className="item-icon-wrapper"><Shield size={20} /></div>
                         <div className="item-content">
-                            <h4>간편 비밀번호 관리</h4>
+                            <h4>보안 설정</h4>
                             <p>결제 및 주요 설정 수정 시 사용</p>
                         </div>
                         <ChevronRight className="item-arrow" size={20} />
@@ -130,7 +128,8 @@ const ProfilePage = () => {
                         </div>
                     </div>
                     <div className="settings-item border-none">
-                        <div className="item-content text-muted" style={{ paddingLeft: '48px' }}>
+                        <div className="item-icon-wrapper text-danger"><UserX size={20} /></div>
+                        <div className="item-content">
                             <h4>회원 탈퇴</h4>
                         </div>
                     </div>

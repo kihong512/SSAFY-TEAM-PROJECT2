@@ -44,6 +44,10 @@
     margin-right: auto;
 }
 
+.tr-header-back:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
 @media (min-width: 1024px) {
     .tr-header-back {
         font-size: 1.15rem;
