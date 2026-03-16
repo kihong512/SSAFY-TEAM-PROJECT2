@@ -114,32 +114,6 @@
     margin-bottom: 24px;
 }
 
-.tab-container {
-    display: flex;
-    background: #EEF1F1;
-    padding: 4px;
-    border-radius: 14px;
-    margin-bottom: 30px;
-}
-
-.tab-btn {
-    flex: 1;
-    padding: 12px;
-    border: none;
-    background: none;
-    border-radius: 11px;
-    font-size: 1rem;
-    font-weight: 700;
-    color: #6c757d;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.tab-btn.active {
-    background: white;
-    color: #1a1a1a;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
 .transfer-form-layout {
     display: flex;
     flex-direction: column;
@@ -159,48 +133,106 @@
     padding-left: 4px;
 }
 
-/* Group Grid Styles */
-.group-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.group-item {
-    display: flex;
-    align-items: center;
-    padding: 18px 20px;
-    background: white;
-    border-radius: 20px;
-    border: 2px solid transparent;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    transition: all 0.2s;
-    cursor: pointer;
+/* Account Input Area */
+.account-input-area {
     position: relative;
 }
 
-.group-item.selected {
-    border-color: #247649;
-    background: #F1F8F4;
-    box-shadow: 0 4px 15px rgba(36, 121, 75, 0.1);
+.styled-input.account-field {
+    width: 100%;
+    padding: 18px 20px;
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.2s;
 }
 
-.group-icon {
-    width: 44px;
-    height: 44px;
+.styled-input.account-field:focus {
+    outline: none;
+    border-color: #247649;
+}
+
+.selected-group-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 14px;
+    background: rgba(36, 118, 73, 0.08);
+    border-radius: 999px;
+    color: #247649;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+/* Group Dropdown */
+.group-dropdown {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    margin-top: 8px;
+    animation: fadeIn 0.2s ease-out;
+}
+
+.group-dropdown-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #6c757d;
+    padding: 14px 20px 6px;
+    text-transform: uppercase;
+}
+
+.group-dropdown-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.group-dropdown-item:hover {
+    background: #f8f9fa;
+}
+
+.group-dropdown-item.selected {
+    background: #F1F8F4;
+}
+
+.group-dropdown-icon {
+    width: 40px;
+    height: 40px;
     background: #f1f3f5;
-    border-radius: 14px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #247649;
-    margin-right: 16px;
+    margin-right: 14px;
+    flex-shrink: 0;
 }
 
-.group-name-text {
+.group-dropdown-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.group-dropdown-name {
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 1rem;
     color: #212529;
+}
+
+.group-dropdown-account {
+    font-size: 0.82rem;
+    color: #868e96;
+    font-weight: 500;
+    letter-spacing: 0.02em;
 }
 
 .check-icon {
@@ -208,148 +240,24 @@
     color: #247649;
 }
 
-.show-more-groups-btn {
+.group-dropdown-more-btn {
     display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 12px;
+    align-items: center;
+    width: 100%;
+    padding: 14px;
     background: transparent;
     border: none;
+    border-top: 1px solid rgba(0, 0, 0, 0.04);
+    font-size: 0.9rem;
+    font-weight: 700;
     color: #6c757d;
-    font-size: 0.95rem;
-    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
-    margin-top: 4px;
-    border-radius: 12px;
+    transition: background 0.15s;
 }
 
-.show-more-groups-btn:hover {
-    background: rgba(0, 0, 0, 0.03);
-    color: #495057;
-}
-
-.show-more-icon {
-    transition: transform 0.3s;
-}
-
-.show-more-icon.open {
-    transform: rotate(180deg);
-}
-
-/* Bank Selector Styles */
-.bank-selector {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 18px 20px;
-    background: white;
-    border-radius: 20px;
-    cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.selector-placeholder {
-    color: #adb5bd;
-    font-weight: 600;
-}
-
-.selected-bank-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.bank-logo-sm {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-}
-
-.bank-name {
-    font-weight: 700;
-    color: #212529;
-}
-
-.selector-arrow {
-    color: #adb5bd;
-    transition: transform 0.3s;
-}
-
-.selector-arrow.open {
-    transform: rotate(180deg);
-}
-
-.bank-grid-dropdown {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    padding: 20px;
-    background: white;
-    border-radius: 24px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-    margin-top: 8px;
-}
-
-.bank-grid-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.bank-logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-weight: 800;
-    font-size: 1.2rem;
-}
-
-.bank-grid-item span {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #495057;
-}
-
-/* Input Styles */
-.input-with-icon {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.styled-input {
-    width: 100%;
-    padding: 18px 20px 18px 52px;
-    background: white;
-    border: none;
-    border-radius: 20px;
-    font-size: 1.05rem;
-    font-weight: 700;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.input-deco-icon {
-    position: absolute;
-    left: 20px;
-    color: #adb5bd;
-}
-
-.recipient-preview {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 12px 20px;
-    color: #247649;
-    font-size: 0.95rem;
-    font-weight: 600;
+.group-dropdown-more-btn:hover {
+    background: #f8f9fa;
 }
 
 /* Amount Styles */
@@ -402,59 +310,52 @@
     transform: scale(0.96);
 }
 
-/* Day Selection Styles */
-.day-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-}
-
-.day-btn {
-    padding: 16px;
-    background: white;
-    border: 2px solid transparent;
-    border-radius: 16px;
-    font-weight: 700;
-    font-size: 1rem;
-    color: #495057;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    transition: all 0.2s;
-}
-
-.day-btn.selected {
-    background: #247649;
-    color: white;
-    border-color: #247649;
-}
-
-.day-custom-wrapper {
+/* Day Direct Input */
+.day-direct-input-wrapper {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     background: white;
-    border: 2px solid transparent;
-    border-radius: 16px;
-    padding: 0 16px;
+    padding: 18px 24px;
+    border-radius: 20px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-    transition: all 0.2s;
+    gap: 8px;
 }
 
-.day-custom-wrapper.selected {
-    border-color: #247649;
+.day-prefix {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #6c757d;
+    white-space: nowrap;
 }
 
-.day-custom-input {
-    width: 100%;
-    padding: 16px 0;
+.day-direct-input {
     border: none;
     outline: none;
-    font-weight: 700;
-    font-size: 1rem;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #212529;
     text-align: center;
+    width: 80px;
+    background: transparent;
 }
 
-.day-unit {
-    font-weight: 700;
+.day-direct-input::placeholder {
+    color: #dee2e6;
+}
+
+.day-suffix {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #6c757d;
+    white-space: nowrap;
+}
+
+.day-hint {
+    font-size: 0.82rem;
     color: #adb5bd;
+    padding-left: 4px;
+    margin: 0;
 }
 
 /* Footer Styles */

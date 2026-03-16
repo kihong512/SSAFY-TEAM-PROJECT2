@@ -1,48 +1,87 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Bell, Menu, Search, CheckCircle2, ChevronDown, Users } from 'lucide-react';
+import { ChevronLeft, Bell, Menu, Users, CheckCircle2, ChevronDown } from 'lucide-react';
 import './AutoTransferSetupPage.css';
-
-const BANNER_BANKS = [
-    { id: 'shinhan', name: '신한', color: '#0046FF' },
-    { id: 'kookmin', name: '국민', color: '#FFBC00' },
-    { id: 'kakao', name: '카카오', color: '#FEE500' },
-    { id: 'toss', name: '토스', color: '#2C2C2C' },
-    { id: 'woori', name: '우리', color: '#2D79CA' },
-    { id: 'hana', name: '하나', color: '#009490' },
-    { id: 'nonghyup', name: '농협', color: '#009F40' },
-    { id: 'is', name: '기업', color: '#00539C' },
-];
 
 const AutoTransferSetupPage = () => {
     const navigate = useNavigate();
-    const [activeTab, setActiveTab] = useState('group'); // 'group' or 'manual'
+    const accountInputRef = useRef(null);
+    const dropdownRef = useRef(null);
+    const bankSelectorRef = useRef(null);
+    const bankDropdownRef = useRef(null);
 
     // Form States
-    const [selectedGroup, setSelectedGroup] = useState(null);
-    const [selectedBank, setSelectedBank] = useState(null);
     const [accountNumber, setAccountNumber] = useState('');
-    const [recipientName, setRecipientName] = useState('');
     const [amount, setAmount] = useState('');
     const [transferDay, setTransferDay] = useState('');
-    const [customDay, setCustomDay] = useState('');
+    const [showGroupDropdown, setShowGroupDropdown] = useState(false);
+    const [selectedGroup, setSelectedGroup] = useState(null);
+    const [showAllGroups, setShowAllGroups] = useState(false);
+    const [selectedBank, setSelectedBank] = useState(null);
     const [showBankList, setShowBankList] = useState(false);
 
-    const [showAllGroups, setShowAllGroups] = useState(false);
-
-    // Mock groups that don't have auto-transfer set up
-    const availableGroups = [
-        { id: 1, name: '강남 맛집 탐방' },
-        { id: 2, name: '러닝 크루 2기' },
-        { id: 3, name: '대학 동기 모임' },
-        { id: 4, name: '가족 여행 계모임' },
-        { id: 5, name: '독서 클럽' },
+    const BANKS = [
+        { id: 'shinhan', name: '신한', color: '#0046FF' },
+        { id: 'kookmin', name: '국민', color: '#FFBC00' },
+        { id: 'kakao', name: '카카오', color: '#FEE500' },
+        { id: 'toss', name: '토스', color: '#2C2C2C' },
+        { id: 'woori', name: '우리', color: '#2D79CA' },
+        { id: 'hana', name: '하나', color: '#009490' },
+        { id: 'nonghyup', name: '농협', color: '#009F40' },
+        { id: 'ibk', name: '기업', color: '#00539C' },
     ];
 
+    // Mock groups with account numbers
+    const availableGroups = [
+        { id: 1, name: '강남 맛집 탐방', account: '110-432-998712' },
+        { id: 2, name: '러닝 크루 2기', account: '110-455-337821' },
+        { id: 3, name: '대학 동기 모임', account: '110-478-112039' },
+        { id: 4, name: '가족 여행 계모임', account: '110-490-558743' },
+        { id: 5, name: '독서 클럽', account: '110-501-223891' },
+    ];
+
+    // Close dropdown when clicking outside
     useEffect(() => {
-        if (activeTab === 'manual' && accountNumber.length >= 10) setRecipientName('김송아');
-        else if (activeTab === 'manual') setRecipientName('');
-    }, [accountNumber, activeTab]);
+        const handleClickOutside = (e) => {
+            // Group dropdown
+            if (
+                dropdownRef.current && !dropdownRef.current.contains(e.target) &&
+                accountInputRef.current && !accountInputRef.current.contains(e.target)
+            ) {
+                setShowGroupDropdown(false);
+            }
+            
+            // Bank dropdown
+            if (
+                bankDropdownRef.current && !bankDropdownRef.current.contains(e.target) &&
+                bankSelectorRef.current && !bankSelectorRef.current.contains(e.target)
+            ) {
+                setShowBankList(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter') {
+            setShowGroupDropdown(false);
+            e.target.blur();
+        }
+    };
+
+    const handleSelectGroup = (group) => {
+        setSelectedGroup(group);
+        setAccountNumber(group.account);
+        setShowGroupDropdown(false);
+    };
+
+    const handleAccountChange = (e) => {
+        const val = e.target.value.replace(/[^0-9-]/g, '');
+        setAccountNumber(val);
+        setSelectedGroup(null);
+        setSelectedBank(null);
+    };
 
     const handleAmountChange = (e) => setAmount(e.target.value.replace(/[^0-9]/g, ''));
     const addAmount = (val) => {
@@ -50,28 +89,18 @@ const AutoTransferSetupPage = () => {
         setAmount((current + val).toString());
     };
 
-    const handleDayChange = (val) => {
-        setTransferDay(val);
-        setCustomDay('');
-    };
-
-    const handleCustomDayChange = (e) => {
+    const handleDayChange = (e) => {
         const val = e.target.value.replace(/[^0-9]/g, '');
         if (val === '' || (parseInt(val) >= 1 && parseInt(val) <= 31)) {
-            setCustomDay(val);
-            setTransferDay('custom');
+            setTransferDay(val);
         }
     };
 
     const isFormValid = () => {
+        const hasAccount = accountNumber.length > 0;
         const hasAmount = amount && parseInt(amount.replace(/,/g, '')) > 0;
-        const hasDay = transferDay === 'custom' ? (customDay !== '') : (transferDay !== '');
-
-        if (activeTab === 'group') {
-            return selectedGroup && hasAmount && hasDay;
-        } else {
-            return selectedBank && accountNumber && recipientName && hasAmount && hasDay;
-        }
+        const hasDay = transferDay !== '';
+        return hasAccount && hasAmount && hasDay;
     };
 
     const handleSubmit = () => {
@@ -96,95 +125,89 @@ const AutoTransferSetupPage = () => {
             <div className="transfer-content">
                 <h2 className="content-title">자동이체 설정하기</h2>
 
-                <div className="tab-container">
-                    <button
-                        className={`tab-btn ${activeTab === 'group' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('group')}
-                    >
-                        내 모임 선택
-                    </button>
-                    <button
-                        className={`tab-btn ${activeTab === 'manual' ? 'active' : ''}`}
-                        onClick={() => setActiveTab('manual')}
-                    >
-                        직접 입력
-                    </button>
-                </div>
-
                 <div className="transfer-form-layout">
-                    {activeTab === 'group' ? (
-                        <section className="form-section">
-                            <label className="section-label">내 모임 목록</label>
-                            <div className="group-grid">
-                                {(showAllGroups ? availableGroups : availableGroups.slice(0, 2)).map(group => (
+                    {/* Account Number Input with Group Dropdown */}
+                    <section className="form-section">
+                        <label className="section-label">받는 계좌번호</label>
+                        <div className="account-input-area">
+                            <input
+                                ref={accountInputRef}
+                                type="text"
+                                className="styled-input account-field"
+                                placeholder="계좌번호를 입력하거나 모임을 선택하세요"
+                                value={accountNumber}
+                                onChange={handleAccountChange}
+                                onFocus={() => setShowGroupDropdown(true)}
+                                onKeyDown={handleKeyDown}
+                            />
+                            {selectedGroup && (
+                                <div className="selected-group-badge animate-fade-in">
+                                    <Users size={14} />
+                                    <span>{selectedGroup.name}</span>
+                                </div>
+                            )}
+                        </div>
+
+                        {showGroupDropdown && (
+                            <div className="group-dropdown" ref={dropdownRef}>
+                                <div className="group-dropdown-title">내 모임 목록</div>
+                                {(showAllGroups ? availableGroups : availableGroups.slice(0, 3)).map(group => (
                                     <div
                                         key={group.id}
-                                        className={`group-item ${selectedGroup?.id === group.id ? 'selected' : ''}`}
-                                        onClick={() => setSelectedGroup(group)}
+                                        className={`group-dropdown-item ${selectedGroup?.id === group.id ? 'selected' : ''}`}
+                                        onClick={() => handleSelectGroup(group)}
                                     >
-                                        <div className="group-icon"><Users size={20} /></div>
-                                        <span className="group-name-text">{group.name}</span>
-                                        {selectedGroup?.id === group.id && <CheckCircle2 size={16} className="check-icon" />}
+                                        <div className="group-dropdown-icon"><Users size={18} /></div>
+                                        <div className="group-dropdown-info">
+                                            <span className="group-dropdown-name">{group.name}</span>
+                                            <span className="group-dropdown-account">{group.account}</span>
+                                        </div>
+                                        {selectedGroup?.id === group.id && <CheckCircle2 size={18} className="check-icon" />}
                                     </div>
                                 ))}
+                                {availableGroups.length > 3 && (
+                                    <button
+                                        className="group-dropdown-more-btn"
+                                        onClick={() => setShowAllGroups(!showAllGroups)}
+                                    >
+                                        {showAllGroups ? '접기' : '더보기'}
+                                    </button>
+                                )}
                             </div>
-                            {availableGroups.length > 2 && (
-                                <button
-                                    className="show-more-groups-btn"
-                                    onClick={() => setShowAllGroups(!showAllGroups)}
-                                >
-                                    <span>{showAllGroups ? '접기' : '더보기'}</span>
-                                    <ChevronDown size={16} className={`show-more-icon ${showAllGroups ? 'open' : ''}`} />
-                                </button>
+                        )}
+                    </section>
+
+                    {/* Bank Selector - only when manually entering account */}
+                    {accountNumber && !selectedGroup && (
+                        <section className="form-section animate-fade-in">
+                            <label className="section-label">은행 선택</label>
+                            <div 
+                                ref={bankSelectorRef}
+                                className={`bank-selector ${selectedBank ? 'has-bank' : ''}`} 
+                                onClick={() => setShowBankList(!showBankList)}
+                            >
+                                {selectedBank ? (
+                                    <div className="selected-bank-info">
+                                        <div className="bank-logo-sm" style={{ backgroundColor: selectedBank.color }}>{selectedBank.name[0]}</div>
+                                        <span className="bank-name-label">{selectedBank.name}은행</span>
+                                    </div>
+                                ) : <span className="selector-placeholder">은행을 선택해주세요</span>}
+                                <ChevronDown size={20} className={`selector-arrow ${showBankList ? 'open' : ''}`} />
+                            </div>
+                            {showBankList && (
+                                <div className="bank-grid-dropdown" ref={bankDropdownRef}>
+                                    {BANKS.map(bank => (
+                                        <div key={bank.id} className="bank-grid-item" onClick={() => { setSelectedBank(bank); setShowBankList(false); }}>
+                                            <div className="bank-logo" style={{ backgroundColor: bank.color }}>{bank.name[0]}</div>
+                                            <span>{bank.name}</span>
+                                        </div>
+                                    ))}
+                                </div>
                             )}
                         </section>
-                    ) : (
-                        <>
-                            <section className="form-section">
-                                <label className="section-label">은행 선택</label>
-                                <div className={`bank-selector ${selectedBank ? 'selected' : ''}`} onClick={() => setShowBankList(!showBankList)}>
-                                    {selectedBank ? (
-                                        <div className="selected-bank-info">
-                                            <div className="bank-logo-sm" style={{ backgroundColor: selectedBank.color }} />
-                                            <span className="bank-name">{selectedBank.name}은행</span>
-                                        </div>
-                                    ) : <span className="selector-placeholder">은행을 선택해주세요</span>}
-                                    <ChevronDown size={20} className={`selector-arrow ${showBankList ? 'open' : ''}`} />
-                                </div>
-                                {showBankList && (
-                                    <div className="bank-grid-dropdown">
-                                        {BANNER_BANKS.map(bank => (
-                                            <div key={bank.id} className="bank-grid-item" onClick={() => { setSelectedBank(bank); setShowBankList(false); }}>
-                                                <div className="bank-logo" style={{ backgroundColor: bank.color }}>{bank.name[0]}</div>
-                                                <span>{bank.name}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </section>
-
-                            <section className="form-section">
-                                <label className="section-label">계좌번호</label>
-                                <div className="input-with-icon">
-                                    <input
-                                        type="text"
-                                        className="styled-input"
-                                        placeholder="계좌번호를 입력해주세요"
-                                        value={accountNumber}
-                                        onChange={(e) => setAccountNumber(e.target.value.replace(/[^0-9]/g, ''))}
-                                    />
-                                    <Search size={18} className="input-deco-icon" />
-                                </div>
-                                {recipientName && (
-                                    <div className="recipient-preview animate-fade-in">
-                                        <CheckCircle2 size={14} className="text-primary" />
-                                        <span>예금주: <strong>{recipientName}</strong></span>
-                                    </div>
-                                )}
-                            </section>
-                        </>
                     )}
 
+                    {/* Transfer Amount */}
                     <section className="form-section">
                         <label className="section-label">이체할 금액</label>
                         <div className="amount-input-wrapper">
@@ -205,29 +228,22 @@ const AutoTransferSetupPage = () => {
                         </div>
                     </section>
 
+                    {/* Transfer Day - Direct Input Only */}
                     <section className="form-section">
                         <label className="section-label">이체 날짜 (매월)</label>
-                        <div className="day-grid">
-                            {[1, 5, 10, 15, 25].map(day => (
-                                <button
-                                    key={day}
-                                    className={`day-btn ${transferDay === day.toString() ? 'selected' : ''}`}
-                                    onClick={() => handleDayChange(day.toString())}
-                                >
-                                    {day}일
-                                </button>
-                            ))}
-                            <div className={`day-custom-wrapper ${transferDay === 'custom' ? 'selected' : ''}`}>
-                                <input
-                                    type="text"
-                                    className="day-custom-input"
-                                    placeholder="직접 입력"
-                                    value={customDay}
-                                    onChange={handleCustomDayChange}
-                                />
-                                <span className="day-unit">일</span>
-                            </div>
+                        <div className="day-direct-input-wrapper">
+                            <span className="day-prefix">매월</span>
+                            <input
+                                type="text"
+                                className="day-direct-input"
+                                placeholder="1"
+                                value={transferDay}
+                                onChange={handleDayChange}
+                                maxLength={2}
+                            />
+                            <span className="day-suffix">일</span>
                         </div>
+                        <p className="day-hint">1일 ~ 31일 사이의 날짜를 입력해주세요</p>
                     </section>
                 </div>
 
