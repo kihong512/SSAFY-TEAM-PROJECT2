@@ -156,6 +156,59 @@
     margin-top: 4px;
 }
 
+/* Accordion Sub-list */
+.push-sub-settings-list {
+    display: flex;
+    flex-direction: column;
+    background-color: #f1f3f5;
+    border-radius: var(--radius-md);
+    margin: 0 20px 20px 20px;
+}
+
+.push-sub-settings-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.push-sub-settings-item:last-child {
+    border-bottom: none;
+}
+
+.push-sub-settings-item h4 {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--color-text-main);
+}
+
+.sub-switch {
+    transform: scale(0.85);
+    transform-origin: right center;
+}
+
+.group-list-more-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    width: 100%;
+    background-color: transparent;
+    border: none;
+    border-top: 1px solid rgba(0, 0, 0, 0.04);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-sub);
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.group-list-more-btn:hover {
+    background-color: rgba(0, 0, 0, 0.02);
+}
+
 /* Toggle Switch specific to Push Notifications to avoid conflict if any */
 .push-toggle-switch {
     position: relative;
@@ -316,15 +369,4 @@
     border-color: #ddd;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
-
-.toggle-icon {
-    transition: transform 0.3s ease;
-}
-
-.show-more-btn:hover .toggle-icon.is-down {
-    transform: translateY(3px);
-}
-
-.show-more-btn:hover .toggle-icon.is-up {
-    transform: translateY(-3px);
-}
+

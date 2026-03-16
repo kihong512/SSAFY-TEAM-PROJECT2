@@ -100,8 +100,8 @@ const ProfilePage = () => {
                     <div className="settings-item" onClick={() => navigate('/profile/push-history')}>
                         <div className="item-icon-wrapper"><Bell size={20} /></div>
                         <div className="item-content">
-                            <h4>푸시 알림</h4>
-                            <p>모임 공지 및 N빵 알림 수신</p>
+                            <h4>푸시 알림 설정</h4>
+                            <p>알림 수신 설정 및 내역 조회</p>
                         </div>
                         <ChevronRight className="item-arrow" size={20} />
                     </div>
