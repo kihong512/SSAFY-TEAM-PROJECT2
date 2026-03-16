@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Calendar, CreditCard, XCircle, AlertCircle, Plus, ChevronRight } from 'lucide-react';
+import { ChevronLeft, Calendar, CreditCard, XCircle, AlertCircle, Plus, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
@@ -32,8 +32,25 @@ const AutoTransferPage = () => {
             amount: '100,000',
             transferDay: 25,
             status: 'active'
+        },
+        {
+            id: 4,
+            groupName: '러닝 크루',
+            amount: '20,000',
+            transferDay: 10,
+            status: 'active'
+        },
+        {
+            id: 5,
+            groupName: '독서 모임',
+            amount: '15,000',
+            transferDay: 5,
+            status: 'active'
         }
     ]);
+
+    const [isListExpanded, setIsListExpanded] = useState(false);
+    const displayedTransfers = isListExpanded ? autoTransfers : autoTransfers.slice(0, 3);
 
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [selectedId, setSelectedId] = useState(null);
@@ -104,7 +121,7 @@ const AutoTransferPage = () => {
                     <h3 className="transfer-section-title">자동이체 모임 목록</h3>
                     <div className="transfer-list">
                         {autoTransfers.length > 0 ? (
-                            autoTransfers.map((item) => (
+                            displayedTransfers.map((item) => (
                                 <Card key={item.id} className="transfer-card">
                                     <div className="transfer-card-header">
                                         <h3 className="group-name">{item.groupName}</h3>
@@ -143,6 +160,20 @@ const AutoTransferPage = () => {
                             </div>
                         )}
                     </div>
+                    {autoTransfers.length > 3 && (
+                        <div className="show-more-container">
+                            <button 
+                                className="show-more-btn" 
+                                onClick={() => setIsListExpanded(!isListExpanded)}
+                            >
+                                {isListExpanded ? (
+                                    <>접기 <ChevronUp size={16} /></>
+                                ) : (
+                                    <>더보기 <ChevronDown size={16} /></>
+                                )}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
