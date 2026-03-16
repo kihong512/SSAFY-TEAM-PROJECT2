@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import { useTimelineData } from '../timeline/TimelineDataContext';
 import {
-    ArrowLeft, Bell, Menu, Plus,
+    ArrowLeft, Plus,
     X,
     ChevronLeft,
     ChevronRight,
@@ -13,6 +13,8 @@ import {
     MapPin,
     MessageSquare
 } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import cameraSvg from '../assets/camera.svg';
 import plusSvg from '../assets/plus.svg';
 import pencilSvg from '../assets/pencil.svg';
@@ -964,8 +966,8 @@ const TimelinePage = () => {
         <div className="timeline-page">
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu groupId={1} groupName={selectedGroup} />
                 </div>
             </header>
 
@@ -1025,8 +1027,8 @@ const TimelinePage = () => {
                         <button className="icon-btn-sm" onClick={openCreateModal}>
                             <img src={pencilSvg} alt="edit" className="pencil-icon" style={{ width: '1.2rem', height: '1.2rem' }} />
                         </button>
-                        <button className="icon-btn-sm"><Bell size={20} /></button>
-                        <button className="icon-btn-sm"><Menu size={20} /></button>
+                        <NotificationDropdown />
+                        <GroupContextMenu groupId={1} groupName={selectedGroup} />
                     </div>
                 </div>
             </header>

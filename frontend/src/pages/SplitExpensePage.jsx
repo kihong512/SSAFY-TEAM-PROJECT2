@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, MoreHorizontal, Heart, Sparkles, Scale, Shuffle, LifeBuoy, Trophy, Bell, Menu, Bomb, Check, Edit3, Loader2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, MoreHorizontal, Heart, Sparkles, Scale, Shuffle, LifeBuoy, Trophy, Bomb, Check, Edit3, Loader2, X, Share2, RefreshCw } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import './SplitExpensePage.css';
 import { createBillingCharge } from '../data/billingMockData';
 
@@ -20,6 +22,9 @@ const MEMBERS = [
 const SplitExpensePage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    
+    // Page Specifc Actions for Context Menu
+    const extraActions = [];
     const amountInputRef = useRef(null);
     const members = MEMBERS;
 
@@ -599,8 +604,8 @@ const SplitExpensePage = () => {
                     </span>
                 </div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm card-icon-btn"><Bell size={20} color="white" /></button>
-                    <button className="icon-btn-sm card-icon-btn"><Menu size={20} color="white" /></button>
+                    <NotificationDropdown iconColor="white" />
+                    <GroupContextMenu iconColor="white" groupId={id || 1} groupName="한강 나들이 모임" extraActions={extraActions} />
                 </div>
             </header>
 
@@ -648,8 +653,8 @@ const SplitExpensePage = () => {
         <div className="web-view-wrapper">
             <header className="detail-header web-only-flex">
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu groupId={id || 1} groupName="한강 나들이 모임" extraActions={extraActions} />
                 </div>
             </header>
 

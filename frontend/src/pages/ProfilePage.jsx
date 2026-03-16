@@ -1,6 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Menu, Send, UserX } from 'lucide-react';
+import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Send, UserX } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
 import cardImg from '../assets/char-card.png';
@@ -20,8 +22,8 @@ const ProfilePage = () => {
             <header className="detail-header">
                 <div style={{ flex: 1 }}></div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu />
                 </div>
             </header>
 
@@ -114,7 +116,7 @@ const ProfilePage = () => {
                     <div className="settings-group-title">기타</div>
                     <div className="settings-item">
                         <div className="item-icon-wrapper text-danger"><LogOut size={20} /></div>
-                        <div className="item-content text-danger">
+                        <div className="item-content">
                             <h4>로그아웃</h4>
                         </div>
                     </div>

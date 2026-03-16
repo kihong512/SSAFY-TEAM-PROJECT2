@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Bell, Search, Menu, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Search, ChevronDown, ChevronUp } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
 import Avatar, { AvatarGroup } from '../components/ui/Avatar';
 import './MainPage.css';
@@ -92,8 +94,7 @@ const MainPage = () => {
                 <div style={{ flex: 1 }}></div>
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Search size={20} /></button>
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <GroupContextMenu />
                 </div>
             </header>
 
@@ -104,8 +105,7 @@ const MainPage = () => {
                 </div>
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Search size={20} /></button>
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <GroupContextMenu />
                 </div>
             </div>
 
