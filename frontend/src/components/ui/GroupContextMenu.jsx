@@ -95,7 +95,7 @@ const GroupContextMenu = ({
     return (
         <div className="group-context-menu-container" ref={menuRef}>
             <button 
-                className="icon-btn-sm context-menu-trigger" 
+                className={`icon-btn-sm context-menu-trigger ${isOpen ? 'active' : ''}`} 
                 onClick={toggleMenu}
                 aria-label="메뉴"
             >
