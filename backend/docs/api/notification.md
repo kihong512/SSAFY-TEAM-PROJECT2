@@ -21,18 +21,18 @@
 
 | 알림 유형 | 트리거 | 예상 이동 경로 |
 |----------|--------|----------------|
-| MEETING_INVITE | 모임 초대 발송 시 | `/moim/{moimId}` |
-| DUES_REQUEST | 회비 걷기 요청 시 | `/moim/{moimId}/dues` |
-| DUES_PAID | 회비 납부 완료 시 (모임장에게) | `/moim/{moimId}/dues` |
-| OVERDUE | 회비 미납 + 연체 발생 시 | `/moim/{moimId}/dues` |
-| SETTLEMENT | 정산 완료 시 | `/moim/{moimId}/settlement` |
-| PHOTO_REQUEST | 결제 발생 → 사진 업로드 요청 | `/moim/{moimId}/payment/{paymentId}` |
+| MEETING_INVITE | 모임 초대 발송 시 | `/meeting/{moimId}` |
+| DUES_REQUEST | 회비 걷기 요청 시 | `/meeting/{moimId}/dues` |
+| DUES_PAID | 회비 납부 완료 시 (모임장에게) | `/meeting/{moimId}/dues` |
+| OVERDUE | 회비 미납 + 연체 발생 시 | `/meeting/{moimId}/dues` |
+| SETTLEMENT | 정산 완료 시 | `/meeting/{moimId}/settlement` |
+| PHOTO_REQUEST | 결제 발생 → 사진 업로드 요청 | `/meeting/{moimId}/payment/{paymentId}` |
 | AUTO_TRANSFER_SUCCESS | 자동이체 성공 시 | `/mypage/auto-transfer` |
 | AUTO_TRANSFER_FAIL | 자동이체 실패 시 | `/mypage/auto-transfer` |
-| DOCK_CHOCK | 독촉 | `/moim/{moimId}/dues` |
-| MOIM_PAID | 모임 결제 시 | `/moim/{moimId}/payment` |
+| DOCK_CHOCK | 독촉 | `/meeting/{moimId}/dues` |
+| MOIM_PAID | 모임 결제 시 | `/meeting/{moimId}/payment` |
 | REMITTANCE | 송금 시 | `/account/transfer` |
-| NEW_MEMBER | 추가 멤버 발생 시 | `/moim/{moimId}/members` |
+| NEW_MEMBER | 추가 멤버 발생 시 | `/meeting/{moimId}/members` |
 | CARD_ISSUED | 카드 발급 시 | `/mypage/cards` |
 
 > **참고:** `targetUrl`은 프론트엔드에서 딥링크 또는 라우팅 처리에 사용됩니다.
@@ -100,7 +100,7 @@
       "title": "공지",
       "body": "회비 납부 부탁드립니다.",
       "isRead": false,
-      "targetUrl": "/moim/123/dues",
+      "targetUrl": "/meeting/123/dues",
       "createdAt": "2026-03-12T10:30:00"
     },
     {
@@ -109,7 +109,7 @@
       "title": "모임 초대",
       "body": "새로운 모임에 초대되었습니다.",
       "isRead": true,
-      "targetUrl": "/moim/456",
+      "targetUrl": "/meeting/456",
       "createdAt": "2026-03-11T14:20:00"
     }
   ],

@@ -29,19 +29,31 @@
 
 ### 1. 대시보드 요약 데이터 조회
 
-**설명:** 홈 화면(대시보드) 표시를 위해 여러 도메인의 요약 정보를 한 번에 조회합니다.
+**설명:** 모임 상세 페이지(대시보드) 표시를 위해 여러 도메인의 요약 정보를 한 번에 조회합니다.
 **인증 필요:** Y
 
 **비즈니스 로직**
-- 해당 모임의 기본 정보(잔액)를 가져옵니다.
-- 이번 달 회비 납부 현황 상위 5명을 추출합니다.
-- 최근 소비 내력 2건을 추출합니다.
-- 최근 타임라인 게시글 2건(이미지 포함)을 추출합니다.
+- 해당 모임의 기본 정보(이름, 잔액, 정기 입금 여부 및 회비 금액)를 가져옵니다.
+- 최근 소비 내역 2건(카테고리, 가맹점명, 금액)을 추출합니다.
+- 최근 타임라인 게시글 2건(대표 이미지 1장, 작성일, 제목)을 추출합니다.
+- 이번 달 회비 납부 현황을 `memberLimit`만큼 추출하고 전체 인원·납부 인원을 집계합니다.
 
 #### 요청 (Request)
 
 - **Method:** `GET`
 - **URI:** `/api/v1/meetings/{meetingId}/dashboard`
+
+**Query Parameters**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|---------|------|:----:|------|
+| `memberLimit` | Integer | X | 납부 현황에 보여질 멤버 수 (기본값: 5) |
+
+**요청 예시**
+
+```
+GET /api/v1/meetings/1/dashboard?memberLimit=5
+```
 
 ---
 
@@ -55,11 +67,28 @@
 | `data` | Object | 대시보드 데이터 전체 |
 | `data.meetingSummary` | Object | 모임 정보 |
 | `data.meetingSummary.meetingName` | String | 모임 이름 |
-| `data.meetingSummary.accountNo` | String | 모임 계좌 번호 |
 | `data.meetingSummary.balance` | Long | 모임 잔액 |
-| `data.feeStatus` | List | 이번 달 납부 현황 (상위 5명) |
-| `data.expenses` | List | 최근 소비 내역 (최근 2건) |
-| `data.timelines` | List | 최근 타임라인 (최근 2건) |
+| `data.meetingSummary.duesType` | String | 입금 유형 (`REGULAR`: 정기, `IRREGULAR`: 비정기) |
+| `data.meetingSummary.duesAmount` | Long | 정기 회비 금액 (`REGULAR`일 때만 유효, `IRREGULAR`이면 `null`) |
+| `data.expenses` | List&lt;Object&gt; | 최근 소비 내역 (최근 2건) |
+| `data.expenses[].date` | String | 거래 날짜 |
+| `data.expenses[].categoryName` | String | 카테고리 (카드 결제 연결 시) |
+| `data.expenses[].merchantName` | String | 사용 위치 (결제 이름) |
+| `data.expenses[].amount` | Long | 금액 |
+| `data.timelines` | List&lt;Object&gt; | 최근 타임라인 (최근 2건) |
+| `data.timelines[].postId` | Long | 게시물 ID |
+| `data.timelines[].title` | String | 게시물 제목 |
+| `data.timelines[].createdAt` | String | 작성 날짜 |
+| `data.timelines[].imageUrl` | String | 대표 이미지 URL (상위 1장, nullable) |
+| `data.feeStatus` | Object | 이번 달 납부 현황 |
+| `data.feeStatus.meetingName` | String | 모임 이름 |
+| `data.feeStatus.totalMemberCount` | Integer | 총 모임 인원 |
+| `data.feeStatus.paidMemberCount` | Integer | 납부 완료 인원 |
+| `data.feeStatus.members` | List&lt;Object&gt; | 납부 현황 멤버 리스트 (`memberLimit`만큼) |
+| `data.feeStatus.members[].userId` | Long | 사용자 ID |
+| `data.feeStatus.members[].userName` | String | 멤버 이름 |
+| `data.feeStatus.members[].profileImg` | String | 프로필 이미지 URL |
+| `data.feeStatus.members[].status` | String | 납부 상태 (`PENDING`/`PAID`) |
 
 ```json
 {
@@ -67,23 +96,28 @@
   "data": {
     "meetingSummary": {
       "meetingName": "한강 나들이 모임",
-      "account": "3333-01-5399731",
       "balance": 284500,
-      "monthlyFee": 50000
+      "duesType": "REGULAR",
+      "duesAmount": 50000
     },
-    "feeStatus": [
-      { "userName": "김하은", "status": "COMPLETED" },
-      { "userName": "박준서", "status": "COMPLETED" },
-      { "userName": "최민호", "status": "PENDING" }
-    ],
     "expenses": [
-      { "date": "04/20", "storeName": "카페 버블", "amount": 24500 },
-      { "date": "04/19", "storeName": "면의열", "amount": 18200 }
+      { "date": "04/20", "categoryName": "카페", "merchantName": "카페 버블", "amount": 24500 },
+      { "date": "04/19", "categoryName": "음식점", "merchantName": "면의열", "amount": 18200 }
     ],
     "timelines": [
-      { "id": 101, "date": "4/19", "title": "만원 챌린지", "imageUrl": "..." },
-      { "id": 102, "date": "4/18", "title": "카페 투어", "imageUrl": "..." }
-    ]
+      { "postId": 101, "title": "만원 챌린지", "createdAt": "2024-04-19", "imageUrl": "https://..." },
+      { "postId": 102, "title": "카페 투어", "createdAt": "2024-04-18", "imageUrl": "https://..." }
+    ],
+    "feeStatus": {
+      "meetingName": "한강 나들이 모임",
+      "totalMemberCount": 8,
+      "paidMemberCount": 5,
+      "members": [
+        { "userId": 1, "userName": "김하은", "profileImg": "https://...", "status": "PAID" },
+        { "userId": 2, "userName": "박준서", "profileImg": "https://...", "status": "PAID" },
+        { "userId": 3, "userName": "최민호", "profileImg": "https://...", "status": "PENDING" }
+      ]
+    }
   },
   "message": null
 }
