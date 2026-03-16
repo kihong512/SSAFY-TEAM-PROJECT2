@@ -24,24 +24,19 @@ const ProfilePage = () => {
                     <button className="icon-btn-sm"><Menu size={20} /></button>
                 </div>
             </header>
-            <header className="page-header">
-                <h1 className="page-title">내 정보</h1>
-            </header>
 
-            {/* User Profile Summary */}
-            <section className="profile-summary">
-                <div className="profile-info-row">
-                    <Avatar size="lg" />
-                    <div className="profile-text">
-                        <h2>김하은</h2>
-                        <p>haene@example.com</p>
-                    </div>
-                </div>
-            </section>
-
-            {/* Account Card Section - Unified Design */}
             {/* Main Content Sections - Unified in one list */}
             <div className="settings-list">
+                <Card className="settings-card" noShadow padding="none">
+                    <div className="settings-group-title">내 정보</div>
+                    <div className="profile-info-row-card">
+                        <Avatar size="lg" />
+                        <div className="profile-text">
+                            <h2>김하은</h2>
+                            <p>haene@example.com</p>
+                        </div>
+                    </div>
+                </Card>
                 <Card className="settings-card" noShadow padding="none">
                     <div className="settings-group-title">금융 및 계좌</div>
                     <div className="account-card-container">

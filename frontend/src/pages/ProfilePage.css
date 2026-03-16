@@ -104,14 +104,22 @@
 }
 
 .profile-summary {
-    padding: 4px 0 16px;
-    /* Reduced top and bottom padding */
+    padding: 4px 0 16px 20px;
+    /* Reduced top and bottom padding, left padding to align with card */
 }
 
 .profile-info-row {
     display: flex;
     align-items: center;
     gap: var(--spacing-md);
+}
+
+.profile-info-row-card {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: 20px;
+    background-color: var(--color-surface);
 }
 
 .profile-provider-chip {
