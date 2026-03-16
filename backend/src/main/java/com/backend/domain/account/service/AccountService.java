@@ -29,7 +29,6 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AccountService {
 
     private final AccountRepository accountRepository;
@@ -41,6 +40,7 @@ public class AccountService {
     private final SsafyApiClient ssafyApiClient;
     private final ObjectMapper objectMapper;
 
+    @Transactional(readOnly = true)
     public List<AccountDto.AccountItem> getMyAccounts(Long userId) {
         return accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
@@ -48,6 +48,7 @@ public class AccountService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<AccountDto.TransactionItem> getTransactions(Long userId, Long accountId, String year, String month, String transactionType, String category) {
         getOwnedAccount(userId, accountId);
         return accountTransactionRepository.searchUserTransactions(userId, accountId, year + month, transactionType, category)
@@ -56,7 +57,6 @@ public class AccountService {
                 .toList();
     }
 
-    @Transactional
     public void sendVerification(Long userId, Long accountId) {
         Account account = getOwnedAccount(userId, accountId);
         User user = userQueryService.getByIdOrThrow(userId);
@@ -67,19 +67,17 @@ public class AccountService {
         }
     }
 
-    @Transactional
     public void confirmVerification(Long userId, Long accountId, AccountDto.VerifyConfirmRequest request) {
         Account account = getOwnedAccount(userId, accountId);
         User user = userQueryService.getByIdOrThrow(userId);
         try {
             ssafyApiClient.confirmAccountAuth(user.getUserKey(), account.getBankCode(), account.getAccountNo(), request.authCode(), request.authText());
-            account.verify();
+            accountTransactionService.markAccountVerified(accountId);
         } catch (SsafyApiException e) {
             throw mapSsafyException(e);
         }
     }
 
-    @Transactional
     public void transfer(Long userId, Long accountId, AccountDto.TransferRequest request) {
         Account account = getOwnedAccount(userId, accountId);
         if (!account.isVerified()) {
@@ -117,6 +115,7 @@ public class AccountService {
         }
     }
 
+    @Transactional(readOnly = true)
     public List<AccountDto.TransactionItem> getMeetingTransactions(Long userId, Long meetingId, String year, String month, String transactionType, String category) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
         Account meetingAccount = meeting.getMeetingAccount();
@@ -131,6 +130,7 @@ public class AccountService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<AccountDto.CalendarItem> getMeetingCalendar(Long userId, Long meetingId, String year, String month) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
         Account meetingAccount = meeting.getMeetingAccount();
@@ -154,16 +154,13 @@ public class AccountService {
         return items;
     }
 
-    @Transactional
     public void syncMeetingBalances() {
         // 모임 계좌 잔액 캐시를 주기적으로 SSAFY와 동기화한다.
-        List<Account> accounts = accountRepository.findAll().stream()
-                .filter(account -> "ACTIVE".equals(account.getStatus()))
-                .toList();
+        List<Account> accounts = accountRepository.findAllByStatusWithUser("ACTIVE");
         for (Account account : accounts) {
             try {
                 Long balance = ssafyApiClient.fetchBalance(account.getUser().getUserKey(), account.getAccountNo());
-                account.updateBalance(balance);
+                accountTransactionService.updateAccountBalance(account.getAccountId(), balance);
             } catch (SsafyApiException ignored) {
                 // 동기화 실패는 다음 주기로 넘긴다.
             }
@@ -171,7 +168,7 @@ public class AccountService {
     }
 
     private Account getOwnedAccount(Long userId, Long accountId) {
-        Account account = accountRepository.findByAccountIdAndStatus(accountId, "ACTIVE")
+        Account account = accountRepository.findByAccountIdAndStatusWithUser(accountId, "ACTIVE")
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
         if (!account.getUser().getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_OWNED);

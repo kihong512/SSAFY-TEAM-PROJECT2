@@ -64,7 +64,7 @@ public class DashboardService {
                         memberFee.getMeetingMember().getUser().getUserId(),
                         memberFee.getMeetingMember().getUser().getName(),
                         memberFee.getMeetingMember().getUser().getProfileImg(),
-                        memberFee.getStatus().name()
+                        "PAID".equals(memberFee.getStatus().name()) ? "COMPLETED" : memberFee.getStatus().name()
                 ))
                 .toList();
         int totalMemberCount = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE").size();
