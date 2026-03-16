@@ -52,13 +52,14 @@
 
 | 파라미터 | 타입 | 필수 | 설명 |
 |---------|------|:----:|------|
-| `date` | String | X | 조회 날짜 (형식: `YYYY-MM-DD`) |
-| `hashtag` | List<String> | X | 필터링할 해시태그 목록, 여러 개 가능 (예: `hashtag=맛집&hashtag=점심`) |
+| `startDate` | String | X | 조회 시작 날짜 (형식: `YYYY-MM-DD`) |
+| `endDate` | String | X | 조회 종료 날짜 (형식: `YYYY-MM-DD`) |
+| `hashtag` | List&lt;String&gt; | X | 필터링할 해시태그 목록, 여러 개 가능 (예: `hashtag=맛집&hashtag=점심`) |
 
 **요청 예시**
 
 ```
-GET /api/v1/meetings/1/timeline?date=2024-03-09&hashtag=맛집&hashtag=점심
+GET /api/v1/meetings/1/timeline?startDate=2024-07-01&endDate=2024-07-05&hashtag=맛집
 ```
 
 ---

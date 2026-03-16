@@ -249,14 +249,46 @@
 **설명:** 현재 로그인한 사용자가 참여하고 있는 전체 모임 목록을 조회합니다.
 **인증 필요:** Y
 
+**비즈니스 로직**
+- 사용자가 `ACTIVE` 상태의 멤버로 참여 중인 모임 목록을 조회합니다.
+- `memberLimit`만큼의 멤버 프로필을 포함하고, 나머지 인원 수를 별도로 반환합니다.
+
 #### 요청 (Request)
 
 - **Method:** `GET`
 - **URI:** `/api/v1/meetings`
 
+**Query Parameters**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|---------|------|:----:|------|
+| `memberLimit` | Integer | X | 화면에 보여질 멤버 수 (기본값: 3) |
+
+**요청 예시**
+
+```
+GET /api/v1/meetings?memberLimit=3
+```
+
+---
+
 #### 응답 (Response)
 
 **성공 응답** `200 OK`
+
+| 필드 | 타입 | 설명 |
+|-----|------|------|
+| `success` | Boolean | 요청 성공 여부 (`true`) |
+| `data` | List&lt;Object&gt; | 모임 리스트 |
+| `data[].meetingId` | Long | 모임 ID |
+| `data[].title` | String | 모임 이름 |
+| `data[].balance` | Long | 모임 계좌 잔액 |
+| `data[].members` | List&lt;Object&gt; | 화면에 보여질 멤버 리스트 (`memberLimit`만큼) |
+| `data[].members[].userId` | Long | 멤버 사용자 ID |
+| `data[].members[].userName` | String | 멤버 이름 |
+| `data[].members[].profileImg` | String | 멤버 프로필 이미지 URL |
+| `data[].remainingMemberCount` | Integer | 보여지는 멤버를 제외한 나머지 인원 수 |
+| `data[].role` | String | 현재 사용자의 역할 (`LEADER`/`MEMBER`) |
 
 ```json
 {
@@ -265,7 +297,13 @@
     {
       "meetingId": 1,
       "title": "동호회 모임",
-      "memberNames": ["김싸피", "이싸피", "박싸피"],
+      "balance": 284500,
+      "members": [
+        { "userId": 1, "userName": "김싸피", "profileImg": "https://..." },
+        { "userId": 2, "userName": "이싸피", "profileImg": "https://..." },
+        { "userId": 3, "userName": "박싸피", "profileImg": "https://..." }
+      ],
+      "remainingMemberCount": 5,
       "role": "LEADER"
     }
   ],

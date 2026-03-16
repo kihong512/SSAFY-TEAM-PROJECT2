@@ -78,13 +78,17 @@
 
 ---
 
-### 2. 정산 이벤트 생성
+### 2. 정산 이벤트 생성 (회비 요청)
 
-**설명:** 특정 지출을 n분의 1 등으로 멤버들에게 정산 요청합니다.
-**인증 필요:** Y
+**설명:** 비정기 모임에서 방장이 회비를 요청합니다. 분배 방식(균등/랜덤/N명 구제)에 따라 멤버별 금액이 결정됩니다.
+**인증 필요:** Y (LEADER만 가능)
 
 **비즈니스 로직**
 - 정산 멤버들에게 알림을 발송하고 `fee_event` 및 `member_fee` 레코드를 생성합니다.
+- 분배 유형별 로직:
+  - **EQUAL (균등 분배):** `totalAmount / targetMemberIds.length`로 균등하게 분배합니다.
+  - **RANDOM (랜덤 분배):** 프론트에서 각 멤버별 금액을 계산하여 `memberAmounts`로 전달합니다. 금액 합계가 `totalAmount`와 일치해야 합니다.
+  - **RESCUE (N명 구제):** `rescueMemberIds`에 해당하는 멤버를 제외하고, 나머지 멤버에게 균등 분배합니다.
 
 #### 요청 (Request)
 
@@ -97,15 +101,54 @@
 |-----|------|:----:|------|
 | `totalAmount` | Long | O | 총 정산 금액 |
 | `description` | String | O | 정산 목적 |
-| `type` | String | O | 정산 방식 (EQUAL/RANDOM 등) |
-| `targetMemberIds` | List<Long> | O | 대상 멤버 리스트 |
+| `type` | String | O | 정산 방식 (`EQUAL` / `RANDOM` / `RESCUE`) |
+| `targetMemberIds` | List&lt;Long&gt; | O | 대상 멤버 ID 리스트 |
+| `memberAmounts` | List&lt;Object&gt; | X | RANDOM 타입 시 필수. 프론트에서 계산한 멤버별 금액 |
+| `memberAmounts[].memberId` | Long | - | 멤버 ID |
+| `memberAmounts[].amount` | Long | - | 해당 멤버의 분배 금액 |
+| `rescueMemberIds` | List&lt;Long&gt; | X | RESCUE 타입 시 필수. 구제(면제) 대상 멤버 ID 리스트 |
+
+**EQUAL (균등 분배) 예시**
 
 ```json
 {
   "totalAmount": 100000,
   "description": "점심 식사",
   "type": "EQUAL",
-  "targetMemberIds": [1, 2, 3]
+  "targetMemberIds": [1, 2, 3, 4]
+}
+```
+
+**RANDOM (랜덤 분배) 예시**
+
+> 프론트에서 총액의 %를 랜덤으로 계산하여 멤버별 금액을 전달합니다.
+
+```json
+{
+  "totalAmount": 100000,
+  "description": "저녁 회식",
+  "type": "RANDOM",
+  "targetMemberIds": [1, 2, 3, 4],
+  "memberAmounts": [
+    { "memberId": 1, "amount": 35000 },
+    { "memberId": 2, "amount": 25000 },
+    { "memberId": 3, "amount": 22000 },
+    { "memberId": 4, "amount": 18000 }
+  ]
+}
+```
+
+**RESCUE (N명 구제) 예시**
+
+> `rescueMemberIds`에 해당하는 멤버는 면제, 나머지가 균등 분배합니다.
+
+```json
+{
+  "totalAmount": 100000,
+  "description": "카페 투어",
+  "type": "RESCUE",
+  "targetMemberIds": [1, 2, 3, 4],
+  "rescueMemberIds": [3]
 }
 ```
 
@@ -115,11 +158,25 @@
 
 **성공 응답** `201 Created`
 
+| 필드 | 타입 | 설명 |
+|-----|------|------|
+| `success` | Boolean | 요청 성공 여부 |
+| `data.feeEventId` | Long | 생성된 정산 이벤트 ID |
+| `data.memberFees` | List&lt;Object&gt; | 멤버별 분배 결과 |
+| `data.memberFees[].memberId` | Long | 멤버 ID |
+| `data.memberFees[].amount` | Long | 분배된 금액 |
+
 ```json
 {
   "success": true,
   "data": {
-    "feeEventId": 10
+    "feeEventId": 10,
+    "memberFees": [
+      { "memberId": 1, "amount": 35000 },
+      { "memberId": 2, "amount": 25000 },
+      { "memberId": 3, "amount": 22000 },
+      { "memberId": 4, "amount": 18000 }
+    ]
   },
   "message": "정산 요청이 생성되었습니다."
 }
