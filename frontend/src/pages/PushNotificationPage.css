@@ -1,0 +1,330 @@
+.push-page-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 20px 32px;
+    background-color: #F8F9FA;
+    min-height: 100vh;
+}
+
+@media (min-width: 1024px) {
+    .push-page-container {
+        padding: 0;
+        gap: 8px;
+    }
+}
+
+.detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: #F8F9FA;
+    padding: 8px 0;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+}
+
+@media (max-width: 1023px) {
+    .detail-header {
+        margin-left: -20px;
+        margin-right: -20px;
+        padding: 12px 20px;
+        width: calc(100% + 40px);
+    }
+}
+
+.push-header-back {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #444;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.2s;
+    margin-right: auto;
+}
+
+.push-header-back:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+@media (min-width: 1024px) {
+    .push-header-back {
+        font-size: 1.15rem;
+        gap: 6px;
+    }
+
+    .push-header-back svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+@media (max-width: 1023px) {
+    .push-header-back {
+        font-size: 1.1rem;
+        padding: 0;
+        gap: 8px;
+        color: var(--color-text-main);
+    }
+
+    .push-header-back span {
+        display: none;
+    }
+
+    .push-header-back::after {
+        content: '푸시 알림';
+        font-weight: 700;
+    }
+}
+
+.push-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.content-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+    margin-top: 12px;
+    display: block;
+}
+
+@media (max-width: 1023px) {
+    .push-content {
+        padding-top: 12px;
+    }
+
+    .content-title {
+        display: none;
+    }
+}
+
+.section-subtitle {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+    margin-bottom: 12px;
+    padding-left: 4px;
+}
+
+.push-settings-section,
+.push-history-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.push-settings-list {
+    background-color: var(--color-surface);
+    border-radius: var(--radius-lg);
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.push-settings-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 0;
+}
+
+.push-settings-item.border-bottom {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.push-item-content h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-text-main);
+}
+
+.push-item-content p {
+    font-size: 0.8rem;
+    color: var(--color-text-sub);
+    margin-top: 4px;
+}
+
+/* Toggle Switch specific to Push Notifications to avoid conflict if any */
+.push-toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 28px;
+}
+
+.push-toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.push-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-border);
+    transition: .4s;
+}
+
+.push-slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: .4s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.push-toggle-switch input:checked+.push-slider {
+    background-color: var(--color-primary);
+}
+
+.push-toggle-switch input:checked+.push-slider:before {
+    transform: translateX(20px);
+}
+
+.push-slider.round {
+    border-radius: 34px;
+}
+
+.push-slider.round:before {
+    border-radius: 50%;
+}
+
+/* History Section */
+.notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.notification-card {
+    background: var(--color-surface);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    border: 1px solid var(--color-border);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.notification-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.noti-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.noti-type {
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+
+.noti-type.type-withdraw {
+    background-color: rgba(69, 137, 245, 0.1);
+    color: #4589F5;
+}
+
+.noti-type.type-deposit {
+    background-color: rgba(34, 197, 94, 0.1);
+    color: #22C55E;
+}
+
+.noti-type.type-payment {
+    background-color: rgba(100, 116, 139, 0.1);
+    color: #64748B;
+}
+
+.noti-type.type-split {
+    background-color: rgba(245, 158, 11, 0.1);
+    color: #F59E0B;
+}
+
+.noti-type.type-cancel {
+    background-color: rgba(239, 68, 68, 0.1);
+    color: #EF4444;
+}
+
+.noti-date {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.noti-amount {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+    margin-bottom: 4px;
+}
+
+.noti-desc {
+    font-size: 0.9rem;
+    color: var(--color-text-sub);
+    font-weight: 500;
+}
+
+/* Show More Button */
+.show-more-container {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+.show-more-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background-color: white;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text-sub);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+}
+
+.show-more-btn:hover {
+    background-color: #f8f9fa;
+    color: var(--color-text-main);
+    border-color: #ddd;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.toggle-icon {
+    transition: transform 0.3s ease;
+}
+
+.show-more-btn:hover .toggle-icon.is-down {
+    transform: translateY(3px);
+}
+
+.show-more-btn:hover .toggle-icon.is-up {
+    transform: translateY(-3px);
+}

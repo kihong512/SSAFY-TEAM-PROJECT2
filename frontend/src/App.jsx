@@ -28,6 +28,7 @@ import AutoTransferSetupPage from './pages/AutoTransferSetupPage';
 import TransferPage from './pages/TransferPage';
 import SplitExpensePage from './pages/SplitExpensePage';
 import MfaVerifyPage from './pages/MfaVerifyPage';
+import PushNotificationPage from './pages/PushNotificationPage';
 import MfaIntroPage from './pages/MfaIntroPage';
 import MfaSetupPage from './pages/MfaSetupPage';
 
@@ -70,6 +71,7 @@ function App() {
                 <Route path="profile/auto-transfer" element={<AutoTransferPage />} />
                 <Route path="profile/auto-transfer/setup" element={<AutoTransferSetupPage />} />
                 <Route path="profile/history" element={<TransferHistoryPage />} />
+                <Route path="profile/push-history" element={<PushNotificationPage />} />
                 <Route path="timeline" element={<TimelinePage />} />
                 <Route path="billing" element={<BillingStatusPage />} />
               </Route>
