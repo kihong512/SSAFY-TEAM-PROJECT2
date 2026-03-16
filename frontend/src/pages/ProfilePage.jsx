@@ -98,16 +98,19 @@ const ProfilePage = () => {
                 </Card>
 
                 <Card className="settings-card" noShadow padding="none">
-                    <div className="settings-item">
+                    <div className="settings-item" onClick={() => navigate('/profile/push-history')}>
                         <div className="item-icon-wrapper"><Bell size={20} /></div>
                         <div className="item-content">
                             <h4>푸시 알림</h4>
                             <p>모임 공지 및 N빵 알림 수신</p>
                         </div>
-                        <label className="toggle-switch">
-                            <input type="checkbox" checked={pushEnabled} onChange={() => setPushEnabled(!pushEnabled)} />
-                            <span className="slider round"></span>
-                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <label className="toggle-switch" onClick={(e) => e.stopPropagation()}>
+                                <input type="checkbox" checked={pushEnabled} onChange={() => setPushEnabled(!pushEnabled)} />
+                                <span className="slider round"></span>
+                            </label>
+                            <ChevronRight className="item-arrow" size={20} />
+                        </div>
                     </div>
                     <div className="settings-item border-none" onClick={() => navigate('/profile/security')}>
                         <div className="item-icon-wrapper"><Shield size={20} /></div>
