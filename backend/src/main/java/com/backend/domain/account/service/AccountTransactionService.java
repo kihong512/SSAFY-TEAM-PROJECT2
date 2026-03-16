@@ -60,6 +60,20 @@ public class AccountTransactionService {
         pendingTransactionRepository.save(PendingTransaction.create(transactionType, requestData, "TIMEOUT"));
     }
 
+    @Transactional
+    public void markAccountVerified(Long accountId) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
+        account.verify();
+    }
+
+    @Transactional
+    public void updateAccountBalance(Long accountId, Long balance) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
+        account.updateBalance(balance);
+    }
+
     public Account getAccount(Long accountId) {
         return accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));

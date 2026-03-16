@@ -2,6 +2,8 @@ package com.backend.domain.account.repository;
 
 import com.backend.domain.account.entity.Account;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,4 +15,10 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByAccountIdAndStatus(Long accountId, String status);
 
     Optional<Account> findByAccountNoAndStatus(String accountNo, String status);
+
+    @Query("SELECT a FROM Account a JOIN FETCH a.user WHERE a.accountId = :accountId AND a.status = :status")
+    Optional<Account> findByAccountIdAndStatusWithUser(@Param("accountId") Long accountId, @Param("status") String status);
+
+    @Query("SELECT a FROM Account a JOIN FETCH a.user WHERE a.status = :status")
+    List<Account> findAllByStatusWithUser(@Param("status") String status);
 }
