@@ -5,6 +5,7 @@ import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.card.entity.CardProduct;
 import com.backend.domain.card.entity.UserCard;
 import com.backend.domain.card.repository.CardPaymentRepository;
+import com.backend.domain.dashboard.dto.response.DashboardResponse;
 import com.backend.domain.fee.entity.FeeType;
 import com.backend.domain.fee.entity.MemberFee;
 import com.backend.domain.fee.repository.MemberFeeRepository;
@@ -19,13 +20,12 @@ import com.backend.domain.timeline.repository.PostImageRepository;
 import com.backend.domain.timeline.repository.TimelinePostRepository;
 import com.backend.domain.user.entity.User;
 import com.backend.support.fixture.DomainFixtures;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.util.List;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Mock;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -84,7 +84,7 @@ class DashboardServiceTest {
         when(meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(100L, "ACTIVE")).thenReturn(List.of(ownerMember, memberMember));
 
         // 실행: 대시보드 집계를 수행한다.
-        com.backend.domain.dashboard.dto.response.DashboardResponse response = dashboardService.getDashboard(1L, 100L, 5);
+        DashboardResponse response = dashboardService.getDashboard(1L, 100L, 5);
 
         // 검증: 각 섹션이 기대한 개수와 값으로 조합되어야 한다.
         assertThat(response.meetingSummary().meetingName()).isEqualTo(meeting.getTitle());

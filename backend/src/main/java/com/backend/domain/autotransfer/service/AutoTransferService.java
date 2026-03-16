@@ -1,8 +1,12 @@
 package com.backend.domain.autotransfer.service;
 
+import com.backend.domain.account.dto.request.TransferRequest;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.service.AccountService;
+import com.backend.domain.autotransfer.dto.request.CreateRequest;
+import com.backend.domain.autotransfer.dto.response.AutoTransferItem;
+import com.backend.domain.autotransfer.dto.response.CreateResponse;
 import com.backend.domain.autotransfer.entity.AutoTransfer;
 import com.backend.domain.autotransfer.repository.AutoTransferRepository;
 import com.backend.domain.meeting.entity.Meeting;
@@ -10,12 +14,11 @@ import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -28,15 +31,15 @@ public class AutoTransferService {
     private final AccountService accountService;
     private final NotificationService notificationService;
 
-    public List<com.backend.domain.autotransfer.dto.response.AutoTransferItem> getMyAutoTransfers(Long userId) {
+    public List<AutoTransferItem> getMyAutoTransfers(Long userId) {
         return autoTransferRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
-                .map(autoTransfer -> com.backend.domain.autotransfer.dto.response.AutoTransferItem.from(autoTransfer, autoTransfer.calculateNextTransferDate(LocalDate.now())))
+                .map(autoTransfer -> AutoTransferItem.from(autoTransfer, autoTransfer.calculateNextTransferDate(LocalDate.now())))
                 .toList();
     }
 
     @Transactional
-    public com.backend.domain.autotransfer.dto.response.CreateResponse create(Long userId, com.backend.domain.autotransfer.dto.request.CreateRequest request) {
+    public CreateResponse create(Long userId, CreateRequest request) {
         Account withdrawalAccount = findDefaultWithdrawalAccount(userId);
         Meeting meeting = null;
         String depositBankCode = request.depositBankCode();
@@ -67,7 +70,7 @@ public class AutoTransferService {
                 depositAccountNo,
                 withdrawalAccount.getAccountNo()
         ));
-        return new com.backend.domain.autotransfer.dto.response.CreateResponse(autoTransfer.getAutoTransferId());
+        return new CreateResponse(autoTransfer.getAutoTransferId());
     }
 
     @Transactional
@@ -87,7 +90,7 @@ public class AutoTransferService {
                 accountService.transfer(
                         withdrawalAccount.getUser().getUserId(),
                         withdrawalAccount.getAccountId(),
-                        new com.backend.domain.account.dto.request.TransferRequest(
+                        new TransferRequest(
                                 autoTransfer.getDepositBankCode(),
                                 autoTransfer.getDepositAccountNo(),
                                 autoTransfer.getAmount(),

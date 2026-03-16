@@ -5,7 +5,12 @@ import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.entity.MeetingMember;
 import com.backend.domain.meeting.entity.MeetingRole;
 import com.backend.domain.meeting.service.MeetingService;
+import com.backend.domain.timeline.dto.request.PostForm;
+import com.backend.domain.timeline.dto.response.CommentItem;
+import com.backend.domain.timeline.dto.response.PostIdResponse;
+import com.backend.domain.timeline.dto.response.PostItem;
 import com.backend.domain.timeline.entity.PostImage;
+import com.backend.domain.timeline.entity.PostStatus;
 import com.backend.domain.timeline.entity.TimelineComment;
 import com.backend.domain.timeline.entity.TimelinePost;
 import com.backend.domain.timeline.repository.PostImageRepository;
@@ -16,17 +21,16 @@ import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.global.storage.ImageStorageService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
@@ -40,14 +44,14 @@ public class TimelineService {
     private final UserQueryService userQueryService;
     private final ImageStorageService imageStorageService;
 
-    public List<com.backend.domain.timeline.dto.response.PostItem> getPosts(Long userId, Long meetingId, String startDate, String endDate, List<String> hashtags) {
+    public List<PostItem> getPosts(Long userId, Long meetingId, String startDate, String endDate, List<String> hashtags) {
         meetingService.ensureActiveMember(userId, meetingId);
         LocalDateTime startAt = startDate != null ? LocalDate.parse(startDate).atStartOfDay() : null;
         LocalDateTime endAt = endDate != null ? LocalDate.parse(endDate).atTime(LocalTime.MAX) : null;
         return timelinePostRepository.searchPosts(meetingId, startAt, endAt)
                 .stream()
                 .filter(post -> hashtags == null || hashtags.isEmpty() || post.getHashtags().containsAll(hashtags))
-                .map(post -> com.backend.domain.timeline.dto.response.PostItem.from(
+                .map(post -> PostItem.from(
                         post,
                         postImageRepository.findAllByPostPostIdOrderBySortOrderAsc(post.getPostId()),
                         timelineCommentRepository.findAllByPostPostIdOrderByCreatedAtAsc(post.getPostId())
@@ -56,7 +60,7 @@ public class TimelineService {
     }
 
     @Transactional
-    public com.backend.domain.timeline.dto.response.PostIdResponse createPost(Long userId, Long meetingId, com.backend.domain.timeline.dto.request.PostForm form) {
+    public PostIdResponse createPost(Long userId, Long meetingId, PostForm form) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
         User user = userQueryService.getByIdOrThrow(userId);
         TimelinePost post = timelinePostRepository.save(TimelinePost.createPublished(
@@ -73,18 +77,18 @@ public class TimelineService {
                 normalizeHashtags(form.getHashtags())
         ));
         saveImages(post, form.getImages());
-        return new com.backend.domain.timeline.dto.response.PostIdResponse(post.getPostId());
+        return new PostIdResponse(post.getPostId());
     }
 
     @Transactional
-    public void updatePost(Long userId, Long meetingId, Long postId, com.backend.domain.timeline.dto.request.PostForm form) {
+    public void updatePost(Long userId, Long meetingId, Long postId, PostForm form) {
         MeetingMember member = meetingService.getMembership(userId, meetingId);
         TimelinePost post = timelinePostRepository.findByPostIdAndMeetingMeetingId(postId, meetingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
         if (!post.getAuthor().getUserId().equals(userId) && member.getRole() != MeetingRole.OWNER) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-        if (post.getStatus() == com.backend.domain.timeline.entity.PostStatus.DRAFT) {
+        if (post.getStatus() == PostStatus.DRAFT) {
             post.publish(
                     form.getTitle(),
                     form.getContent(),
@@ -132,13 +136,13 @@ public class TimelineService {
         timelinePostRepository.delete(post);
     }
 
-    public List<com.backend.domain.timeline.dto.response.CommentItem> getComments(Long userId, Long meetingId, Long postId) {
+    public List<CommentItem> getComments(Long userId, Long meetingId, Long postId) {
         meetingService.ensureActiveMember(userId, meetingId);
         timelinePostRepository.findByPostIdAndMeetingMeetingId(postId, meetingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
         return timelineCommentRepository.findAllByPostPostIdOrderByCreatedAtAsc(postId)
                 .stream()
-                .map(com.backend.domain.timeline.dto.response.CommentItem::from)
+                .map(CommentItem::from)
                 .toList();
     }
 

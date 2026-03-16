@@ -1,6 +1,9 @@
 package com.backend.domain.card.service;
 
 import com.backend.domain.account.entity.Account;
+import com.backend.domain.card.dto.request.PaymentRequest;
+import com.backend.domain.card.dto.request.RegisterRequest;
+import com.backend.domain.card.dto.response.PaymentResponse;
 import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.card.entity.CardProduct;
 import com.backend.domain.card.entity.UserCard;
@@ -16,15 +19,14 @@ import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.support.fixture.DomainFixtures;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Optional;
 import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.Mock;
 import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -67,8 +69,8 @@ class CardServiceTest {
     @Test
     void 카드등록이_성공하면_카드저장과_알림전송을_요청한다() {
         User user = DomainFixtures.user(1L);
-        com.backend.domain.card.dto.request.RegisterRequest request =
-                new com.backend.domain.card.dto.request.RegisterRequest("1234123412341234", "123", "1111222233334444", "TEST");
+        RegisterRequest request =
+                new RegisterRequest("1234123412341234", "123", "1111222233334444", "TEST");
         SsafyApiClient.CardRegistrationResult result =
                 new SsafyApiClient.CardRegistrationResult("1234123412341234", "TEST", "TEST", "20991231");
 
@@ -90,8 +92,8 @@ class CardServiceTest {
         CardProduct cardProduct = DomainFixtures.cardProduct(1L);
         UserCard userCard = DomainFixtures.userCard(20L, user, cardProduct, meetingAccount.getAccountNo());
         CardPayment payment = DomainFixtures.cardPayment(300L, userCard, meetingAccount, meeting, "PAY-1");
-        com.backend.domain.card.dto.request.PaymentRequest request =
-                new com.backend.domain.card.dto.request.PaymentRequest(12_000L, "TEST", 100L);
+        PaymentRequest request =
+                new PaymentRequest(12_000L, "TEST", 100L);
         SsafyApiClient.CardPaymentResult result =
                 new SsafyApiClient.CardPaymentResult("PAY-1", "20260316", "120000", 12_000L, "MERCHANT-1", "TEST", "CATEGORY-1", "TEST");
 
@@ -100,7 +102,7 @@ class CardServiceTest {
         when(ssafyApiClient.payCard(user.getUserKey(), userCard.getCardNo(), 12_000L, request.merchantName())).thenReturn(result);
         when(cardTransactionService.persistApprovedPayment(userCard, meeting, result)).thenReturn(payment);
 
-        com.backend.domain.card.dto.response.PaymentResponse response = cardService.pay(1L, userCard.getCardNo(), request);
+        PaymentResponse response = cardService.pay(1L, userCard.getCardNo(), request);
 
         assertThat(response.paymentUniqueNo()).isEqualTo("PAY-1");
         verify(cardTransactionService).persistApprovedPayment(userCard, meeting, result);
@@ -113,8 +115,8 @@ class CardServiceTest {
         Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
         CardProduct cardProduct = DomainFixtures.cardProduct(1L);
         UserCard userCard = DomainFixtures.userCard(20L, user, cardProduct, meetingAccount.getAccountNo());
-        com.backend.domain.card.dto.request.PaymentRequest request =
-                new com.backend.domain.card.dto.request.PaymentRequest(12_000L, "TEST", 100L);
+        PaymentRequest request =
+                new PaymentRequest(12_000L, "TEST", 100L);
         SsafyApiClient.CardPaymentResult result =
                 new SsafyApiClient.CardPaymentResult("PAY-1", "20260316", "120000", 12_000L, "MERCHANT-1", "TEST", "CATEGORY-1", "TEST");
 

@@ -1,5 +1,6 @@
 package com.backend.domain.notification.controller;
 
+import com.backend.domain.notification.dto.response.NotificationItem;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -9,6 +10,8 @@ import com.backend.global.config.SecurityConfig;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.support.security.TestSecurityConfig;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -18,9 +21,6 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 import static com.backend.support.web.TestRequestBuilders.authenticatedGet;
 import static com.backend.support.web.TestRequestBuilders.authenticatedJsonPatch;
@@ -57,7 +57,7 @@ class NotificationControllerTest {
     @Test
     void 알림_목록조회는_targetUrl을_포함해_반환한다() throws Exception {
         // 준비: 알림 목록 조회 결과에 targetUrl과 읽음 여부가 포함되도록 구성한다.
-        com.backend.domain.notification.dto.response.NotificationItem notification = new com.backend.domain.notification.dto.response.NotificationItem(
+        NotificationItem notification = new NotificationItem(
                 10L,
                 "CARD_PAYMENT_COMPLETED",
                 "카드 결제 완료",

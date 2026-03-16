@@ -1,5 +1,6 @@
 package com.backend.domain.account.service;
 
+import com.backend.domain.account.dto.request.TransferRequest;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
@@ -13,14 +14,13 @@ import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyApiException;
 import com.backend.support.fixture.DomainFixtures;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
+import java.util.Optional;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.Mock;
 import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -63,8 +63,8 @@ class AccountServiceTest {
     void 이체가_성공하면_로컬거래를_저장하고_알림을_남긴다() {
         User user = DomainFixtures.user(1L);
         Account account = DomainFixtures.verifiedAccount(10L, user);
-        com.backend.domain.account.dto.request.TransferRequest request =
-                new com.backend.domain.account.dto.request.TransferRequest("088", "9988776655443322", 50_000L, account.getAccountNo());
+        TransferRequest request =
+                new TransferRequest("088", "9988776655443322", 50_000L, account.getAccountNo());
         SsafyApiClient.TransferResult result =
                 new SsafyApiClient.TransferResult("TX-1", "20260316", "120000", 50_000L, 250_000L, "TEST");
 
@@ -83,8 +83,8 @@ class AccountServiceTest {
     void SSAFY_타임아웃이면_pending_transaction_저장을_요청한다() {
         User user = DomainFixtures.user(1L);
         Account account = DomainFixtures.verifiedAccount(10L, user);
-        com.backend.domain.account.dto.request.TransferRequest request =
-                new com.backend.domain.account.dto.request.TransferRequest("088", "9988776655443322", 50_000L, account.getAccountNo());
+        TransferRequest request =
+                new TransferRequest("088", "9988776655443322", 50_000L, account.getAccountNo());
 
         when(accountRepository.findByAccountIdAndStatusWithUser(10L, "ACTIVE")).thenReturn(Optional.of(account));
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(user);
@@ -103,8 +103,8 @@ class AccountServiceTest {
     void 외부이체_성공후_로컬저장이_실패하면_failed_transaction을_기록한다() {
         User user = DomainFixtures.user(1L);
         Account account = DomainFixtures.verifiedAccount(10L, user);
-        com.backend.domain.account.dto.request.TransferRequest request =
-                new com.backend.domain.account.dto.request.TransferRequest("088", "9988776655443322", 50_000L, account.getAccountNo());
+        TransferRequest request =
+                new TransferRequest("088", "9988776655443322", 50_000L, account.getAccountNo());
         SsafyApiClient.TransferResult result =
                 new SsafyApiClient.TransferResult("TX-1", "20260316", "120000", 50_000L, 250_000L, "TEST");
 

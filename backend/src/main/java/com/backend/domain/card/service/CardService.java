@@ -1,5 +1,9 @@
 package com.backend.domain.card.service;
 
+import com.backend.domain.card.dto.request.PaymentRequest;
+import com.backend.domain.card.dto.request.RegisterRequest;
+import com.backend.domain.card.dto.response.CardItem;
+import com.backend.domain.card.dto.response.PaymentResponse;
 import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.card.entity.UserCard;
 import com.backend.domain.card.repository.CardPaymentRepository;
@@ -11,16 +15,15 @@ import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.dto.RecoveryPayloads;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyApiException;
-import com.backend.global.ssafy.dto.RecoveryPayloads;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -36,14 +39,14 @@ public class CardService {
     private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
-    public List<com.backend.domain.card.dto.response.CardItem> getMyCards(Long userId) {
+    public List<CardItem> getMyCards(Long userId) {
         return userCardRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
-                .map(com.backend.domain.card.dto.response.CardItem::from)
+                .map(CardItem::from)
                 .toList();
     }
 
-    public void registerCard(Long userId, com.backend.domain.card.dto.request.RegisterRequest request) {
+    public void registerCard(Long userId, RegisterRequest request) {
         if (userCardRepository.existsByCardNoAndStatus(request.cardNo(), "ACTIVE")) {
             throw new BusinessException(ErrorCode.CARD_ALREADY_REGISTERED);
         }
@@ -64,7 +67,7 @@ public class CardService {
         userCard.delete();
     }
 
-    public com.backend.domain.card.dto.response.PaymentResponse pay(Long userId, String cardNo, com.backend.domain.card.dto.request.PaymentRequest request) {
+    public PaymentResponse pay(Long userId, String cardNo, PaymentRequest request) {
         UserCard userCard = userCardRepository.findByCardNoAndUserUserIdAndStatusWithUser(cardNo, userId, "ACTIVE")
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARD_NOT_FOUND));
         User user = userCard.getUser();
@@ -73,7 +76,7 @@ public class CardService {
         try {
             result = ssafyApiClient.payCard(user.getUserKey(), cardNo, request.amount(), request.merchantName());
             CardPayment payment = cardTransactionService.persistApprovedPayment(userCard, meeting, result);
-            return com.backend.domain.card.dto.response.PaymentResponse.from(payment);
+            return PaymentResponse.from(payment);
         } catch (SsafyApiException e) {
             if ("TIMEOUT".equalsIgnoreCase(e.getCode())) {
                 cardTransactionService.savePendingTransaction(

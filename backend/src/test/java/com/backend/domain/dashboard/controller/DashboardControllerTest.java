@@ -1,5 +1,11 @@
 package com.backend.domain.dashboard.controller;
 
+import com.backend.domain.dashboard.dto.response.DashboardResponse;
+import com.backend.domain.dashboard.dto.response.ExpenseItem;
+import com.backend.domain.dashboard.dto.response.FeeMemberItem;
+import com.backend.domain.dashboard.dto.response.FeeStatus;
+import com.backend.domain.dashboard.dto.response.MeetingSummary;
+import com.backend.domain.dashboard.dto.response.TimelineItem;
 import com.backend.domain.dashboard.service.DashboardService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -9,6 +15,7 @@ import com.backend.global.config.SecurityConfig;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.support.security.TestSecurityConfig;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -18,8 +25,6 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
 
 import static com.backend.support.web.TestRequestBuilders.authenticatedGet;
 import static org.mockito.Mockito.when;
@@ -54,15 +59,15 @@ class DashboardControllerTest {
     @Test
     void 대시보드_조회는_집계데이터를_반환한다() throws Exception {
         // 준비: 모임 요약, 최근 소비, 최근 타임라인, 회비 현황을 포함한 응답을 구성한다.
-        com.backend.domain.dashboard.dto.response.DashboardResponse response = new com.backend.domain.dashboard.dto.response.DashboardResponse(
-                new com.backend.domain.dashboard.dto.response.MeetingSummary("봄소풍", 320_000L, "MONTHLY", 30_000L),
-                List.of(new com.backend.domain.dashboard.dto.response.ExpenseItem("2026-03-16", "식비", "브런치카페", 18_000L)),
-                List.of(new com.backend.domain.dashboard.dto.response.TimelineItem(200L, "봄 소풍 기록", "2026-03-16T09:30:00", "/images/1.jpg")),
-                new com.backend.domain.dashboard.dto.response.FeeStatus(
+        DashboardResponse response = new DashboardResponse(
+                new MeetingSummary("봄소풍", 320_000L, "MONTHLY", 30_000L),
+                List.of(new ExpenseItem("2026-03-16", "식비", "브런치카페", 18_000L)),
+                List.of(new TimelineItem(200L, "봄 소풍 기록", "2026-03-16T09:30:00", "/images/1.jpg")),
+                new FeeStatus(
                         "봄소풍",
                         4,
                         3,
-                        List.of(new com.backend.domain.dashboard.dto.response.FeeMemberItem(1L, "김싸피", "/profiles/1.png", "PAID"))
+                        List.of(new FeeMemberItem(1L, "김싸피", "/profiles/1.png", "PAID"))
                 )
         );
         when(dashboardService.getDashboard(1L, 100L, 3)).thenReturn(response);

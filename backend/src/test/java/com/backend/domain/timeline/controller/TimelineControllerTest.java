@@ -1,5 +1,9 @@
 package com.backend.domain.timeline.controller;
 
+import com.backend.domain.timeline.dto.request.CommentRequest;
+import com.backend.domain.timeline.dto.request.PostForm;
+import com.backend.domain.timeline.dto.response.PostIdResponse;
+import com.backend.domain.timeline.dto.response.PostItem;
 import com.backend.domain.timeline.service.TimelineService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -9,6 +13,8 @@ import com.backend.global.config.SecurityConfig;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.support.security.TestSecurityConfig;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -19,9 +25,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 import static com.backend.support.web.TestRequestBuilders.authenticatedGet;
 import static com.backend.support.web.TestRequestBuilders.authenticatedJsonPost;
@@ -59,7 +62,7 @@ class TimelineControllerTest {
     @Test
     void 타임라인_목록조회는_status_필드를_포함해_반환한다() throws Exception {
         // 준비: 게시글 목록 조회 결과에 상태값이 포함되도록 서비스 응답을 구성한다.
-        com.backend.domain.timeline.dto.response.PostItem post = new com.backend.domain.timeline.dto.response.PostItem(
+        PostItem post = new PostItem(
                 200L,
                 "봄 소풍 기록",
                 "PUBLISHED",
@@ -87,8 +90,8 @@ class TimelineControllerTest {
     void 타임라인_생성은_multipart_요청과_message를_반환한다() throws Exception {
         // 준비: 멀티파트 본문으로 생성할 게시글과 이미지 파일을 준비한다.
         MockMultipartFile image = new MockMultipartFile("images", "photo.jpg", "image/jpeg", "image-bytes".getBytes());
-        when(timelineService.createPost(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(100L), org.mockito.ArgumentMatchers.any(com.backend.domain.timeline.dto.request.PostForm.class)))
-                .thenReturn(new com.backend.domain.timeline.dto.response.PostIdResponse(300L));
+        when(timelineService.createPost(org.mockito.ArgumentMatchers.eq(1L), org.mockito.ArgumentMatchers.eq(100L), org.mockito.ArgumentMatchers.any(PostForm.class)))
+                .thenReturn(new PostIdResponse(300L));
 
         // 실행: 인증된 사용자가 멀티파트 폼으로 게시글 작성을 요청한다.
         mockMvc.perform(authenticatedMultipart("/api/v1/meetings/{meetingId}/timeline", 100L)
@@ -122,7 +125,7 @@ class TimelineControllerTest {
     @Test
     void 임시게시글에는_댓글을_달_수_없으면_도메인_에러를_반환한다() throws Exception {
         // 준비: 댓글 등록 시 임시 게시글 제약 예외가 발생하도록 서비스 동작을 설정한다.
-        com.backend.domain.timeline.dto.request.CommentRequest request = new com.backend.domain.timeline.dto.request.CommentRequest("댓글입니다.");
+        CommentRequest request = new CommentRequest("댓글입니다.");
         doThrow(new BusinessException(ErrorCode.DRAFT_COMMENT_NOT_ALLOWED))
                 .when(timelineService)
                 .addComment(1L, 100L, 200L, "댓글입니다.");

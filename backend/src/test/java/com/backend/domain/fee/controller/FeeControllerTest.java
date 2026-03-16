@@ -1,5 +1,8 @@
 package com.backend.domain.fee.controller;
 
+import com.backend.domain.fee.dto.request.SettlementRequest;
+import com.backend.domain.fee.dto.response.MemberAmount;
+import com.backend.domain.fee.dto.response.SettlementResponse;
 import com.backend.domain.fee.service.FeeService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -10,6 +13,7 @@ import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.support.security.TestSecurityConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -19,8 +23,6 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
 
 import static com.backend.support.web.TestRequestBuilders.authenticatedJsonPatch;
 import static com.backend.support.web.TestRequestBuilders.authenticatedJsonPost;
@@ -59,8 +61,8 @@ class FeeControllerTest {
     @Test
     void 정산생성_성공응답은_생성된_fee_event_id를_반환한다() throws Exception {
         // 준비: 유효한 정산 생성 요청과 서비스 응답을 준비한다.
-        com.backend.domain.fee.dto.request.SettlementRequest request = new com.backend.domain.fee.dto.request.SettlementRequest(20_000L, "저녁 정산", "EQUAL", List.of(2L, 3L), null, null);
-        when(feeService.createSettlement(1L, 100L, request)).thenReturn(new com.backend.domain.fee.dto.response.SettlementResponse(300L, List.of(new com.backend.domain.fee.dto.response.MemberAmount(2L, 10_000L))));
+        SettlementRequest request = new SettlementRequest(20_000L, "저녁 정산", "EQUAL", List.of(2L, 3L), null, null);
+        when(feeService.createSettlement(1L, 100L, request)).thenReturn(new SettlementResponse(300L, List.of(new MemberAmount(2L, 10_000L))));
 
         // 실행: 인증된 사용자가 정산 생성을 요청한다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/meetings/{meetingId}/settlements", () -> objectMapper, request, 100L))
@@ -73,7 +75,7 @@ class FeeControllerTest {
     @Test
     void 정산생성_요청값이_비어있으면_INVALID_INPUT을_반환한다() throws Exception {
         // 준비: 필수값을 비운 정산 생성 요청을 만든다.
-        com.backend.domain.fee.dto.request.SettlementRequest request = new com.backend.domain.fee.dto.request.SettlementRequest(null, "", "", List.of(), null, null);
+        SettlementRequest request = new SettlementRequest(null, "", "", List.of(), null, null);
 
         // 실행: 검증 실패 요청을 전송한다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/meetings/{meetingId}/settlements", () -> objectMapper, request, 100L))

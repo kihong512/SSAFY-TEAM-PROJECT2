@@ -12,11 +12,13 @@ import com.backend.domain.card.repository.CardProductRepository;
 import com.backend.domain.card.repository.UserCardRepository;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.user.entity.User;
-import com.backend.global.ssafy.SsafyApiClient;
+import com.backend.global.exception.BusinessException;
+import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.entity.FailedTransaction;
 import com.backend.global.ssafy.entity.PendingTransaction;
 import com.backend.global.ssafy.repository.FailedTransactionRepository;
 import com.backend.global.ssafy.repository.PendingTransactionRepository;
+import com.backend.global.ssafy.SsafyApiClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -87,7 +89,7 @@ public class CardTransactionService {
     @Transactional
     public void saveCancellation(String paymentUniqueNo) {
         CardPayment payment = cardPaymentRepository.findByTransactionUniqueNo(paymentUniqueNo)
-                .orElseThrow(() -> new com.backend.global.exception.BusinessException(com.backend.global.exception.ErrorCode.CARD_PAYMENT_NOT_FOUND));
+                .orElseThrow(() -> new BusinessException(ErrorCode.CARD_PAYMENT_NOT_FOUND));
         payment.cancel();
         mirrorRefundTransaction(payment);
     }

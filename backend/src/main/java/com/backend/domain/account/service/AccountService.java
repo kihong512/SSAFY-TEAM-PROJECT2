@@ -1,5 +1,10 @@
 package com.backend.domain.account.service;
 
+import com.backend.domain.account.dto.request.TransferRequest;
+import com.backend.domain.account.dto.request.VerifyConfirmRequest;
+import com.backend.domain.account.dto.response.AccountItem;
+import com.backend.domain.account.dto.response.CalendarItem;
+import com.backend.domain.account.dto.response.TransactionItem;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.repository.AccountRepository;
@@ -11,20 +16,19 @@ import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.dto.RecoveryPayloads;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyApiException;
-import com.backend.global.ssafy.dto.RecoveryPayloads;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -40,19 +44,19 @@ public class AccountService {
     private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
-    public List<com.backend.domain.account.dto.response.AccountItem> getMyAccounts(Long userId) {
+    public List<AccountItem> getMyAccounts(Long userId) {
         return accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
-                .map(com.backend.domain.account.dto.response.AccountItem::from)
+                .map(AccountItem::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<com.backend.domain.account.dto.response.TransactionItem> getTransactions(Long userId, Long accountId, String year, String month, String transactionType, String category) {
+    public List<TransactionItem> getTransactions(Long userId, Long accountId, String year, String month, String transactionType, String category) {
         getOwnedAccount(userId, accountId);
         return accountTransactionRepository.searchUserTransactions(userId, accountId, year + month, transactionType, category)
                 .stream()
-                .map(com.backend.domain.account.dto.response.TransactionItem::from)
+                .map(TransactionItem::from)
                 .toList();
     }
 
@@ -66,7 +70,7 @@ public class AccountService {
         }
     }
 
-    public void confirmVerification(Long userId, Long accountId, com.backend.domain.account.dto.request.VerifyConfirmRequest request) {
+    public void confirmVerification(Long userId, Long accountId, VerifyConfirmRequest request) {
         Account account = getOwnedAccount(userId, accountId);
         User user = userQueryService.getByIdOrThrow(userId);
         try {
@@ -77,7 +81,7 @@ public class AccountService {
         }
     }
 
-    public void transfer(Long userId, Long accountId, com.backend.domain.account.dto.request.TransferRequest request) {
+    public void transfer(Long userId, Long accountId, TransferRequest request) {
         Account account = getOwnedAccount(userId, accountId);
         if (!account.isVerified()) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_VERIFIED);
@@ -115,7 +119,7 @@ public class AccountService {
     }
 
     @Transactional(readOnly = true)
-    public List<com.backend.domain.account.dto.response.TransactionItem> getMeetingTransactions(Long userId, Long meetingId, String year, String month, String transactionType, String category) {
+    public List<TransactionItem> getMeetingTransactions(Long userId, Long meetingId, String year, String month, String transactionType, String category) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
         Account meetingAccount = meeting.getMeetingAccount();
         if (meetingAccount == null) {
@@ -125,12 +129,12 @@ public class AccountService {
                 .stream()
                 .filter(transaction -> transactionType == null || transactionType.equals(transaction.getTransactionType()))
                 .filter(transaction -> category == null || category.equals(transaction.getCategoryName()))
-                .map(com.backend.domain.account.dto.response.TransactionItem::from)
+                .map(TransactionItem::from)
                 .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<com.backend.domain.account.dto.response.CalendarItem> getMeetingCalendar(Long userId, Long meetingId, String year, String month) {
+    public List<CalendarItem> getMeetingCalendar(Long userId, Long meetingId, String year, String month) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
         Account meetingAccount = meeting.getMeetingAccount();
         if (meetingAccount == null) {
@@ -148,8 +152,8 @@ public class AccountService {
                 amounts[1] += transaction.getTransactionBalance();
             }
         }
-        List<com.backend.domain.account.dto.response.CalendarItem> items = new ArrayList<>();
-        bucket.forEach((date, amounts) -> items.add(new com.backend.domain.account.dto.response.CalendarItem(date, amounts[0], amounts[1])));
+        List<CalendarItem> items = new ArrayList<>();
+        bucket.forEach((date, amounts) -> items.add(new CalendarItem(date, amounts[0], amounts[1])));
         return items;
     }
 

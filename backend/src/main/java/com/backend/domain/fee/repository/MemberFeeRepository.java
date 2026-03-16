@@ -2,13 +2,12 @@ package com.backend.domain.fee.repository;
 
 import com.backend.domain.fee.entity.FeeStatus;
 import com.backend.domain.fee.entity.MemberFee;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 public interface MemberFeeRepository extends JpaRepository<MemberFee, Long> {
 
@@ -36,9 +35,9 @@ public interface MemberFeeRepository extends JpaRepository<MemberFee, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update MemberFee mf
-            set mf.status = com.backend.domain.fee.entity.FeeStatus.PROCESSING
+            set mf.status = PROCESSING
             where mf.memberFeeId = :memberFeeId
-              and mf.status = com.backend.domain.fee.entity.FeeStatus.PENDING
+              and mf.status = PENDING
             """)
     int markAsProcessing(Long memberFeeId);
 }

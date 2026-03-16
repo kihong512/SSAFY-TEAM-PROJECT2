@@ -1,16 +1,17 @@
 package com.backend.domain.account.service;
 
+import com.backend.domain.account.dto.request.TransferRequest;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
-import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.entity.FailedTransaction;
 import com.backend.global.ssafy.entity.PendingTransaction;
 import com.backend.global.ssafy.repository.FailedTransactionRepository;
 import com.backend.global.ssafy.repository.PendingTransactionRepository;
+import com.backend.global.ssafy.SsafyApiClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,7 @@ public class AccountTransactionService {
     private final PendingTransactionRepository pendingTransactionRepository;
 
     @Transactional
-    public void saveTransferResult(Long accountId, com.backend.domain.account.dto.request.TransferRequest request, SsafyApiClient.TransferResult result) {
+    public void saveTransferResult(Long accountId, TransferRequest request, SsafyApiClient.TransferResult result) {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
         if (accountTransactionRepository.existsByTransactionUniqueNo(result.transactionUniqueNo())) {

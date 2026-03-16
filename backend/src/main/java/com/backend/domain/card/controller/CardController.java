@@ -1,9 +1,14 @@
 package com.backend.domain.card.controller;
 
+import com.backend.domain.card.dto.request.PaymentRequest;
+import com.backend.domain.card.dto.request.RegisterRequest;
+import com.backend.domain.card.dto.response.CardItem;
+import com.backend.domain.card.dto.response.PaymentResponse;
 import com.backend.domain.card.service.CardService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,8 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/cards")
@@ -24,14 +27,14 @@ public class CardController {
     private final CardService cardService;
 
     @GetMapping
-    public ApiResponse<List<com.backend.domain.card.dto.response.CardItem>> getCards(@AuthenticationPrincipal UserPrincipal principal) {
+    public ApiResponse<List<CardItem>> getCards(@AuthenticationPrincipal UserPrincipal principal) {
         return ApiResponse.success(cardService.getMyCards(principal.userId()));
     }
 
     @PostMapping
     public ApiResponse<Void> registerCard(
             @AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody com.backend.domain.card.dto.request.RegisterRequest request
+            @Valid @RequestBody RegisterRequest request
     ) {
         cardService.registerCard(principal.userId(), request);
         return ApiResponse.success(null, "카드가 성공적으로 등록되었습니다.");
@@ -47,10 +50,10 @@ public class CardController {
     }
 
     @PostMapping("/{cardNo}/payment")
-    public ApiResponse<com.backend.domain.card.dto.response.PaymentResponse> pay(
+    public ApiResponse<PaymentResponse> pay(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable String cardNo,
-            @Valid @RequestBody com.backend.domain.card.dto.request.PaymentRequest request
+            @Valid @RequestBody PaymentRequest request
     ) {
         return ApiResponse.success(cardService.pay(principal.userId(), cardNo, request), "결제가 성공적으로 처리되었습니다.");
     }

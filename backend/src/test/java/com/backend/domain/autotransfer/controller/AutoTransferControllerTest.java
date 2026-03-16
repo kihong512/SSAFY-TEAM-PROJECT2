@@ -1,5 +1,8 @@
 package com.backend.domain.autotransfer.controller;
 
+import com.backend.domain.autotransfer.dto.request.CreateRequest;
+import com.backend.domain.autotransfer.dto.response.AutoTransferItem;
+import com.backend.domain.autotransfer.dto.response.CreateResponse;
 import com.backend.domain.autotransfer.service.AutoTransferService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -10,6 +13,7 @@ import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.support.security.TestSecurityConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -19,8 +23,6 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.util.List;
 
 import static com.backend.support.web.TestRequestBuilders.authenticatedDelete;
 import static com.backend.support.web.TestRequestBuilders.authenticatedGet;
@@ -61,8 +63,8 @@ class AutoTransferControllerTest {
     @Test
     void 자동이체_생성은_success_data_message를_반환한다() throws Exception {
         // 준비: 생성 요청과 서비스 응답을 구성한다.
-        com.backend.domain.autotransfer.dto.request.CreateRequest request = new com.backend.domain.autotransfer.dto.request.CreateRequest(100L, null, null, 50_000L, 25);
-        when(autoTransferService.create(1L, request)).thenReturn(new com.backend.domain.autotransfer.dto.response.CreateResponse(300L));
+        CreateRequest request = new CreateRequest(100L, null, null, 50_000L, 25);
+        when(autoTransferService.create(1L, request)).thenReturn(new CreateResponse(300L));
 
         // 실행: 인증된 사용자가 모임 기반 자동이체 생성을 요청한다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/auto-transfers", () -> objectMapper, request))
@@ -76,7 +78,7 @@ class AutoTransferControllerTest {
     @Test
     void 자동이체_목록조회는_등록된_설정을_반환한다() throws Exception {
         // 준비: 목록 응답에 자동이체 핵심 필드를 담는다.
-        com.backend.domain.autotransfer.dto.response.AutoTransferItem item = new com.backend.domain.autotransfer.dto.response.AutoTransferItem(
+        AutoTransferItem item = new AutoTransferItem(
                 300L,
                 "봄소풍",
                 "9988776655443322",
@@ -113,7 +115,7 @@ class AutoTransferControllerTest {
     @Test
     void 잘못된_자동이체_생성요청은_INVALID_INPUT을_반환한다() throws Exception {
         // 준비: 금액이 비어 있는 잘못된 생성 요청을 만든다.
-        com.backend.domain.autotransfer.dto.request.CreateRequest request = new com.backend.domain.autotransfer.dto.request.CreateRequest(null, "088", "9988776655443322", null, 25);
+        CreateRequest request = new CreateRequest(null, "088", "9988776655443322", null, 25);
 
         // 실행: Bean Validation 실패가 나도록 요청을 전송한다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/auto-transfers", () -> objectMapper, request))

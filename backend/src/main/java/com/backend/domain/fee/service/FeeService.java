@@ -1,6 +1,11 @@
 package com.backend.domain.fee.service;
 
+import com.backend.domain.fee.dto.request.SettlementRequest;
+import com.backend.domain.fee.dto.response.FeeStatusItem;
+import com.backend.domain.fee.dto.response.MemberAmount;
+import com.backend.domain.fee.dto.response.SettlementResponse;
 import com.backend.domain.fee.entity.FeeEvent;
+import com.backend.domain.fee.entity.FeeStatus;
 import com.backend.domain.fee.entity.FeeType;
 import com.backend.domain.fee.entity.MemberFee;
 import com.backend.domain.fee.repository.FeeEventRepository;
@@ -13,15 +18,14 @@ import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -34,15 +38,15 @@ public class FeeService {
     private final MeetingService meetingService;
     private final NotificationService notificationService;
 
-    public List<com.backend.domain.fee.dto.response.FeeStatusItem> getFees(Long userId, Long meetingId) {
+    public List<FeeStatusItem> getFees(Long userId, Long meetingId) {
         meetingService.ensureActiveMember(userId, meetingId);
         return memberFeeRepository.findMeetingFees(meetingId).stream()
-                .map(com.backend.domain.fee.dto.response.FeeStatusItem::from)
+                .map(FeeStatusItem::from)
                 .toList();
     }
 
     @Transactional
-    public com.backend.domain.fee.dto.response.SettlementResponse createSettlement(Long userId, Long meetingId, com.backend.domain.fee.dto.request.SettlementRequest request) {
+    public SettlementResponse createSettlement(Long userId, Long meetingId, SettlementRequest request) {
         MeetingMember owner = meetingService.getMembership(userId, meetingId);
         if (owner.getRole() != MeetingRole.OWNER) {
             throw new BusinessException(ErrorCode.NOT_MEETING_OWNER);
@@ -53,10 +57,10 @@ public class FeeService {
                 .map(memberId -> meetingMemberRepository.findById(memberId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEETING_MEMBER)))
                 .toList();
-        List<com.backend.domain.fee.dto.response.MemberAmount> allocations = allocateAmounts(feeType, request, targets);
+        List<MemberAmount> allocations = allocateAmounts(feeType, request, targets);
         FeeEvent feeEvent = feeEventRepository.save(FeeEvent.create(meeting, feeType, request.totalAmount(), request.description()));
         LocalDate dueDate = resolveDueDate(meeting.getDuesDay());
-        for (com.backend.domain.fee.dto.response.MemberAmount allocation : allocations) {
+        for (MemberAmount allocation : allocations) {
             MeetingMember target = targets.stream()
                     .filter(member -> member.getMeetingMemberId().equals(allocation.memberId()))
                     .findFirst()
@@ -70,7 +74,7 @@ public class FeeService {
                 meeting.getTitle() + " 정산 요청이 생성되었습니다.",
                 "/meeting/" + meetingId + "/dues"
         );
-        return new com.backend.domain.fee.dto.response.SettlementResponse(feeEvent.getFeeEventId(), allocations);
+        return new SettlementResponse(feeEvent.getFeeEventId(), allocations);
     }
 
     @Transactional
@@ -112,7 +116,7 @@ public class FeeService {
 
     @Transactional
     public void applyOverdueInterest() {
-        List<MemberFee> overdueFees = memberFeeRepository.findAllByDueDateBeforeAndStatus(LocalDate.now(), com.backend.domain.fee.entity.FeeStatus.PENDING);
+        List<MemberFee> overdueFees = memberFeeRepository.findAllByDueDateBeforeAndStatus(LocalDate.now(), FeeStatus.PENDING);
         for (MemberFee memberFee : overdueFees) {
             Meeting meeting = memberFee.getFeeEvent().getMeeting();
             long nextInterest = memberFee.getInterestAmount() + Math.round(memberFee.getAmount() * meeting.getLateInterestRate() / 365 / 100);
@@ -127,7 +131,7 @@ public class FeeService {
         }
     }
 
-    private List<com.backend.domain.fee.dto.response.MemberAmount> allocateAmounts(FeeType feeType, com.backend.domain.fee.dto.request.SettlementRequest request, List<MeetingMember> targets) {
+    private List<MemberAmount> allocateAmounts(FeeType feeType, SettlementRequest request, List<MeetingMember> targets) {
         return switch (feeType) {
             case EQUAL -> equalAllocation(request.totalAmount(), targets);
             case RANDOM -> randomAllocation(request);
@@ -136,30 +140,30 @@ public class FeeService {
         };
     }
 
-    private List<com.backend.domain.fee.dto.response.MemberAmount> equalAllocation(Long totalAmount, List<MeetingMember> targets) {
+    private List<MemberAmount> equalAllocation(Long totalAmount, List<MeetingMember> targets) {
         long base = totalAmount / targets.size();
         long remainder = totalAmount % targets.size();
-        List<com.backend.domain.fee.dto.response.MemberAmount> allocations = new ArrayList<>();
+        List<MemberAmount> allocations = new ArrayList<>();
         for (MeetingMember target : targets) {
             long amount = base + (remainder > 0 ? 1 : 0);
             remainder = Math.max(remainder - 1, 0);
-            allocations.add(new com.backend.domain.fee.dto.response.MemberAmount(target.getMeetingMemberId(), amount));
+            allocations.add(new MemberAmount(target.getMeetingMemberId(), amount));
         }
         return allocations;
     }
 
-    private List<com.backend.domain.fee.dto.response.MemberAmount> randomAllocation(com.backend.domain.fee.dto.request.SettlementRequest request) {
+    private List<MemberAmount> randomAllocation(SettlementRequest request) {
         if (request.memberAmounts() == null || request.memberAmounts().isEmpty()) {
             throw new BusinessException(ErrorCode.INVALID_SETTLEMENT_REQUEST, "RANDOM 정산은 memberAmounts가 필요합니다.");
         }
-        long sum = request.memberAmounts().stream().mapToLong(com.backend.domain.fee.dto.response.MemberAmount::amount).sum();
+        long sum = request.memberAmounts().stream().mapToLong(MemberAmount::amount).sum();
         if (sum != request.totalAmount()) {
             throw new BusinessException(ErrorCode.INVALID_SETTLEMENT_REQUEST, "멤버별 금액 합계가 총액과 일치해야 합니다.");
         }
         return request.memberAmounts();
     }
 
-    private List<com.backend.domain.fee.dto.response.MemberAmount> rescueAllocation(com.backend.domain.fee.dto.request.SettlementRequest request, List<MeetingMember> targets) {
+    private List<MemberAmount> rescueAllocation(SettlementRequest request, List<MeetingMember> targets) {
         if (request.rescueMemberIds() == null) {
             throw new BusinessException(ErrorCode.INVALID_SETTLEMENT_REQUEST, "RESCUE 정산은 rescueMemberIds가 필요합니다.");
         }

@@ -1,9 +1,15 @@
 package com.backend.domain.timeline.controller;
 
+import com.backend.domain.timeline.dto.request.CommentRequest;
+import com.backend.domain.timeline.dto.request.PostForm;
+import com.backend.domain.timeline.dto.response.CommentItem;
+import com.backend.domain.timeline.dto.response.PostIdResponse;
+import com.backend.domain.timeline.dto.response.PostItem;
 import com.backend.domain.timeline.service.TimelineService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,8 +23,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/meetings/{meetingId}/timeline")
@@ -27,7 +31,7 @@ public class TimelineController {
     private final TimelineService timelineService;
 
     @GetMapping
-    public ApiResponse<List<com.backend.domain.timeline.dto.response.PostItem>> getPosts(
+    public ApiResponse<List<PostItem>> getPosts(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @RequestParam(required = false) String startDate,
@@ -38,10 +42,10 @@ public class TimelineController {
     }
 
     @PostMapping
-    public ApiResponse<com.backend.domain.timeline.dto.response.PostIdResponse> createPost(
+    public ApiResponse<PostIdResponse> createPost(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
-            @Valid @ModelAttribute com.backend.domain.timeline.dto.request.PostForm form
+            @Valid @ModelAttribute PostForm form
     ) {
         return ApiResponse.success(timelineService.createPost(principal.userId(), meetingId, form), "게시물이 작성되었습니다.");
     }
@@ -51,7 +55,7 @@ public class TimelineController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @PathVariable Long postId,
-            @Valid @ModelAttribute com.backend.domain.timeline.dto.request.PostForm form
+            @Valid @ModelAttribute PostForm form
     ) {
         timelineService.updatePost(principal.userId(), meetingId, postId, form);
         return ApiResponse.success(null, "게시물이 수정되었습니다.");
@@ -68,7 +72,7 @@ public class TimelineController {
     }
 
     @GetMapping("/{postId}/comments")
-    public ApiResponse<List<com.backend.domain.timeline.dto.response.CommentItem>> getComments(
+    public ApiResponse<List<CommentItem>> getComments(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @PathVariable Long postId
@@ -81,7 +85,7 @@ public class TimelineController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @PathVariable Long postId,
-            @Valid @RequestBody com.backend.domain.timeline.dto.request.CommentRequest request
+            @Valid @RequestBody CommentRequest request
     ) {
         timelineService.addComment(principal.userId(), meetingId, postId, request.content());
         return ApiResponse.success(null, "댓글이 등록되었습니다.");
@@ -93,7 +97,7 @@ public class TimelineController {
             @PathVariable Long meetingId,
             @PathVariable Long postId,
             @PathVariable Long commentId,
-            @Valid @RequestBody com.backend.domain.timeline.dto.request.CommentRequest request
+            @Valid @RequestBody CommentRequest request
     ) {
         timelineService.updateComment(principal.userId(), meetingId, postId, commentId, request.content());
         return ApiResponse.success(null, "댓글이 수정되었습니다.");

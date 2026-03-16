@@ -1,17 +1,17 @@
 package com.backend.domain.notification.service;
 
+import com.backend.domain.notification.dto.response.NotificationItem;
 import com.backend.domain.notification.entity.Notification;
 import com.backend.domain.notification.repository.NotificationRepository;
 import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import java.util.Collection;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Collection;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -21,10 +21,10 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final UserQueryService userQueryService;
 
-    public List<com.backend.domain.notification.dto.response.NotificationItem> getNotifications(Long userId) {
+    public List<NotificationItem> getNotifications(Long userId) {
         return notificationRepository.findAllByUserUserIdOrderByCreatedAtDesc(userId)
                 .stream()
-                .map(com.backend.domain.notification.dto.response.NotificationItem::from)
+                .map(NotificationItem::from)
                 .toList();
     }
 

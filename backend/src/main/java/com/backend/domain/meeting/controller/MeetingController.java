@@ -1,9 +1,18 @@
 package com.backend.domain.meeting.controller;
 
+import com.backend.domain.meeting.dto.request.CreateRequest;
+import com.backend.domain.meeting.dto.request.JoinRequest;
+import com.backend.domain.meeting.dto.request.UpdateRequest;
+import com.backend.domain.meeting.dto.response.CreateResponse;
+import com.backend.domain.meeting.dto.response.DetailResponse;
+import com.backend.domain.meeting.dto.response.JoinResponse;
+import com.backend.domain.meeting.dto.response.MeetingSummary;
+import com.backend.domain.meeting.dto.response.MemberSummary;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,8 +25,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/meetings")
@@ -26,9 +33,9 @@ public class MeetingController {
     private final MeetingService meetingService;
 
     @PostMapping
-    public ApiResponse<com.backend.domain.meeting.dto.response.CreateResponse> createMeeting(
+    public ApiResponse<CreateResponse> createMeeting(
             @AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody com.backend.domain.meeting.dto.request.CreateRequest request
+            @Valid @RequestBody CreateRequest request
     ) {
         return ApiResponse.success(meetingService.createMeeting(principal.userId(), request), "모임이 생성되었습니다.");
     }
@@ -37,14 +44,14 @@ public class MeetingController {
     public ApiResponse<Void> updateMeeting(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
-            @Valid @RequestBody com.backend.domain.meeting.dto.request.UpdateRequest request
+            @Valid @RequestBody UpdateRequest request
     ) {
         meetingService.updateMeeting(principal.userId(), meetingId, request);
         return ApiResponse.success(null, "모임 정보가 수정되었습니다.");
     }
 
     @GetMapping("/{meetingId}")
-    public ApiResponse<com.backend.domain.meeting.dto.response.DetailResponse> getMeeting(
+    public ApiResponse<DetailResponse> getMeeting(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId
     ) {
@@ -52,15 +59,15 @@ public class MeetingController {
     }
 
     @PostMapping("/join")
-    public ApiResponse<com.backend.domain.meeting.dto.response.JoinResponse> joinMeeting(
+    public ApiResponse<JoinResponse> joinMeeting(
             @AuthenticationPrincipal UserPrincipal principal,
-            @Valid @RequestBody com.backend.domain.meeting.dto.request.JoinRequest request
+            @Valid @RequestBody JoinRequest request
     ) {
         return ApiResponse.success(meetingService.joinMeeting(principal.userId(), request.inviteCode()), "모임에 성공적으로 참여했습니다.");
     }
 
     @GetMapping
-    public ApiResponse<List<com.backend.domain.meeting.dto.response.MeetingSummary>> getMyMeetings(
+    public ApiResponse<List<MeetingSummary>> getMyMeetings(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(defaultValue = "3") int memberLimit
     ) {
@@ -77,7 +84,7 @@ public class MeetingController {
     }
 
     @GetMapping("/{meetingId}/members")
-    public ApiResponse<List<com.backend.domain.meeting.dto.response.MemberSummary>> getMembers(
+    public ApiResponse<List<MemberSummary>> getMembers(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId
     ) {

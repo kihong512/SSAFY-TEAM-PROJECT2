@@ -1,5 +1,6 @@
 package com.backend.domain.dashboard.controller;
 
+import com.backend.domain.dashboard.dto.response.DashboardResponse;
 import com.backend.domain.dashboard.service.DashboardService;
 import com.backend.global.auth.UserPrincipal;
 import com.backend.global.response.ApiResponse;
@@ -19,7 +20,7 @@ public class DashboardController {
     private final DashboardService dashboardService;
 
     @GetMapping
-    public ApiResponse<com.backend.domain.dashboard.dto.response.DashboardResponse> getDashboard(
+    public ApiResponse<DashboardResponse> getDashboard(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @RequestParam(defaultValue = "5") int memberLimit
