@@ -5,13 +5,27 @@ import com.backend.domain.user.entity.User;
 import com.backend.global.entity.BaseTimeEntity;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
-import jakarta.persistence.*;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Getter
@@ -39,43 +53,119 @@ public class TimelinePost extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private PostStatus status; // DRAFT, PUBLISHED
+    private PostStatus status;
 
-    private LocalDateTime postDate; // 지불 일시 또는 수동 작성 일시
+    private LocalDateTime postDate;
+
+    @Column(length = 255)
+    private String roadAddress;
+
+    private Long spentAmount;
 
     private Double latitude;
     private Double longitude;
     private String address;
 
     @Column(length = 50)
-    private String transactionUniqueNo; // 관련 금융 거래 번호 (자동 생성글인 경우 필수)
+    private String transactionUniqueNo;
+
+    @ElementCollection
+    @CollectionTable(name = "timeline_hashtag", joinColumns = @JoinColumn(name = "post_id"))
+    @Column(name = "hashtag", nullable = false, length = 50)
+    private Set<String> hashtags = new LinkedHashSet<>();
 
     @Builder
-    private TimelinePost(Meeting meeting, User author, String title, String content, PostStatus status, LocalDateTime postDate, Double latitude, Double longitude, String address, String transactionUniqueNo) {
+    private TimelinePost(
+            Meeting meeting,
+            User author,
+            String title,
+            String content,
+            PostStatus status,
+            LocalDateTime postDate,
+            String roadAddress,
+            Long spentAmount,
+            Double latitude,
+            Double longitude,
+            String address,
+            String transactionUniqueNo,
+            Set<String> hashtags
+    ) {
         this.meeting = meeting;
         this.author = author;
         this.title = title;
         this.content = content;
         this.status = status != null ? status : PostStatus.DRAFT;
         this.postDate = postDate != null ? postDate : LocalDateTime.now();
+        this.roadAddress = roadAddress;
+        this.spentAmount = spentAmount;
         this.latitude = latitude;
         this.longitude = longitude;
         this.address = address;
         this.transactionUniqueNo = transactionUniqueNo;
+        if (hashtags != null) {
+            this.hashtags = new LinkedHashSet<>(hashtags);
+        }
     }
 
-    public static TimelinePost create(Meeting meeting, User author, String transactionUniqueNo, LocalDateTime postDate) {
+    public static TimelinePost createDraft(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            LocalDateTime postDate,
+            Long spentAmount,
+            String roadAddress
+    ) {
         return TimelinePost.builder()
                 .meeting(meeting)
                 .author(author)
                 .transactionUniqueNo(transactionUniqueNo)
                 .postDate(postDate)
+                .spentAmount(spentAmount)
+                .roadAddress(roadAddress)
                 .status(PostStatus.DRAFT)
                 .build();
     }
 
-    // AGENTS.md 4.4 & 6.1 원칙 준수: 상태 전이 메서드
-    public void publish(String title, String content) {
+    public static TimelinePost createPublished(
+            Meeting meeting,
+            User author,
+            String title,
+            String content,
+            LocalDateTime postDate,
+            String roadAddress,
+            Long spentAmount,
+            Double latitude,
+            Double longitude,
+            String address,
+            Set<String> hashtags
+    ) {
+        return TimelinePost.builder()
+                .meeting(meeting)
+                .author(author)
+                .title(title)
+                .content(content)
+                .postDate(postDate)
+                .roadAddress(roadAddress)
+                .spentAmount(spentAmount)
+                .latitude(latitude)
+                .longitude(longitude)
+                .address(address)
+                .hashtags(hashtags)
+                .status(PostStatus.PUBLISHED)
+                .build();
+    }
+
+    public void publish(
+            String title,
+            String content,
+            LocalDateTime postDate,
+            String roadAddress,
+            Long spentAmount,
+            Double latitude,
+            Double longitude,
+            String address,
+            Set<String> hashtags
+    ) {
         if (this.status != PostStatus.DRAFT) {
             throw new BusinessException(ErrorCode.ALREADY_PUBLISHED);
         }
@@ -84,14 +174,42 @@ public class TimelinePost extends BaseTimeEntity {
         }
         this.title = title;
         this.content = content;
-        this.status = PostStatus.PUBLISHED;
-    }
-
-    public void update(String title, String content, Double latitude, Double longitude, String address) {
-        this.title = title;
-        this.content = content;
+        this.postDate = postDate != null ? postDate : LocalDateTime.now();
+        this.roadAddress = roadAddress;
+        this.spentAmount = spentAmount;
         this.latitude = latitude;
         this.longitude = longitude;
         this.address = address;
+        replaceHashtags(hashtags);
+        this.status = PostStatus.PUBLISHED;
+    }
+
+    public void update(
+            String title,
+            String content,
+            LocalDateTime postDate,
+            String roadAddress,
+            Long spentAmount,
+            Double latitude,
+            Double longitude,
+            String address,
+            Set<String> hashtags
+    ) {
+        this.title = title;
+        this.content = content;
+        this.postDate = postDate;
+        this.roadAddress = roadAddress;
+        this.spentAmount = spentAmount;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.address = address;
+        replaceHashtags(hashtags);
+    }
+
+    public void replaceHashtags(Set<String> hashtags) {
+        this.hashtags.clear();
+        if (hashtags != null) {
+            this.hashtags.addAll(hashtags);
+        }
     }
 }
