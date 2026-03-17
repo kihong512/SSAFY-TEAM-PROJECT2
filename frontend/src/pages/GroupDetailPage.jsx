@@ -12,6 +12,8 @@ import './GroupDetailPage.css';
 import characterSitting from '../assets/character-sitting.png';
 import characterStanding from '../assets/character-standing.png';
 import cafeImage from '../assets/cafe-image.jpg';
+import landscape5 from '../assets/풍경5.jpg';
+import landscape2 from '../assets/풍경2.jpg';
 
 const GroupDetailPage = () => {
     const { id } = useParams();
@@ -76,6 +78,9 @@ const GroupDetailPage = () => {
                         <div className="card-title-area">
                             <div className="header-title desktop-only" style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
                                 한강 나들이 모임 <ChevronDown size={24} color="white" />
+                            </div>
+                            <div className="group-account-number">
+                                싸피은행 123-456-789012
                             </div>
                             <span className="info-badge">다음 회비 납부 D-12</span>
                         </div>
@@ -266,17 +271,17 @@ const GroupDetailPage = () => {
                         </div>
                         <div className="timeline-horizontal-scroll">
                             <div className="timeline-card">
-                                <img src={cafeImage} alt="timeline" className="timeline-card-img" />
+                                <img src={landscape5} alt="timeline" className="timeline-card-img" />
                                 <div className="timeline-card-content">
                                     <div className="timeline-date">4/19</div>
-                                    <div className="timeline-title">만헌 릴냉</div>
+                                    <div className="timeline-title">송정 디저트바</div>
                                 </div>
                             </div>
                             <div className="timeline-card">
-                                <img src={cafeImage} alt="timeline" className="timeline-card-img" />
+                                <img src={landscape2} alt="timeline" className="timeline-card-img" />
                                 <div className="timeline-card-content">
                                     <div className="timeline-date">4/18</div>
-                                    <div className="timeline-title">카페 투어 <MapPin size={14} className="pin-icon" /></div>
+                                    <div className="timeline-title">청사포 정류장 <MapPin size={14} className="pin-icon" /></div>
                                 </div>
                             </div>
                         </div>
