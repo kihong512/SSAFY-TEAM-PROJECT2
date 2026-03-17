@@ -3,6 +3,9 @@ package com.backend.global.ssafy;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.service.AccountTransactionService;
 import com.backend.domain.card.service.CardService;
+import com.backend.domain.card.service.CardTransactionService;
+import com.backend.domain.user.entity.User;
+import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.dto.RecoveryPayloads;
@@ -32,7 +35,9 @@ public class SsafyRecoveryService {
     private final FailedTransactionRepository failedTransactionRepository;
     private final PendingTransactionRepository pendingTransactionRepository;
     private final AccountTransactionService accountTransactionService;
+    private final CardTransactionService cardTransactionService;
     private final CardService cardService;
+    private final UserQueryService userQueryService;
     private final SsafyApiClient ssafyApiClient;
     private final ObjectMapper objectMapper;
 
@@ -53,6 +58,9 @@ public class SsafyRecoveryService {
             switch (failedTransaction.getTransactionType()) {
                 case "TRANSFER" -> recoverTransfer(failedTransaction);
                 case "CARD_PAYMENT" -> recoverCardPayment(failedTransaction);
+                case "CARD_REGISTRATION" -> recoverCardRegistration(failedTransaction);
+                case "CARD_CANCELLATION" -> recoverCardCancellation(failedTransaction);
+                case "ACCOUNT_VERIFICATION" -> recoverAccountVerification(failedTransaction);
                 default -> failedTransaction.markFailed();
             }
             failedTransaction.markResolved();
@@ -69,6 +77,7 @@ public class SsafyRecoveryService {
         try {
             boolean resolved = switch (pendingTransaction.getTransactionType()) {
                 case "TRANSFER" -> resolvePendingTransfer(pendingTransaction);
+                case "CARD_PAYMENT" -> resolvePendingCardPayment(pendingTransaction);
                 default -> false;
             };
             if (resolved) {
@@ -106,6 +115,44 @@ public class SsafyRecoveryService {
                 SsafyApiClient.CardPaymentResult.class
         );
         cardService.recoverPayment(request.cardNo(), request.meetingId(), result);
+    }
+
+    private void recoverCardRegistration(FailedTransaction failedTransaction) throws JsonProcessingException {
+        RecoveryPayloads.CardRegistrationRecoveryRequest request = objectMapper.readValue(
+                failedTransaction.getRequestData(),
+                RecoveryPayloads.CardRegistrationRecoveryRequest.class
+        );
+        User user = userQueryService.getByIdOrThrow(request.userId());
+        SsafyApiClient.CardRegistrationResult result = objectMapper.readValue(
+                failedTransaction.getSsafyResponse(),
+                SsafyApiClient.CardRegistrationResult.class
+        );
+        cardTransactionService.saveRegisteredCard(user, result.cardNo(), request.cvc(), request.withdrawalAccountNo(), request.cardName(), result);
+    }
+
+    private void recoverCardCancellation(FailedTransaction failedTransaction) throws JsonProcessingException {
+        RecoveryPayloads.CardCancellationRecoveryRequest request = objectMapper.readValue(
+                failedTransaction.getRequestData(),
+                RecoveryPayloads.CardCancellationRecoveryRequest.class
+        );
+        cardTransactionService.saveCancellation(request.paymentUniqueNo());
+    }
+
+    private void recoverAccountVerification(FailedTransaction failedTransaction) throws JsonProcessingException {
+        RecoveryPayloads.AccountVerificationRecoveryRequest request = objectMapper.readValue(
+                failedTransaction.getRequestData(),
+                RecoveryPayloads.AccountVerificationRecoveryRequest.class
+        );
+        accountTransactionService.markAccountVerified(request.accountId());
+    }
+
+    private boolean resolvePendingCardPayment(PendingTransaction pendingTransaction) throws JsonProcessingException {
+        RecoveryPayloads.CardPaymentRecoveryRequest request = objectMapper.readValue(
+                pendingTransaction.getRequestData(),
+                RecoveryPayloads.CardPaymentRecoveryRequest.class
+        );
+        // 카드 결제는 거래내역 조회 API가 없으므로 복구 불가능 — 만료 처리로 위임한다.
+        return false;
     }
 
     private boolean resolvePendingTransfer(PendingTransaction pendingTransaction) throws JsonProcessingException {

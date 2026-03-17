@@ -53,7 +53,17 @@ public class CardService {
         User user = userQueryService.getByIdOrThrow(userId);
         try {
             SsafyApiClient.CardRegistrationResult result = ssafyApiClient.registerCard(user.getUserKey(), request.cardNo(), request.cvc(), request.withdrawalAccountNo());
-            cardTransactionService.saveRegisteredCard(user, result.cardNo(), request.cvc(), request.withdrawalAccountNo(), request.cardName(), result);
+            try {
+                cardTransactionService.saveRegisteredCard(user, result.cardNo(), request.cvc(), request.withdrawalAccountNo(), request.cardName(), result);
+            } catch (Exception e) {
+                cardTransactionService.saveFailedTransaction(
+                        "CARD_REGISTRATION",
+                        safeJson(result),
+                        safeJson(new RecoveryPayloads.CardRegistrationRecoveryRequest(result.cardNo(), request.cvc(), request.withdrawalAccountNo(), request.cardName(), userId)),
+                        e.getMessage()
+                );
+                throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "카드 등록 후 로컬 저장에 실패했습니다.");
+            }
             notificationService.send(userId, "CARD_ISSUED", "카드 발급 완료", "신청하신 카드가 발급되었습니다.", "/mypage/cards");
         } catch (SsafyApiException e) {
             throw mapSsafyException(e);
@@ -70,7 +80,9 @@ public class CardService {
     public PaymentResponse pay(Long userId, String cardNo, PaymentRequest request) {
         UserCard userCard = userCardRepository.findByCardNoAndUserUserIdAndStatusWithUser(cardNo, userId, "ACTIVE")
                 .orElseThrow(() -> new BusinessException(ErrorCode.CARD_NOT_FOUND));
+
         User user = userCard.getUser();
+
         Meeting meeting = request.meetingId() != null ? meetingService.ensureActiveMember(userId, request.meetingId()) : null;
         SsafyApiClient.CardPaymentResult result = null;
         try {
@@ -104,7 +116,17 @@ public class CardService {
         }
         try {
             ssafyApiClient.cancelCardPayment(payment.getUserCard().getUser().getUserKey(), paymentUniqueNo);
-            cardTransactionService.saveCancellation(paymentUniqueNo);
+            try {
+                cardTransactionService.saveCancellation(paymentUniqueNo);
+            } catch (Exception e) {
+                cardTransactionService.saveFailedTransaction(
+                        "CARD_CANCELLATION",
+                        "{}",
+                        safeJson(new RecoveryPayloads.CardCancellationRecoveryRequest(paymentUniqueNo)),
+                        e.getMessage()
+                );
+                throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "카드 결제 취소 후 로컬 저장에 실패했습니다.");
+            }
         } catch (SsafyApiException e) {
             throw mapSsafyException(e);
         }

@@ -18,4 +18,23 @@ public final class RecoveryPayloads {
             Long meetingId
     ) {
     }
+
+    public record CardRegistrationRecoveryRequest(
+            String cardNo,
+            String cvc,
+            String withdrawalAccountNo,
+            String cardName,
+            Long userId
+    ) {
+    }
+
+    public record CardCancellationRecoveryRequest(
+            String paymentUniqueNo
+    ) {
+    }
+
+    public record AccountVerificationRecoveryRequest(
+            Long accountId
+    ) {
+    }
 }

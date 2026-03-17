@@ -75,7 +75,17 @@ public class AccountService {
         User user = userQueryService.getByIdOrThrow(userId);
         try {
             ssafyApiClient.confirmAccountAuth(user.getUserKey(), account.getBankCode(), account.getAccountNo(), request.authCode(), request.authText());
-            accountTransactionService.markAccountVerified(accountId);
+            try {
+                accountTransactionService.markAccountVerified(accountId);
+            } catch (Exception e) {
+                accountTransactionService.saveFailedTransaction(
+                        "ACCOUNT_VERIFICATION",
+                        "{}",
+                        safeJson(new RecoveryPayloads.AccountVerificationRecoveryRequest(accountId)),
+                        e.getMessage()
+                );
+                throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "계좌 인증 후 로컬 저장에 실패했습니다.");
+            }
         } catch (SsafyApiException e) {
             throw mapSsafyException(e);
         }
