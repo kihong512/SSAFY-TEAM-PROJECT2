@@ -1122,12 +1122,24 @@ const TimelinePage = () => {
                                                     <div className="info-main">
                                                         <div className="info-left">
                                                             <div className="info-text-group">
-                                                                <p
-                                                                    className={`info-meta ${expandedAddressId === item.id ? 'expanded' : ''}`}
-                                                                    onClick={(e) => toggleAddressExpand(e, item.id)}
-                                                                >
-                                                                    {item.time} · {item.address}
-                                                                </p>
+                                                                    <div className="address-wrapper">
+                                                                        <p
+                                                                            className={`info-meta ${expandedAddressId === item.id ? 'expanded' : ''}`}
+                                                                            onClick={(e) => toggleAddressExpand(e, item.id)}
+                                                                        >
+                                                                            {item.time} · {item.address}
+                                                                        </p>
+                                                                        <button
+                                                                            className="address-map-btn"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                navigate('/timeline/map', { state: { targetId: item.id, location: item.location } });
+                                                                            }}
+                                                                            title="지도로 보기"
+                                                                        >
+                                                                            <MapPin size={14} />
+                                                                        </button>
+                                                                    </div>
                                                             </div>
                                                         </div>
                                                         <div className="info-right">

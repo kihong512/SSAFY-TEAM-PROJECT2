@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, MapPin, RotateCcw, Search } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import { useTimelineData } from '../timeline/TimelineDataContext';
 import {
@@ -366,6 +366,7 @@ function getSheetSnapForHeight(height, snapHeights) {
 const TimelineMapPage = () => {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
+    const location = useLocation();
     const { timelineData } = useTimelineData();
 
     const entries = useMemo(() => (Array.isArray(timelineData) ? timelineData : []), [timelineData]);
@@ -692,6 +693,11 @@ const TimelineMapPage = () => {
         }
 
         lastAutoFitSignatureRef.current = signature;
+        
+        // If coming from another page with a specific target, we've already handled it or will handle it separately
+        if (location.state?.targetId && location.state?.location) {
+            return;
+        }
 
         if (visibleEntries.length === 0) {
             mapInstance.setCenter(new kakaoMapsApi.LatLng(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng));
@@ -716,7 +722,31 @@ const TimelineMapPage = () => {
         } else {
             mapInstance.setBounds(bounds, 140, 72, 72, 72);
         }
-    }, [isMapReady, kakaoMapsApi, mapInstance, visibleEntries]);
+    }, [isMapReady, kakaoMapsApi, mapInstance, visibleEntries, location.state]);
+
+    // Focus on target if provided via navigation state
+    useEffect(() => {
+        if (!isMapReady || !mapInstance || !kakaoMapsApi) {
+            return;
+        }
+
+        const targetId = location.state?.targetId;
+        const targetLocation = location.state?.location;
+
+        if (targetId && targetLocation) {
+            const moveLatLng = new kakaoMapsApi.LatLng(targetLocation.lat, targetLocation.lng);
+            
+            // Move to target
+            mapInstance.setCenter(moveLatLng);
+            mapInstance.setLevel(4);
+            
+            // Select the entry
+            setSelectedEntryId(targetId);
+            
+            // Clear location state to prevent refocusing on re-render/interaction
+            // window.history.replaceState({}, document.title); // Optional: if we want to clear the state
+        }
+    }, [isMapReady, kakaoMapsApi, mapInstance, location.state]);
 
     useEffect(() => {
         if (!isMapReady || !mapInstance || !kakaoMapsApi) {
