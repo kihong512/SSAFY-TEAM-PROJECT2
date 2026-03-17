@@ -28,7 +28,7 @@ const MainPage = () => {
         },
         {
             id: 2,
-            name: '회사 동기들 방배동',
+            name: '싸피 B107 모임',
             balance: 450000,
             totalMembers: 6,
             members: [
@@ -94,6 +94,7 @@ const MainPage = () => {
                 <div style={{ flex: 1 }}></div>
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Search size={20} /></button>
+                    <NotificationDropdown />
                     <GroupContextMenu />
                 </div>
             </header>
@@ -105,6 +106,7 @@ const MainPage = () => {
                 </div>
                 <div className="header-actions">
                     <button className="icon-btn-sm"><Search size={20} /></button>
+                    <NotificationDropdown />
                     <GroupContextMenu />
                 </div>
             </div>
@@ -151,9 +153,7 @@ const MainPage = () => {
                                             />
                                         ))}
                                     </AvatarGroup>
-                                    <div className="group-status">
-                                        <span className="status-dot" style={{ backgroundColor: group.themeColor }}></span> 활성
-                                    </div>
+
                                 </div>
                             </Card>
                         ))}
