@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, KeyRound, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
+import { ChevronLeft, KeyRound, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import { useAuth } from '../auth/useAuth';
 import MfaRecoveryCodesPanel from './MfaRecoveryCodesPanel';
 import MfaSetupPanel from './MfaSetupPanel';
@@ -208,14 +210,21 @@ const ProfileSecurityPage = () => {
         : enrollmentCopyMap[mfaStatus.enrollmentStatus] ?? '등록 가능';
 
     return (
-        <div className="security-page">
-            <header className="page-header">
-                <button className="back-btn" onClick={() => navigate('/profile')} aria-label="프로필로 돌아가기">
-                    <ArrowLeft size={22} />
-                </button>
-                <h1 className="page-title">보안 설정</h1>
-                <div style={{ width: 32 }} aria-hidden="true" />
+        <div className="security-page-container">
+            <header className="detail-header">
+                <div className="at-header-back" onClick={() => navigate('/profile')}>
+                    <ChevronLeft size={20} />
+                    <span>뒤로</span>
+                </div>
+                <div className="header-actions">
+                    <NotificationDropdown />
+                    <GroupContextMenu />
+                </div>
             </header>
+
+            <div className="security-content">
+                <h2 className="content-title">보안 설정</h2>
+
 
             <Card className="security-hero" padding="lg">
                 <div className="security-hero-header">
@@ -381,7 +390,8 @@ const ProfileSecurityPage = () => {
                 <MfaRecoveryCodesPanel recoveryCodes={recoveryCodes} />
             </div>
         </div>
-    );
+    </div>
+);
 };
 
 export default ProfileSecurityPage;

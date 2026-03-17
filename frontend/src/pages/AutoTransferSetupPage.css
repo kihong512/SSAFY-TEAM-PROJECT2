@@ -1,11 +1,20 @@
-.transfer-page-container {
-    background-color: #F8F9FA;
-    min-height: 100vh;
+.auto-setup-container {
     display: flex;
     flex-direction: column;
+    gap: 6px;
+    padding: 0 20px 32px;
+    background-color: #F8F9FA;
+    min-height: 100vh;
 }
 
-.detail-header {
+@media (min-width: 1024px) {
+    .auto-setup-container {
+        padding: 0;
+        gap: 8px;
+    }
+}
+
+.auto-setup-container .detail-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -22,28 +31,36 @@
 }
 
 @media (max-width: 1023px) {
-    .detail-header {
+    .auto-setup-container .detail-header {
         margin-left: -20px;
         margin-right: -20px;
         padding: 12px 20px;
         width: calc(100% + 40px);
     }
 
-    .detail-header .icon-btn-sm {
+    .auto-setup-container .detail-header .icon-btn-sm {
         background-color: #F8F9FA;
         border: 1px solid rgba(0, 0, 0, 0.04);
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
     }
 
-    .tr-header-back {
+    .auto-setup-container .tr-header-back {
         color: var(--color-text-main);
         font-size: 1.1rem;
         padding: 0;
         gap: 8px;
+        display: flex;
+        align-items: center;
     }
 
-    .tr-header-back span {
+    .auto-setup-container .tr-header-back span {
         display: none;
+    }
+
+    .auto-setup-container .tr-header-back::after {
+        content: '자동이체 설정하기';
+        font-weight: 800;
+        font-size: 1.25rem;
     }
 }
 
@@ -103,7 +120,9 @@
 }
 
 .transfer-content {
-    padding: 12px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
     flex: 1;
 }
 

@@ -103,6 +103,26 @@
     font-weight: 700;
 }
 
+.profile-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.profile-content .content-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+    margin: 12px 0 4px;
+}
+
+@media (max-width: 1023px) {
+    .profile-content .content-title {
+        font-size: 1.25rem;
+        margin: 8px 0 0px;
+    }
+}
+
 .profile-summary {
     padding: 4px 0 16px 20px;
     /* Reduced top and bottom padding, left padding to align with card */

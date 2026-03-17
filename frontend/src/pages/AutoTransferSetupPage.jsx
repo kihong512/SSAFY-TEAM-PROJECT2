@@ -112,7 +112,7 @@ const AutoTransferSetupPage = () => {
     };
 
     return (
-        <div className="transfer-page-container">
+        <div className="auto-setup-container">
             <header className="detail-header">
                 <div className="tr-header-back" onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} />

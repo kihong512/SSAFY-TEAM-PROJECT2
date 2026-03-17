@@ -26,7 +26,7 @@ const CreateGroupPage = () => {
     };
 
     return (
-        <div className="transfer-page-container">
+        <div className="create-group-container">
             {/* Desktop Header */}
             <header className="detail-header desktop-only-flex">
                 <div className="tr-header-back" onClick={() => navigate(-1)}>

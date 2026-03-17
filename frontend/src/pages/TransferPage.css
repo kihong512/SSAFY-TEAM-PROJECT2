@@ -1,4 +1,4 @@
-.transfer-page-container {
+.transfer-main-container {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -8,14 +8,14 @@
 }
 
 @media (min-width: 1024px) {
-    .transfer-page-container {
+    .transfer-main-container {
         padding: 0;
         gap: 8px;
     }
 }
 
 /* Header & Back Button (Desktop Enlarged) */
-.detail-header {
+.transfer-main-container .detail-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -61,7 +61,7 @@
 }
 
 @media (max-width: 1023px) {
-    .detail-header {
+    .transfer-main-container .detail-header {
         margin-left: -20px;
         margin-right: -20px;
         padding: 12px 20px;
@@ -69,10 +69,29 @@
         border-bottom: none;
     }
 
-    .detail-header .icon-btn-sm {
+    .transfer-main-container .detail-header .icon-btn-sm {
         background-color: #F8F9FA;
         border: 1px solid rgba(0, 0, 0, 0.04);
         box-shadow: none;
+    }
+
+    .transfer-main-container .tr-header-back {
+        color: var(--color-text-main);
+        font-size: 1.1rem;
+        padding: 0;
+        gap: 8px;
+        display: flex;
+        align-items: center;
+    }
+
+    .transfer-main-container .tr-header-back span {
+        display: none;
+    }
+
+    .transfer-main-container .tr-header-back::after {
+        content: '이체하기';
+        font-weight: 800;
+        font-size: 1.25rem;
     }
 }
 

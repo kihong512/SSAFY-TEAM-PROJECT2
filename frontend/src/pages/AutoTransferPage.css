@@ -296,9 +296,10 @@
     }
 
     /* Add "자동이체 관리" title to header on mobile to match TransferHistoryPage */
-    .at-header-back::after {
+    .auto-transfer-container .at-header-back::after {
         content: '자동이체 관리';
         font-weight: 700;
+        font-size: 1.25rem;
     }
 }
 

@@ -1,5 +1,12 @@
-/* Standardized header styles */
-.detail-header {
+.create-group-container {
+    background-color: #F8F9FA;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Scoped header styles */
+.create-group-container .detail-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -7,13 +14,15 @@
     margin-bottom: 24px;
 }
 
-
-
-.create-group-form {
+.create-group-container .create-group-form {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-height: calc(100vh - 120px);
+}
+
+.create-group-container .transfer-content {
+    padding: 0 20px 32px;
 }
 
 .w-full {

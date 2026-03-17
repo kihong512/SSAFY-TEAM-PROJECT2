@@ -44,7 +44,7 @@ const TransferPage = () => {
     };
 
     return (
-        <div className="transfer-page-container">
+        <div className="transfer-main-container">
             <header className="detail-header">
                 <div className="tr-header-back" onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} />
