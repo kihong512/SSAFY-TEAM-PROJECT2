@@ -242,16 +242,7 @@ function createMockSetup() {
 
 const realAuthApi = {
     async getCurrentUser() {
-        try {
-            return await requestJson('/api/v1/auth/me');
-        } catch (error) {
-            if (!(error instanceof AuthApiError) || error.status !== 401) {
-                throw error;
-            }
-
-            await refreshSession();
-            return requestJson('/api/v1/auth/me');
-        }
+        return requestJson('/api/v1/auth/me');
     },
 
     startSocialLogin(provider) {
