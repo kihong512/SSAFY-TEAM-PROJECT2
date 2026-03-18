@@ -1,205 +1,336 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, CheckCheck, ChevronDown, ChevronUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Bell, Menu, ChevronDown, ChevronUp } from 'lucide-react';
-import './PushNotificationPage.css';
+import PageShell from '../components/layout/PageShell';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
+import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import { getMeetings } from '../api/meetings';
+import {
+    getNotifications,
+    markAllNotificationsAsRead,
+    markNotificationAsRead,
+} from '../api/notifications';
+import { formatDateTime } from '../lib/formatters';
+import { getNotificationMeta } from '../lib/notifications';
 
 const PushNotificationPage = () => {
     const navigate = useNavigate();
-
-    // Toggles state
+    const [notifications, setNotifications] = useState([]);
+    const [meetings, setMeetings] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [isGroupExpanded, setIsGroupExpanded] = useState(false);
+    const [isGroupListExpanded, setIsGroupListExpanded] = useState(false);
     const [toggles, setToggles] = useState({
         personalAccount: true,
         groupAccount: true,
-        splitBill: true
+        splitBill: true,
     });
+    const [groupToggles, setGroupToggles] = useState({});
 
-    const [isGroupExpanded, setIsGroupExpanded] = useState(false);
-    const [isGroupListExpanded, setIsGroupListExpanded] = useState(false);
-    const [groupToggles, setGroupToggles] = useState([
-        { id: 1, name: '가족 모임 통장', enabled: true },
-        { id: 2, name: '동기방 회식 곗돈', enabled: true },
-        { id: 3, name: '제주도 여행 프로젝트', enabled: false },
-        { id: 4, name: '독서 모임 정산', enabled: true },
-        { id: 5, name: '룸메이트 생활비', enabled: true },
-        { id: 6, name: '헬스장 PT N빵', enabled: false },
-    ]);
+    useEffect(() => {
+        let isMounted = true;
 
-    const displayedGroupToggles = isGroupListExpanded ? groupToggles : groupToggles.slice(0, 3);
+        async function loadPageData() {
+            setIsLoading(true);
+            setErrorMessage('');
 
-    const handleGroupToggle = (id) => {
-        setGroupToggles(prev => {
-            const newToggles = prev.map(g => g.id === id ? { ...g, enabled: !g.enabled } : g);
-            
-            // Check if all groups are enabled/disabled to sync parent toggle
-            const allEnabled = newToggles.every(g => g.enabled);
-            const allDisabled = newToggles.every(g => !g.enabled);
-            
-            if (allEnabled) {
-                setToggles(t => ({ ...t, groupAccount: true }));
-            } else if (allDisabled) {
-                setToggles(t => ({ ...t, groupAccount: false }));
+            try {
+                const [notificationsResponse, meetingsResponse] = await Promise.all([
+                    getNotifications(),
+                    getMeetings(),
+                ]);
+
+                if (!isMounted) {
+                    return;
+                }
+
+                const nextNotifications = Array.isArray(notificationsResponse) ? notificationsResponse : [];
+                const nextMeetings = Array.isArray(meetingsResponse) ? meetingsResponse : [];
+
+                setNotifications(nextNotifications);
+                setMeetings(nextMeetings);
+                setGroupToggles((prev) =>
+                    nextMeetings.reduce((accumulator, meeting) => {
+                        accumulator[meeting.meetingId] = prev[meeting.meetingId] ?? true;
+                        return accumulator;
+                    }, {}),
+                );
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '알림 페이지를 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
-            
-            return newToggles;
-        });
-    };
+        }
+
+        loadPageData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const displayedNotifications = useMemo(
+        () => (isExpanded ? notifications : notifications.slice(0, 5)),
+        [isExpanded, notifications],
+    );
+
+    const displayedMeetings = useMemo(
+        () => (isGroupListExpanded ? meetings : meetings.slice(0, 3)),
+        [isGroupListExpanded, meetings],
+    );
+
+    const unreadCount = notifications.filter((notification) => !notification.isRead).length;
 
     const handleToggle = (key) => {
-        setToggles(prev => {
-            const newState = !prev[key];
-            
-            // Sync all group toggles when parent is clicked
+        setToggles((prev) => {
+            const nextValue = !prev[key];
+
             if (key === 'groupAccount') {
-                setGroupToggles(groups => groups.map(g => ({ ...g, enabled: newState })));
+                setGroupToggles((previousGroups) =>
+                    Object.keys(previousGroups).reduce((accumulator, meetingId) => {
+                        accumulator[meetingId] = nextValue;
+                        return accumulator;
+                    }, {}),
+                );
             }
-            
-            return { ...prev, [key]: newState };
+
+            return {
+                ...prev,
+                [key]: nextValue,
+            };
         });
     };
 
-    // Mock Notifications
-    const mockNotifications = [
-        { id: 1, type: 'split', amount: '15,000', title: 'N빵 요청', desc: '남정연 님이 점심 식대 N빵을 요청했어요', date: '2026.03.16 10:20' },
-        { id: 2, type: 'deposit', amount: '50,000', title: '입금', desc: '원영서 -> 내 통장', date: '2026.03.15 15:30' },
-        { id: 3, type: 'payment', amount: '45,000', title: '결제', desc: '이마트 (가족 모임 통장)', date: '2026.03.14 09:15' },
-        { id: 4, type: 'split', amount: '23,000', title: 'N빵 완료', desc: '구동엽 님과의 회식비 정산이 완료되었어요', date: '2026.03.13 20:00' },
-        { id: 5, type: 'deposit', amount: '15,000', title: '입금', desc: '유현진 -> 내 통장', date: '2026.03.13 18:40' },
-        { id: 6, type: 'deposit', amount: '100,000', title: '입금', desc: '민기홍 -> 내 통장', date: '2026.03.10 10:00' },
-        { id: 7, type: 'deposit', amount: '30,000', title: '입금', desc: '김륜아 -> 내 통장', date: '2026.03.09 19:30' },
-    ];
+    const handleGroupToggle = (meetingId) => {
+        setGroupToggles((prev) => ({
+            ...prev,
+            [meetingId]: !prev[meetingId],
+        }));
+    };
 
-    const [isExpanded, setIsExpanded] = useState(false);
-    const displayedNotifications = isExpanded ? mockNotifications : mockNotifications.slice(0, 3);
+    const handleMarkAsRead = async (notificationId) => {
+        const previousNotifications = notifications;
+        setNotifications((prev) =>
+            prev.map((notification) =>
+                notification.notificationId === notificationId
+                    ? { ...notification, isRead: true }
+                    : notification,
+            ),
+        );
+
+        try {
+            await markNotificationAsRead(notificationId);
+        } catch (error) {
+            setNotifications(previousNotifications);
+            setErrorMessage(error.message || '알림을 읽음 처리하지 못했습니다.');
+        }
+    };
+
+    const handleMarkAllAsRead = async () => {
+        const previousNotifications = notifications;
+        setNotifications((prev) => prev.map((notification) => ({ ...notification, isRead: true })));
+
+        try {
+            await markAllNotificationsAsRead();
+        } catch (error) {
+            setNotifications(previousNotifications);
+            setErrorMessage(error.message || '알림을 읽음 처리하지 못했습니다.');
+        }
+    };
 
     return (
-        <div className="push-page-container">
-            {/* Header */}
-            <header className="detail-header">
-                <div className="push-header-back" onClick={() => navigate(-1)}>
-                    <ChevronLeft size={20} />
-                    <span>뒤로</span>
+        <PageShell
+            title="푸시 알림"
+            backTo="/profile"
+            actions={<GroupContextMenu />}
+        >
+            <div className="integration-stack">
+                <div className="integration-note">
+                    알림 히스토리는 실제 API와 연결되어 있고, 아래 토글 설정은 아직 저장 API가 없어서 이 브랜치에서는 로컬 상태로만 유지됩니다.
                 </div>
-                <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
-                </div>
-            </header>
 
-            <div className="push-content">
-                <h2 className="content-title">푸시 알림</h2>
+                {errorMessage && <div className="integration-error">{errorMessage}</div>}
 
-                {/* Settings Section */}
-                <section className="push-settings-section">
-                    <h3 className="section-subtitle">알림 설정</h3>
-                    <div className="push-settings-list">
-                        <div className="push-settings-item border-bottom">
-                            <div className="push-item-content">
-                                <h4>내 통장 입출금 내역</h4>
-                                <p>내 통장의 입금, 출금, 결제 알림</p>
-                            </div>
-                            <label className="push-toggle-switch">
-                                <input type="checkbox" checked={toggles.personalAccount} onChange={() => handleToggle('personalAccount')} />
-                                <span className="push-slider round"></span>
-                            </label>
+                <Card className="integration-card">
+                    <div className="integration-card__header">
+                        <div>
+                            <h2 className="integration-card__title">알림 설정</h2>
+                            <p className="integration-card__description">미지원 설정은 기존 목업 동작을 그대로 유지합니다.</p>
                         </div>
-                        <div className={`push-settings-item ${isGroupExpanded ? '' : 'border-bottom'}`}>
-                            <div className="push-item-content" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }} onClick={() => setIsGroupExpanded(!isGroupExpanded)}>
-                                <div style={{ flex: 1 }}>
-                                    <h4>참여 중인 모임 입출금 내역</h4>
-                                    <p>모임 통장의 결제 및 내역 알림</p>
-                                </div>
-                                <div style={{ color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', marginRight: '8px' }}>
-                                    {isGroupExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                                </div>
+                    </div>
+
+                    <div className="integration-stack">
+                        <div className="integration-toggle-row">
+                            <div className="integration-toggle-row__text">
+                                <strong>내 계좌 입출금 알림</strong>
+                                <span className="integration-muted">개인 계좌 이체와 입출금 알림을 표시합니다.</span>
                             </div>
-                            <label className="push-toggle-switch">
-                                <input type="checkbox" checked={toggles.groupAccount} onChange={() => handleToggle('groupAccount')} />
-                                <span className="push-slider round"></span>
-                            </label>
+                            <input
+                                className="integration-toggle"
+                                type="checkbox"
+                                checked={toggles.personalAccount}
+                                onChange={() => handleToggle('personalAccount')}
+                            />
                         </div>
+
+                        <div className="integration-toggle-row">
+                            <div className="integration-toggle-row__text">
+                                <strong>모임 알림</strong>
+                                <span className="integration-muted">모임별 알림은 펼친 뒤 개별 토글로 조정할 수 있습니다.</span>
+                            </div>
+                            <div className="integration-inline">
+                                <Button type="button" variant="ghost" size="sm" onClick={() => setIsGroupExpanded((prev) => !prev)}>
+                                    {isGroupExpanded ? '접기' : '펼치기'}
+                                </Button>
+                                <input
+                                    className="integration-toggle"
+                                    type="checkbox"
+                                    checked={toggles.groupAccount}
+                                    onChange={() => handleToggle('groupAccount')}
+                                />
+                            </div>
+                        </div>
+
                         {isGroupExpanded && (
-                            <div className="push-sub-settings-list border-bottom">
-                                {displayedGroupToggles.map(group => (
-                                    <div key={group.id} className="push-sub-settings-item">
-                                        <div className="push-item-content">
-                                            <h4>{group.name}</h4>
+                            <div className="integration-stack">
+                                {displayedMeetings.map((meeting) => (
+                                    <div key={meeting.meetingId} className="integration-toggle-row">
+                                        <div className="integration-toggle-row__text">
+                                            <strong>{meeting.title}</strong>
+                                            <span className="integration-muted">모임별 알림은 로컬 상태로만 유지됩니다.</span>
                                         </div>
-                                        <label className="push-toggle-switch sub-switch">
-                                            <input 
-                                                type="checkbox" 
-                                                checked={group.enabled} 
-                                                onChange={() => handleGroupToggle(group.id)} 
-                                                disabled={!toggles.groupAccount} 
-                                            />
-                                            <span className="push-slider round"></span>
-                                        </label>
+                                        <input
+                                            className="integration-toggle"
+                                            type="checkbox"
+                                            checked={Boolean(groupToggles[meeting.meetingId]) && toggles.groupAccount}
+                                            disabled={!toggles.groupAccount}
+                                            onChange={() => handleGroupToggle(meeting.meetingId)}
+                                        />
                                     </div>
                                 ))}
-                                {groupToggles.length > 3 && (
-                                    <button 
-                                        onClick={() => setIsGroupListExpanded(!isGroupListExpanded)}
-                                        className="group-list-more-btn"
-                                    >
-                                        {isGroupListExpanded ? (
-                                            <span className="toggle-anim-wrapper is-up" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                접기 <ChevronUp size={16} />
-                                            </span>
-                                        ) : (
-                                            <span className="toggle-anim-wrapper is-down" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                더보기 <ChevronDown size={16} />
-                                            </span>
-                                        )}
-                                    </button>
+
+                                {meetings.length > 3 && (
+                                    <div className="integration-actions">
+                                        <Button type="button" variant="ghost" size="sm" onClick={() => setIsGroupListExpanded((prev) => !prev)}>
+                                            {isGroupListExpanded ? (
+                                                <>접기 <ChevronUp size={16} /></>
+                                            ) : (
+                                                <>더보기 <ChevronDown size={16} /></>
+                                            )}
+                                        </Button>
+                                    </div>
                                 )}
                             </div>
                         )}
-                        <div className="push-settings-item border-none">
-                            <div className="push-item-content">
-                                <h4>N빵하기 알림</h4>
-                                <p>N빵 요청 및 정산 완료 알림</p>
+
+                        <div className="integration-toggle-row">
+                            <div className="integration-toggle-row__text">
+                                <strong>정산 알림</strong>
+                                <span className="integration-muted">N빵 요청, 완료 알림 같은 흐름을 묶어서 표시합니다.</span>
                             </div>
-                            <label className="push-toggle-switch">
-                                <input type="checkbox" checked={toggles.splitBill} onChange={() => handleToggle('splitBill')} />
-                                <span className="push-slider round"></span>
-                            </label>
+                            <input
+                                className="integration-toggle"
+                                type="checkbox"
+                                checked={toggles.splitBill}
+                                onChange={() => handleToggle('splitBill')}
+                            />
                         </div>
                     </div>
-                </section>
+                </Card>
 
-                {/* History Section */}
-                <section className="push-history-section">
-                    <h3 className="section-subtitle">알림 내역</h3>
-                    <div className="notification-list">
-                        {displayedNotifications.map(notification => (
-                            <div key={notification.id} className="notification-card">
-                                <div className="noti-header">
-                                    <span className={`noti-type type-${notification.type}`}>{notification.title}</span>
-                                    <span className="noti-date">{notification.date}</span>
-                                </div>
-                                <div className="noti-amount">{notification.amount}원</div>
-                                <div className="noti-desc">{notification.desc}</div>
-                            </div>
-                        ))}
+                <Card className="integration-card">
+                    <div className="integration-card__header">
+                        <div>
+                            <h2 className="integration-card__title">알림 기록</h2>
+                            <p className="integration-card__description">실제 `/api/v1/notifications` 응답을 그대로 보여줍니다.</p>
+                        </div>
+
+                        {unreadCount > 0 && (
+                            <Button type="button" variant="outline" size="sm" onClick={handleMarkAllAsRead}>
+                                <CheckCheck size={16} />
+                                모두 읽음
+                            </Button>
+                        )}
                     </div>
 
-                    {mockNotifications.length > 3 && (
-                        <div className="show-more-container">
-                            <button className="show-more-btn" onClick={() => setIsExpanded(!isExpanded)}>
-                                {isExpanded ? (
-                                    <span className="toggle-anim-wrapper is-up" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                        접기 <ChevronUp size={16} />
-                                    </span>
-                                ) : (
-                                    <span className="toggle-anim-wrapper is-down" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                        더보기 <ChevronDown size={16} />
-                                    </span>
-                                )}
-                            </button>
+                    {isLoading && <div className="integration-note">알림 기록을 불러오는 중입니다.</div>}
+
+                    {!isLoading && notifications.length === 0 && (
+                        <div className="integration-empty">표시할 알림 기록이 없습니다.</div>
+                    )}
+
+                    {!isLoading && notifications.length > 0 && (
+                        <div className="integration-list">
+                            {displayedNotifications.map((notification) => {
+                                const meta = getNotificationMeta(notification.type);
+
+                                return (
+                                    <div key={notification.notificationId} className="integration-list-item">
+                                        <div className="integration-list-item__content">
+                                            <div className="integration-inline">
+                                                <span className="integration-chip" style={{ color: meta.color }}>
+                                                    {meta.label}
+                                                </span>
+                                                {!notification.isRead && (
+                                                    <span className="integration-chip integration-chip--warning">읽지 않음</span>
+                                                )}
+                                            </div>
+                                            <strong className="integration-list-item__title">{notification.title}</strong>
+                                            <span className="integration-list-item__meta">{notification.body}</span>
+                                            <span className="integration-list-item__meta">
+                                                {formatDateTime(notification.createdAt)}
+                                            </span>
+                                        </div>
+                                        <div className="integration-actions">
+                                            {!notification.isRead && (
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => handleMarkAsRead(notification.notificationId)}
+                                                >
+                                                    <Check size={16} />
+                                                    읽음
+                                                </Button>
+                                            )}
+                                            {notification.targetUrl && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => navigate(notification.targetUrl)}
+                                                >
+                                                    이동
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
-                </section>
+
+                    {notifications.length > 5 && (
+                        <div className="integration-actions">
+                            <Button type="button" variant="ghost" onClick={() => setIsExpanded((prev) => !prev)}>
+                                {isExpanded ? (
+                                    <>접기 <ChevronUp size={16} /></>
+                                ) : (
+                                    <>더보기 <ChevronDown size={16} /></>
+                                )}
+                            </Button>
+                        </div>
+                    )}
+                </Card>
             </div>
-        </div>
+        </PageShell>
     );
 };
 
