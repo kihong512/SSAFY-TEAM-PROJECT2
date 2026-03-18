@@ -1,265 +1,250 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Search, CheckCircle2, ChevronDown, Users } from 'lucide-react';
-import NotificationDropdown from '../components/ui/NotificationDropdown';
-import GroupContextMenu from '../components/ui/GroupContextMenu';
-import './AutoTransferSetupPage.css';
+import PageShell from '../components/layout/PageShell';
+import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import { createAutoTransfer } from '../api/autotransfers';
+import { getMeetings } from '../api/meetings';
+import { getMyAccounts } from '../api/accounts';
+import { BANK_OPTIONS } from '../lib/banks';
+import { formatMoney } from '../lib/formatters';
+
+const DESTINATION_MODES = {
+    MEETING: 'meeting',
+    MANUAL: 'manual',
+};
 
 const AutoTransferSetupPage = () => {
     const navigate = useNavigate();
-    const accountInputRef = useRef(null);
-    const dropdownRef = useRef(null);
-    const bankSelectorRef = useRef(null);
-    const bankDropdownRef = useRef(null);
-
-    // Form States
-    const [accountNumber, setAccountNumber] = useState('');
+    const [mode, setMode] = useState(DESTINATION_MODES.MEETING);
+    const [meetings, setMeetings] = useState([]);
+    const [accounts, setAccounts] = useState([]);
+    const [meetingId, setMeetingId] = useState('');
+    const [depositBankCode, setDepositBankCode] = useState(BANK_OPTIONS[0]?.code ?? '');
+    const [depositAccountNo, setDepositAccountNo] = useState('');
     const [amount, setAmount] = useState('');
     const [transferDay, setTransferDay] = useState('');
-    const [showGroupDropdown, setShowGroupDropdown] = useState(false);
-    const [selectedGroup, setSelectedGroup] = useState(null);
-    const [showAllGroups, setShowAllGroups] = useState(false);
-    const [selectedBank, setSelectedBank] = useState(null);
-    const [showBankList, setShowBankList] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
 
-    const BANKS = [
-        { id: 'shinhan', name: '신한', color: '#0046FF' },
-        { id: 'kookmin', name: '국민', color: '#FFBC00' },
-        { id: 'kakao', name: '카카오', color: '#FEE500' },
-        { id: 'toss', name: '토스', color: '#2C2C2C' },
-        { id: 'woori', name: '우리', color: '#2D79CA' },
-        { id: 'hana', name: '하나', color: '#009490' },
-        { id: 'nonghyup', name: '농협', color: '#009F40' },
-        { id: 'ibk', name: '기업', color: '#00539C' },
-    ];
-
-    // Mock groups with account numbers
-    const availableGroups = [
-        { id: 1, name: '강남 맛집 탐방', account: '110-432-998712' },
-        { id: 2, name: '러닝 크루 2기', account: '110-455-337821' },
-        { id: 3, name: '대학 동기 모임', account: '110-478-112039' },
-        { id: 4, name: '가족 여행 계모임', account: '110-490-558743' },
-        { id: 5, name: '독서 클럽', account: '110-501-223891' },
-    ];
-
-    // Close dropdown when clicking outside
     useEffect(() => {
-        const handleClickOutside = (e) => {
-            // Group dropdown
-            if (
-                dropdownRef.current && !dropdownRef.current.contains(e.target) &&
-                accountInputRef.current && !accountInputRef.current.contains(e.target)
-            ) {
-                setShowGroupDropdown(false);
+        let isMounted = true;
+
+        async function loadSetupData() {
+            setIsLoading(true);
+            setErrorMessage('');
+
+            try {
+                const [meetingsResponse, accountsResponse] = await Promise.all([
+                    getMeetings(),
+                    getMyAccounts(),
+                ]);
+
+                if (!isMounted) {
+                    return;
+                }
+
+                const nextMeetings = Array.isArray(meetingsResponse) ? meetingsResponse : [];
+                const nextAccounts = Array.isArray(accountsResponse) ? accountsResponse : [];
+
+                setMeetings(nextMeetings);
+                setAccounts(nextAccounts);
+                setMeetingId(String(nextMeetings[0]?.meetingId ?? ''));
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '자동이체 설정 화면을 준비하지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
-            
-            // Bank dropdown
-            if (
-                bankDropdownRef.current && !bankDropdownRef.current.contains(e.target) &&
-                bankSelectorRef.current && !bankSelectorRef.current.contains(e.target)
-            ) {
-                setShowBankList(false);
-            }
+        }
+
+        loadSetupData();
+
+        return () => {
+            isMounted = false;
         };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter') {
-            setShowGroupDropdown(false);
-            e.target.blur();
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setIsSubmitting(true);
+        setErrorMessage('');
+
+        try {
+            const payload = {
+                meetingId: mode === DESTINATION_MODES.MEETING ? Number(meetingId) : null,
+                depositBankCode: mode === DESTINATION_MODES.MANUAL ? depositBankCode : null,
+                depositAccountNo: mode === DESTINATION_MODES.MANUAL ? depositAccountNo : null,
+                amount: Number(amount),
+                transferDay: Number(transferDay),
+            };
+
+            await createAutoTransfer(payload);
+            navigate('/profile/auto-transfer');
+        } catch (error) {
+            setErrorMessage(error.message || '자동이체를 등록하지 못했습니다.');
+        } finally {
+            setIsSubmitting(false);
         }
     };
 
-    const handleSelectGroup = (group) => {
-        setSelectedGroup(group);
-        setAccountNumber(group.account);
-        setShowGroupDropdown(false);
-    };
+    const isSubmitDisabled =
+        isLoading
+        || isSubmitting
+        || !amount
+        || !transferDay
+        || (mode === DESTINATION_MODES.MEETING && !meetingId)
+        || (mode === DESTINATION_MODES.MANUAL && (!depositBankCode || !depositAccountNo));
 
-    const handleAccountChange = (e) => {
-        const val = e.target.value.replace(/[^0-9-]/g, '');
-        setAccountNumber(val);
-        setSelectedGroup(null);
-        setSelectedBank(null);
-    };
-
-    const handleAmountChange = (e) => setAmount(e.target.value.replace(/[^0-9]/g, ''));
-    const addAmount = (val) => {
-        const current = amount ? parseInt(amount.replace(/,/g, '')) : 0;
-        setAmount((current + val).toString());
-    };
-
-    const handleDayChange = (e) => {
-        const val = e.target.value.replace(/[^0-9]/g, '');
-        if (val === '' || (parseInt(val) >= 1 && parseInt(val) <= 31)) {
-            setTransferDay(val);
-        }
-    };
-
-    const isFormValid = () => {
-        const hasAccount = accountNumber.length > 0;
-        const hasAmount = amount && parseInt(amount.replace(/,/g, '')) > 0;
-        const hasDay = transferDay !== '';
-        return hasAccount && hasAmount && hasDay;
-    };
-
-    const handleSubmit = () => {
-        if (!isFormValid()) return;
-        alert('자동이체 설정이 완료되었습니다.');
-        navigate('/profile/auto-transfer');
-    };
+    const primaryAccount = accounts[0] ?? null;
 
     return (
-        <div className="auto-setup-container">
-            <header className="detail-header">
-                <div className="tr-header-back" onClick={() => navigate(-1)}>
-                    <ChevronLeft size={20} />
-                    <span>뒤로</span>
-                </div>
-                <div className="header-actions">
-                    <NotificationDropdown />
-                    <GroupContextMenu />
-                </div>
-            </header>
+        <PageShell title="자동이체 설정" backTo="/profile/auto-transfer">
+            <div className="integration-stack">
+                {errorMessage && <div className="integration-error">{errorMessage}</div>}
 
-            <div className="transfer-content">
-                <h2 className="content-title">자동이체 설정하기</h2>
-
-                <div className="transfer-form-layout">
-                    {/* Account Number Input with Group Dropdown */}
-                    <section className="form-section">
-                        <label className="section-label">받는 계좌번호</label>
-                        <div className="account-input-area">
-                            <input
-                                ref={accountInputRef}
-                                type="text"
-                                className="styled-input account-field"
-                                placeholder="계좌번호를 입력하거나 모임을 선택하세요"
-                                value={accountNumber}
-                                onChange={handleAccountChange}
-                                onFocus={() => setShowGroupDropdown(true)}
-                                onKeyDown={handleKeyDown}
-                            />
-                            {selectedGroup && (
-                                <div className="selected-group-badge animate-fade-in">
-                                    <Users size={14} />
-                                    <span>{selectedGroup.name}</span>
-                                </div>
-                            )}
+                <Card className="integration-card">
+                    <div className="integration-card__header">
+                        <div>
+                            <h2 className="integration-card__title">출금 계좌 안내</h2>
+                            <p className="integration-card__description">
+                                출금 계좌는 백엔드에서 최신 활성 인증 계좌를 자동으로 사용합니다.
+                            </p>
                         </div>
+                    </div>
 
-                        {showGroupDropdown && (
-                            <div className="group-dropdown" ref={dropdownRef}>
-                                <div className="group-dropdown-title">내 모임 목록</div>
-                                {(showAllGroups ? availableGroups : availableGroups.slice(0, 3)).map(group => (
-                                    <div
-                                        key={group.id}
-                                        className={`group-dropdown-item ${selectedGroup?.id === group.id ? 'selected' : ''}`}
-                                        onClick={() => handleSelectGroup(group)}
-                                    >
-                                        <div className="group-dropdown-icon"><Users size={18} /></div>
-                                        <div className="group-dropdown-info">
-                                            <span className="group-dropdown-name">{group.name}</span>
-                                            <span className="group-dropdown-account">{group.account}</span>
-                                        </div>
-                                        {selectedGroup?.id === group.id && <CheckCircle2 size={18} className="check-icon" />}
-                                    </div>
-                                ))}
-                                {availableGroups.length > 3 && (
-                                    <button
-                                        className="group-dropdown-more-btn"
-                                        onClick={() => setShowAllGroups(!showAllGroups)}
-                                    >
-                                        {showAllGroups ? '접기' : '더보기'}
-                                    </button>
-                                )}
-                            </div>
-                        )}
-                    </section>
+                    {isLoading && <div className="integration-note">기본 계좌와 모임 정보를 불러오는 중입니다.</div>}
 
-                    {/* Bank Selector - only when manually entering account */}
-                    {accountNumber && !selectedGroup && (
-                        <section className="form-section animate-fade-in">
-                            <label className="section-label">은행 선택</label>
-                            <div 
-                                ref={bankSelectorRef}
-                                className={`bank-selector ${selectedBank ? 'has-bank' : ''}`} 
-                                onClick={() => setShowBankList(!showBankList)}
-                            >
-                                {selectedBank ? (
-                                    <div className="selected-bank-info">
-                                        <div className="bank-logo-sm" style={{ backgroundColor: selectedBank.color }}>{selectedBank.name[0]}</div>
-                                        <span className="bank-name-label">{selectedBank.name}은행</span>
-                                    </div>
-                                ) : <span className="selector-placeholder">은행을 선택해주세요</span>}
-                                <ChevronDown size={20} className={`selector-arrow ${showBankList ? 'open' : ''}`} />
-                            </div>
-                            {showBankList && (
-                                <div className="bank-grid-dropdown" ref={bankDropdownRef}>
-                                    {BANKS.map(bank => (
-                                        <div key={bank.id} className="bank-grid-item" onClick={() => { setSelectedBank(bank); setShowBankList(false); }}>
-                                            <div className="bank-logo" style={{ backgroundColor: bank.color }}>{bank.name[0]}</div>
-                                            <span>{bank.name}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </section>
+                    {!isLoading && !primaryAccount && (
+                        <div className="integration-note">
+                            사용할 개인 계좌가 없습니다. 자동이체 등록 전에 계좌를 먼저 준비해 주세요.
+                        </div>
                     )}
 
-                    {/* Transfer Amount */}
-                    <section className="form-section">
-                        <label className="section-label">이체할 금액</label>
-                        <div className="amount-input-wrapper">
-                            <input
-                                type="text"
-                                className="amount-input"
-                                placeholder="0"
-                                value={amount ? parseInt(amount).toLocaleString() : ''}
-                                onChange={handleAmountChange}
-                            />
-                            <span className="currency-unit">원</span>
+                    {!isLoading && primaryAccount && (
+                        <div className="integration-stats">
+                            <div className="integration-stat">
+                                <span className="integration-stat__label">기본 계좌</span>
+                                <strong className="integration-stat__value">{primaryAccount.bankName}</strong>
+                            </div>
+                            <div className="integration-stat">
+                                <span className="integration-stat__label">계좌번호</span>
+                                <strong className="integration-stat__value">{primaryAccount.accountNo}</strong>
+                            </div>
+                            <div className="integration-stat">
+                                <span className="integration-stat__label">현재 잔액</span>
+                                <strong className="integration-stat__value">
+                                    {formatMoney(primaryAccount.accountBalance)}
+                                </strong>
+                            </div>
                         </div>
-                        <div className="quick-amount-btns">
-                            <button onClick={() => addAmount(10000)}>+1만</button>
-                            <button onClick={() => addAmount(50000)}>+5만</button>
-                            <button onClick={() => addAmount(100000)}>+10만</button>
-                            <button onClick={() => setAmount('')}>초기화</button>
-                        </div>
-                    </section>
+                    )}
+                </Card>
 
-                    {/* Transfer Day - Direct Input Only */}
-                    <section className="form-section">
-                        <label className="section-label">이체 날짜 (매월)</label>
-                        <div className="day-direct-input-wrapper">
-                            <span className="day-prefix">매월</span>
-                            <input
-                                type="text"
-                                className="day-direct-input"
-                                placeholder="1"
-                                value={transferDay}
-                                onChange={handleDayChange}
-                                maxLength={2}
-                            />
-                            <span className="day-suffix">일</span>
+                <Card className="integration-card">
+                    <form className="integration-form" onSubmit={handleSubmit}>
+                        <div className="integration-inline">
+                            <button
+                                type="button"
+                                className={mode === DESTINATION_MODES.MEETING ? 'integration-chip' : 'integration-chip integration-chip--muted'}
+                                onClick={() => setMode(DESTINATION_MODES.MEETING)}
+                            >
+                                모임 계좌로 자동이체
+                            </button>
+                            <button
+                                type="button"
+                                className={mode === DESTINATION_MODES.MANUAL ? 'integration-chip' : 'integration-chip integration-chip--muted'}
+                                onClick={() => setMode(DESTINATION_MODES.MANUAL)}
+                            >
+                                직접 입력 계좌로 자동이체
+                            </button>
                         </div>
-                        <p className="day-hint">1일 ~ 31일 사이의 날짜를 입력해주세요</p>
-                    </section>
-                </div>
 
-                <div className="transfer-footer">
-                    <button
-                        className="main-transfer-btn"
-                        disabled={!isFormValid()}
-                        onClick={handleSubmit}
-                    >
-                        자동이체 설정하기
-                    </button>
-                </div>
+                        {mode === DESTINATION_MODES.MEETING && (
+                            <div className="integration-field">
+                                <label htmlFor="meetingId">대상 모임</label>
+                                <select
+                                    id="meetingId"
+                                    value={meetingId}
+                                    onChange={(event) => setMeetingId(event.target.value)}
+                                >
+                                    <option value="">모임을 선택해 주세요</option>
+                                    {meetings.map((meeting) => (
+                                        <option key={meeting.meetingId} value={meeting.meetingId}>
+                                            {meeting.title}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
+                        {mode === DESTINATION_MODES.MANUAL && (
+                            <div className="integration-form__row">
+                                <div className="integration-field">
+                                    <label htmlFor="depositBankCode">입금 은행</label>
+                                    <select
+                                        id="depositBankCode"
+                                        value={depositBankCode}
+                                        onChange={(event) => setDepositBankCode(event.target.value)}
+                                    >
+                                        {BANK_OPTIONS.map((bank) => (
+                                            <option key={bank.code} value={bank.code}>
+                                                {bank.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="integration-field">
+                                    <label htmlFor="depositAccountNo">입금 계좌번호</label>
+                                    <input
+                                        id="depositAccountNo"
+                                        value={depositAccountNo}
+                                        onChange={(event) => setDepositAccountNo(event.target.value.replace(/[^0-9]/g, ''))}
+                                        placeholder="숫자만 입력"
+                                    />
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="integration-form__row">
+                            <div className="integration-field">
+                                <label htmlFor="amount">이체 금액</label>
+                                <input
+                                    id="amount"
+                                    type="number"
+                                    min="0"
+                                    value={amount}
+                                    onChange={(event) => setAmount(event.target.value.replace(/[^0-9]/g, ''))}
+                                    placeholder="예: 30000"
+                                />
+                            </div>
+                            <div className="integration-field">
+                                <label htmlFor="transferDay">이체일</label>
+                                <input
+                                    id="transferDay"
+                                    type="number"
+                                    min="1"
+                                    max="31"
+                                    value={transferDay}
+                                    onChange={(event) => setTransferDay(event.target.value.replace(/[^0-9]/g, ''))}
+                                    placeholder="1~31"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="integration-actions">
+                            <Button type="submit" disabled={isSubmitDisabled}>
+                                {isSubmitting ? '등록 중...' : '자동이체 등록'}
+                            </Button>
+                        </div>
+                    </form>
+                </Card>
             </div>
-        </div>
+        </PageShell>
     );
 };
 

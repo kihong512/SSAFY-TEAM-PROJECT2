@@ -1,201 +1,153 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CalendarDays, CreditCard, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Calendar, CreditCard, XCircle, AlertCircle, Plus, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
-import NotificationDropdown from '../components/ui/NotificationDropdown';
-import GroupContextMenu from '../components/ui/GroupContextMenu';
+import PageShell from '../components/layout/PageShell';
 import Card from '../components/ui/Card';
-import charTransferImg from '../assets/char-transfer.png';
-import './AutoTransferPage.css';
+import Button from '../components/ui/Button';
+import { cancelAutoTransfer, getAutoTransfers } from '../api/autotransfers';
+import { formatMoney } from '../lib/formatters';
 
 const AutoTransferPage = () => {
     const navigate = useNavigate();
+    const [autoTransfers, setAutoTransfers] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [cancellingId, setCancellingId] = useState(null);
 
-    // Mock data for auto-transfers
-    const [autoTransfers, setAutoTransfers] = useState([
-        {
-            id: 1,
-            groupName: '한강 나들이 모임',
-            amount: '30,000',
-            transferDay: 15,
-            status: 'active'
-        },
-        {
-            id: 2,
-            groupName: '동창회',
-            amount: '50,000',
-            transferDay: 1,
-            status: 'active'
-        },
-        {
-            id: 3,
-            groupName: '우리 가족',
-            amount: '100,000',
-            transferDay: 25,
-            status: 'active'
-        },
-        {
-            id: 4,
-            groupName: '러닝 크루',
-            amount: '20,000',
-            transferDay: 10,
-            status: 'active'
-        },
-        {
-            id: 5,
-            groupName: '독서 모임',
-            amount: '15,000',
-            transferDay: 5,
-            status: 'active'
-        }
-    ]);
+    useEffect(() => {
+        let isMounted = true;
 
-    const [isListExpanded, setIsListExpanded] = useState(false);
-    const displayedTransfers = isListExpanded ? autoTransfers : autoTransfers.slice(0, 3);
+        async function loadAutoTransfers() {
+            setIsLoading(true);
+            setErrorMessage('');
 
-    const [showCancelModal, setShowCancelModal] = useState(false);
-    const [selectedId, setSelectedId] = useState(null);
-
-    const handleCancelClick = (id) => {
-        setSelectedId(id);
-        setShowCancelModal(true);
-    };
-
-    const confirmCancel = () => {
-        setAutoTransfers(prev => prev.filter(item => item.id !== selectedId));
-        setShowCancelModal(false);
-        setSelectedId(null);
-    };
-
-    const closeCancelModal = () => {
-        setShowCancelModal(false);
-        setSelectedId(null);
-    };
-
-    const getNextTransferDate = (day) => {
-        const today = new Date();
-        let year = today.getFullYear();
-        let month = today.getMonth() + 1;
-
-        // If today's day is past the transfer day, next transfer is next month
-        if (today.getDate() > day) {
-            month += 1;
-            if (month > 12) {
-                month = 1;
-                year += 1;
+            try {
+                const response = await getAutoTransfers();
+                if (isMounted) {
+                    setAutoTransfers(Array.isArray(response) ? response : []);
+                }
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '자동이체 목록을 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
         }
 
-        return `${year}년 ${month < 10 ? '0' + month : month}월 ${day < 10 ? '0' + day : day}일`;
+        loadAutoTransfers();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const activeCount = useMemo(
+        () => autoTransfers.filter((item) => item.status === 'ACTIVE').length,
+        [autoTransfers],
+    );
+
+    const handleCancel = async (autoTransferId) => {
+        if (!window.confirm('자동이체를 해제하시겠습니까?')) {
+            return;
+        }
+
+        setCancellingId(autoTransferId);
+        setErrorMessage('');
+
+        try {
+            await cancelAutoTransfer(autoTransferId);
+            setAutoTransfers((prev) => prev.filter((item) => item.autoTransferId !== autoTransferId));
+        } catch (error) {
+            setErrorMessage(error.message || '자동이체를 해제하지 못했습니다.');
+        } finally {
+            setCancellingId(null);
+        }
     };
 
     return (
-        <div className="auto-transfer-container">
-            {/* Top Header - Sticky */}
-            <header className="detail-header">
-                <div className="at-header-back" onClick={() => navigate(-1)}>
-                    <ChevronLeft size={20} />
-                    <span>뒤로</span>
-                </div>
-                <div className="header-actions">
-                    <NotificationDropdown />
-                    <GroupContextMenu />
-                </div>
-            </header>
+        <PageShell title="자동이체 관리" backTo="/profile">
+            <div className="integration-stack">
+                {errorMessage && <div className="integration-error">{errorMessage}</div>}
 
-            <div className="auto-transfer-content">
-                <h2 className="content-title">자동이체 관리</h2>
-                <section className="info-banner">
-                    <AlertCircle size={18} className="info-icon" />
-                    <p>등록된 자동이체는 지정된 날짜에 주계좌에서 자동으로 출금됩니다.</p>
-                </section>
-
-                <button className="setup-trigger-card" onClick={() => navigate('/profile/auto-transfer/setup')}>
-                    <div className="setup-trigger-info">
-                        <span className="setup-trigger-title">자동이체 설정하기</span>
-                        <span className="setup-trigger-desc">새로운 자동이체를 등록하고 관리해보세요</span>
+                <Card className="integration-card">
+                    <div className="integration-card__header">
+                        <div>
+                            <h2 className="integration-card__title">등록된 자동이체</h2>
+                            <p className="integration-card__description">
+                                실제 `/api/v1/auto-transfers` 응답으로 목록을 표시하고 해제할 수 있습니다.
+                            </p>
+                        </div>
+                        <Button type="button" onClick={() => navigate('/profile/auto-transfer/setup')}>
+                            새 자동이체 등록
+                        </Button>
                     </div>
-                    <img src={charTransferImg} alt="Transfer Character" className="setup-trigger-bg-img" />
-                </button>
 
-                <div className="list-section">
-                    <h3 className="transfer-section-title">자동이체 모임 목록</h3>
-                    <div className="transfer-list">
-                        {autoTransfers.length > 0 ? (
-                            displayedTransfers.map((item) => (
-                                <Card key={item.id} className="transfer-card">
-                                    <div className="transfer-card-header">
-                                        <h3 className="group-name">{item.groupName}</h3>
-                                        <button
-                                            className="cancel-btn"
-                                            onClick={() => handleCancelClick(item.id)}
+                    <div className="integration-stats">
+                        <div className="integration-stat">
+                            <span className="integration-stat__label">등록 건수</span>
+                            <strong className="integration-stat__value">{autoTransfers.length}건</strong>
+                        </div>
+                        <div className="integration-stat">
+                            <span className="integration-stat__label">활성 건수</span>
+                            <strong className="integration-stat__value">{activeCount}건</strong>
+                        </div>
+                    </div>
+                </Card>
+
+                <Card className="integration-card">
+                    {isLoading && <div className="integration-note">자동이체 목록을 불러오는 중입니다.</div>}
+
+                    {!isLoading && autoTransfers.length === 0 && (
+                        <div className="integration-empty">등록된 자동이체가 없습니다.</div>
+                    )}
+
+                    {!isLoading && autoTransfers.length > 0 && (
+                        <div className="integration-list">
+                            {autoTransfers.map((item) => (
+                                <div key={item.autoTransferId} className="integration-list-item">
+                                    <div className="integration-list-item__content">
+                                        <div className="integration-inline">
+                                            <span className="integration-chip">
+                                                {item.meetingName || '직접 입력'}
+                                            </span>
+                                            <span className={item.status === 'ACTIVE' ? 'integration-chip' : 'integration-chip integration-chip--muted'}>
+                                                {item.status}
+                                            </span>
+                                        </div>
+                                        <strong className="integration-list-item__title">
+                                            {item.depositBankName} {item.depositAccount}
+                                        </strong>
+                                        <span className="integration-list-item__meta">
+                                            출금 계좌 {item.withdrawalAccount}
+                                        </span>
+                                        <span className="integration-list-item__meta">
+                                            다음 실행일 {item.nextTransferDate}
+                                        </span>
+                                    </div>
+                                    <div className="integration-list-item__content" style={{ alignItems: 'flex-end' }}>
+                                        <strong className="integration-list-item__value">{formatMoney(item.amount)}</strong>
+                                        <span className="integration-list-item__meta">매월 {item.transferDay}일</span>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleCancel(item.autoTransferId)}
+                                            disabled={cancellingId === item.autoTransferId}
                                         >
-                                            <XCircle size={16} />
-                                            취소하기
-                                        </button>
+                                            <Trash2 size={16} />
+                                            {cancellingId === item.autoTransferId ? '해제 중...' : '해제'}
+                                        </Button>
                                     </div>
-                                    <div className="next-payment-info">
-                                        다음 이체일은 <span>{getNextTransferDate(item.transferDay)}</span>입니다.
-                                    </div>
-                                    <div className="transfer-details">
-                                        <div className="detail-item">
-                                            <div className="detail-label">
-                                                <CreditCard size={14} />
-                                                이체 금액
-                                            </div>
-                                            <div className="detail-value">₩ {item.amount}</div>
-                                        </div>
-                                        <div className="detail-item">
-                                            <div className="detail-label">
-                                                <Calendar size={14} />
-                                                이체일
-                                            </div>
-                                            <div className="detail-value">매월 {item.transferDay}일</div>
-                                        </div>
-                                    </div>
-                                </Card>
-                            ))
-                        ) : (
-                            <div className="empty-state">
-                                <p>등록된 자동이체 내역이 없습니다.</p>
-                            </div>
-                        )}
-                    </div>
-                    {autoTransfers.length > 3 && (
-                        <div className="show-more-container">
-                            <button 
-                                className="show-more-btn" 
-                                onClick={() => setIsListExpanded(!isListExpanded)}
-                            >
-                                {isListExpanded ? (
-                                    <>접기 <ChevronUp size={16} /></>
-                                ) : (
-                                    <>더보기 <ChevronDown size={16} /></>
-                                )}
-                            </button>
+                                </div>
+                            ))}
                         </div>
                     )}
-                </div>
+                </Card>
             </div>
-
-            {/* Cancel Confirmation Modal */}
-            {showCancelModal && (
-                <div className="delete-modal-overlay" onClick={closeCancelModal}>
-                    <div className="delete-modal-content" onClick={(e) => e.stopPropagation()}>
-                        <div className="delete-modal-header">
-                            <h3 className="delete-modal-title">자동이체 취소</h3>
-                        </div>
-                        <div className="delete-modal-body">
-                            <p className="delete-modal-message">자동이체를 취소하시겠습니까?</p>
-                            <p className="delete-modal-sub">다음 이체일부터 자동이체가 중지됩니다.</p>
-                        </div>
-                        <div className="delete-modal-footer">
-                            <button className="delete-action-btn secondary" onClick={closeCancelModal}>닫기</button>
-                            <button className="delete-action-btn danger" onClick={confirmCancel}>취소하기</button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>
+        </PageShell>
     );
 };
 
