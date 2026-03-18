@@ -171,31 +171,31 @@ const GroupDetailPage = () => {
                         {/* Desktop: Vertical Member List */}
                         <div className="vertical-member-list desktop-only-flex">
                             <div className="vertical-member-item">
-                                <div className="member-info">
+                                <div className="payment-member-info">
                                     <Avatar size="sm" /><span>김하은</span>
                                 </div>
                                 <span className="status-pill status-success">완료</span>
                             </div>
                             <div className="vertical-member-item">
-                                <div className="member-info">
+                                <div className="payment-member-info">
                                     <Avatar size="sm" /><span>박준서</span>
                                 </div>
                                 <span className="status-pill status-success">완료</span>
                             </div>
                             <div className="vertical-member-item">
-                                <div className="member-info">
+                                <div className="payment-member-info">
                                     <Avatar size="sm" /><span>이서연</span>
                                 </div>
                                 <span className="status-pill status-success">완료</span>
                             </div>
                             <div className="vertical-member-item">
-                                <div className="member-info">
+                                <div className="payment-member-info">
                                     <Avatar size="sm" /><span>정다은</span>
                                 </div>
                                 <span className="status-pill status-success">완료</span>
                             </div>
                             <div className="vertical-member-item">
-                                <div className="member-info">
+                                <div className="payment-member-info">
                                     <Avatar size="sm" className="unpaid-avatar" /><span>최민호 <span className="unpaid-dots">.....</span></span>
                                 </div>
                                 <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
