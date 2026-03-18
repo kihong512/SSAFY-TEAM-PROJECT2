@@ -2,7 +2,15 @@ package com.backend.domain.card.entity;
 
 import com.backend.domain.user.entity.User;
 import com.backend.global.entity.BaseTimeEntity;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -33,19 +41,31 @@ public class UserCard extends BaseTimeEntity {
     private String cvc;
 
     @Column(nullable = false, length = 8)
-    private String cardExpiryDate; // YYYYMMDD
+    private String cardExpiryDate;
 
     @Column(nullable = false, length = 16)
     private String withdrawalAccountNo;
 
     @Column(length = 100)
-    private String cardName; // 사용자가 지정한 카드 별칭 (ERD: card_name)
+    private String cardName;
 
     @Column(nullable = false)
-    private Integer withdrawalDate; // 결제일 (1~31)
+    private Integer withdrawalDate;
+
+    @Column(nullable = false, length = 20)
+    private String status;
 
     @Builder
-    private UserCard(CardProduct cardProduct, User user, String cardNo, String cvc, String cardExpiryDate, String withdrawalAccountNo, String cardName, Integer withdrawalDate) {
+    private UserCard(
+            CardProduct cardProduct,
+            User user,
+            String cardNo,
+            String cvc,
+            String cardExpiryDate,
+            String withdrawalAccountNo,
+            String cardName,
+            Integer withdrawalDate
+    ) {
         this.cardProduct = cardProduct;
         this.user = user;
         this.cardNo = cardNo;
@@ -54,9 +74,19 @@ public class UserCard extends BaseTimeEntity {
         this.withdrawalAccountNo = withdrawalAccountNo;
         this.cardName = cardName;
         this.withdrawalDate = withdrawalDate;
+        this.status = "ACTIVE";
     }
 
-    public static UserCard create(CardProduct cardProduct, User user, String cardNo, String cvc, String cardExpiryDate, String withdrawalAccountNo, String cardName, Integer withdrawalDate) {
+    public static UserCard create(
+            CardProduct cardProduct,
+            User user,
+            String cardNo,
+            String cvc,
+            String cardExpiryDate,
+            String withdrawalAccountNo,
+            String cardName,
+            Integer withdrawalDate
+    ) {
         return UserCard.builder()
                 .cardProduct(cardProduct)
                 .user(user)
@@ -69,8 +99,11 @@ public class UserCard extends BaseTimeEntity {
                 .build();
     }
 
-
     public void updateAlias(String cardName) {
         this.cardName = cardName;
+    }
+
+    public void delete() {
+        this.status = "DELETED";
     }
 }

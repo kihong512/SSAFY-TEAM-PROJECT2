@@ -75,12 +75,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/", "/error", "/oauth2/**", "/login/oauth2/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/images/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf", "/api/v1/auth/mfa/challenge").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/mfa/verify", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/v1/auth/mfa/status", "/api/v1/auth/mfa/setup", "/api/v1/auth/mfa/enable").authenticated()
                         .requestMatchers("/api/v1/auth/mfa/backup-codes/regenerate", "/api/v1/auth/mfa/disable", "/api/v1/auth/mfa/decision").authenticated()
-                        .anyRequest().permitAll()
+                        .anyRequest().authenticated()
                 )
                 .oauth2Login(oauth2 -> oauth2
                         .successHandler(oAuth2LoginSuccessHandler)

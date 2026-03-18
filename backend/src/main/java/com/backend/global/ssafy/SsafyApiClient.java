@@ -6,71 +6,232 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
 public class SsafyApiClient {
+
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HHmmss");
 
     private final RestClient ssafyRestClient;
     private final ObjectMapper objectMapper;
     private final SsafyProperties ssafyProperties;
 
     public SsafyMemberResponse registerMember(String email) {
-        return postMember("/member", email);
+        return postForObject("/member", new SsafyMemberRequest(ssafyProperties.apiKey(), email), SsafyMemberResponse.class);
     }
 
     public SsafyMemberResponse searchMember(String email) {
-        return postMember("/member/search", email);
+        return postForObject("/member/search", new SsafyMemberRequest(ssafyProperties.apiKey(), email), SsafyMemberResponse.class);
     }
 
-    private SsafyMemberResponse postMember(String path, String email) {
+    public AccountAuthSendResponse sendAccountAuth(String userKey, String bankCode, String accountNo, String authText) {
+        JsonNode root = postForNode("/edu/accountAuth/openAccountAuth", withHeader(userKey, Map.of(
+                "bankCode", bankCode,
+                "accountNo", accountNo,
+                "authText", authText
+        )));
+        return new AccountAuthSendResponse(
+                firstText(root, "REC.authCode", "authCode"),
+                firstText(root, "REC.transactionUniqueNo", "Header.institutionTransactionUniqueNo")
+        );
+    }
+
+    public void confirmAccountAuth(String userKey, String bankCode, String accountNo, String authCode, String authText) {
+        postForNode("/edu/accountAuth/checkAuthCode", withHeader(userKey, Map.of(
+                "bankCode", bankCode,
+                "accountNo", accountNo,
+                "authCode", authCode,
+                "authText", authText
+        )));
+    }
+
+    public TransferResult transfer(String userKey, String withdrawalAccountNo, String depositBankCode, String depositAccountNo, Long amount, String transactionSummary) {
+        JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader(userKey, Map.of(
+                "withdrawalAccountNo", withdrawalAccountNo,
+                "depositBankCode", depositBankCode,
+                "depositAccountNo", depositAccountNo,
+                "transactionBalance", amount,
+                "transactionSummary", transactionSummary
+        )));
+        return new TransferResult(
+                firstText(root, "REC.transactionUniqueNo", "transactionUniqueNo", "Header.institutionTransactionUniqueNo"),
+                firstText(root, "REC.transactionDate", "transactionDate", DATE_FORMAT.format(LocalDateTime.now())),
+                firstText(root, "REC.transactionTime", "transactionTime", TIME_FORMAT.format(LocalDateTime.now())),
+                amount,
+                firstLong(root, "REC.transactionAfterBalance", "transactionAfterBalance"),
+                transactionSummary
+        );
+    }
+
+    public CardRegistrationResult registerCard(String userKey, String cardNo, String cvc, String withdrawalAccountNo) {
+        JsonNode root = postForNode("/createCard", withHeader(userKey, Map.of(
+                "cardNo", cardNo,
+                "cvc", cvc,
+                "withdrawalAccountNo", withdrawalAccountNo
+        )));
+        return new CardRegistrationResult(
+                firstText(root, "REC.cardNo", "cardNo", cardNo),
+                firstText(root, "REC.cardName", "cardName", "SSAFY 체크카드"),
+                firstText(root, "REC.cardIssuerName", "cardIssuerName", "SSAFY 카드"),
+                firstText(root, "REC.cardExpiryDate", "cardExpiryDate", "20991231")
+        );
+    }
+
+    public CardPaymentResult payCard(String userKey, String cardNo, Long amount, String merchantName) {
+        JsonNode root = postForNode("/createCardPayment", withHeader(userKey, Map.of(
+                "cardNo", cardNo,
+                "paymentBalance", amount,
+                "merchantName", merchantName
+        )));
+        return new CardPaymentResult(
+                firstText(root, "REC.paymentUniqueNo", "paymentUniqueNo", "PAY" + System.nanoTime()),
+                firstText(root, "REC.transactionDate", "transactionDate", DATE_FORMAT.format(LocalDateTime.now())),
+                firstText(root, "REC.transactionTime", "transactionTime", TIME_FORMAT.format(LocalDateTime.now())),
+                amount,
+                firstText(root, "REC.merchantId", "merchantId", "MERCHANT"),
+                firstText(root, "REC.merchantName", "merchantName", merchantName),
+                firstText(root, "REC.categoryId", "categoryId", "ETC"),
+                firstText(root, "REC.categoryName", "categoryName", "기타")
+        );
+    }
+
+    public void cancelCardPayment(String userKey, String paymentUniqueNo) {
+        postForNode("/cancelCardPayment", withHeader(userKey, Map.of("paymentUniqueNo", paymentUniqueNo)));
+    }
+
+    public Long fetchBalance(String userKey, String accountNo) {
+        JsonNode root = postForNode("/edu/demandDeposit/inquireDemandDepositAccountBalance", withHeader(userKey, Map.of(
+                "accountNo", accountNo
+        )));
+        return firstLong(root, "REC.accountBalance", "accountBalance");
+    }
+
+    public List<TransactionHistoryItem> inquireTransactionHistoryList(
+            String userKey,
+            String accountNo,
+            String startDate,
+            String endDate,
+            String transactionType,
+            String orderByType
+    ) {
+        JsonNode root = postForNode("/edu/demandDeposit/inquireTransactionHistoryList", withHeader(userKey, Map.of(
+                "accountNo", accountNo,
+                "startDate", startDate,
+                "endDate", endDate,
+                "transactionType", transactionType,
+                "orderByType", orderByType
+        )));
+        JsonNode listNode = read(root, "REC.list");
+        if (listNode == null || !listNode.isArray()) {
+            return List.of();
+        }
+        return java.util.stream.StreamSupport.stream(listNode.spliterator(), false)
+                .map(item -> new TransactionHistoryItem(
+                        firstText(item, "transactionUniqueNo"),
+                        firstText(item, "transactionDate"),
+                        firstText(item, "transactionTime"),
+                        firstText(item, "transactionType"),
+                        firstText(item, "transactionAccountNo"),
+                        firstLong(item, "transactionBalance"),
+                        firstLong(item, "transactionAfterBalance"),
+                        firstText(item, "transactionSummary")
+                ))
+                .toList();
+    }
+
+    private <T> T postForObject(String path, Object body, Class<T> responseType) {
+        JsonNode root = postForNode(path, body);
+        try {
+            return objectMapper.treeToValue(root, responseType);
+        } catch (IOException e) {
+            throw new SsafyApiException("IO_ERROR", "SSAFY 응답 변환에 실패했습니다.");
+        }
+    }
+
+    private JsonNode postForNode(String path, Object body) {
         try {
             return ssafyRestClient.post()
                     .uri(path)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(new SsafyMemberRequest(ssafyProperties.apiKey(), email))
-                    .exchange((request, response) -> {
-                        try {
-                            return handleMemberResponse(response.getStatusCode(), response.getBody());
-                        } catch (IOException e) {
-                            throw new SsafyApiException("IO_ERROR", "Failed to read SSAFY API response.");
-                        }
-                    });
+                    .body(body)
+                    .exchange((request, response) -> parseResponse(response.getStatusCode(), response.getBody()));
         } catch (ResourceAccessException e) {
-            throw new SsafyApiException("TIMEOUT", "SSAFY API request timed out.");
+            throw new SsafyApiException("TIMEOUT", "SSAFY API 요청 시간이 초과되었습니다.");
         }
     }
 
-    private SsafyMemberResponse handleMemberResponse(HttpStatusCode statusCode, java.io.InputStream bodyStream) throws IOException {
+    private JsonNode parseResponse(HttpStatusCode statusCode, java.io.InputStream bodyStream) throws IOException {
         String body = StreamUtils.copyToString(bodyStream, StandardCharsets.UTF_8);
-        if (statusCode.is2xxSuccessful()) {
-            return objectMapper.readValue(body, SsafyMemberResponse.class);
-        }
-
         JsonNode root = objectMapper.readTree(body);
-        String code = firstText(root, "responseCode", "code", "errorCode", "Header.responseCode");
-        String message = firstText(root, "responseMessage", "message", "errorMessage", "Header.responseMessage");
-        throw new SsafyApiException(
-                StringUtils.hasText(code) ? code : String.valueOf(statusCode.value()),
-                StringUtils.hasText(message) ? message : "SSAFY API request failed."
-        );
+        if (!statusCode.is2xxSuccessful()) {
+            throw new SsafyApiException(firstText(root, "responseCode", "Header.responseCode", String.valueOf(statusCode.value())),
+                    firstText(root, "responseMessage", "Header.responseMessage", "SSAFY API 호출에 실패했습니다."));
+        }
+        String responseCode = firstText(root, "Header.responseCode", "responseCode", "code");
+        if (responseCode == null) {
+            responseCode = "H0000";
+        }
+        if (!"H0000".equalsIgnoreCase(responseCode)) {
+            throw new SsafyApiException(responseCode, firstText(root, "Header.responseMessage", "responseMessage", "SSAFY API 오류가 발생했습니다."));
+        }
+        return root;
+    }
+
+    private Map<String, Object> withHeader(String userKey, Map<String, Object> body) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("Header", Map.of(
+                "apiKey", ssafyProperties.apiKey(),
+                "userKey", userKey,
+                "institutionTransactionUniqueNo", generateInstitutionTransactionUniqueNo()
+        ));
+        payload.putAll(body);
+        return payload;
+    }
+
+    private String generateInstitutionTransactionUniqueNo() {
+        LocalDateTime now = LocalDateTime.now();
+        return now.format(DATE_FORMAT)
+                + now.format(TIME_FORMAT)
+                + String.format("%06d", ThreadLocalRandom.current().nextInt(0, 1_000_000));
     }
 
     private String firstText(JsonNode root, String... keys) {
         for (String key : keys) {
             JsonNode node = read(root, key);
-            if (node != null && node.isValueNode() && StringUtils.hasText(node.asText())) {
+            if (node != null && !node.isMissingNode() && node.isValueNode() && !node.asText().isBlank()) {
                 return node.asText();
             }
         }
         return null;
+    }
+
+    private String firstText(JsonNode root, String key1, String key2, String defaultValue) {
+        String value = firstText(root, key1, key2);
+        return value != null ? value : defaultValue;
+    }
+
+    private Long firstLong(JsonNode root, String... keys) {
+        for (String key : keys) {
+            JsonNode node = read(root, key);
+            if (node != null && node.isValueNode()) {
+                return node.asLong();
+            }
+        }
+        return 0L;
     }
 
     private JsonNode read(JsonNode node, String dottedPath) {
@@ -95,6 +256,54 @@ public class SsafyApiClient {
             String userId,
             String userName,
             String userKey
+    ) {
+    }
+
+    public record AccountAuthSendResponse(
+            String authCode,
+            String transactionUniqueNo
+    ) {
+    }
+
+    public record TransferResult(
+            String transactionUniqueNo,
+            String transactionDate,
+            String transactionTime,
+            Long transactionBalance,
+            Long transactionAfterBalance,
+            String transactionSummary
+    ) {
+    }
+
+    public record CardRegistrationResult(
+            String cardNo,
+            String cardName,
+            String issuerName,
+            String expiryDate
+    ) {
+    }
+
+    public record CardPaymentResult(
+            String paymentUniqueNo,
+            String transactionDate,
+            String transactionTime,
+            Long amount,
+            String merchantId,
+            String merchantName,
+            String categoryId,
+            String categoryName
+    ) {
+    }
+
+    public record TransactionHistoryItem(
+            String transactionUniqueNo,
+            String transactionDate,
+            String transactionTime,
+            String transactionType,
+            String transactionAccountNo,
+            Long transactionBalance,
+            Long transactionAfterBalance,
+            String transactionSummary
     ) {
     }
 }
