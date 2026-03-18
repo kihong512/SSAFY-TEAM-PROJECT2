@@ -15,7 +15,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<?>> handleBusinessException(BusinessException e) {
-        log.warn("BusinessException: {} - {}", e.getErrorCode(), e.getMessage());
+        log.warn("비즈니스 예외가 발생했습니다. code={}, message={}", e.getErrorCode().getCode(), e.getMessage());
         return ResponseEntity
                 .status(e.getErrorCode().getHttpStatus())
                 .body(ApiResponse.error(e.getErrorCode(), e.getDetails()));
@@ -33,9 +33,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<?>> handleException(Exception e) {
-        log.error("Unhandled Exception: {}", e.getMessage(), e);
+        log.error("처리되지 않은 예외가 발생했습니다. message={}", e.getMessage(), e);
         return ResponseEntity
                 .internalServerError()
-                .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR, "Unexpected server error."));
+                .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR, "예상하지 못한 서버 오류입니다."));
     }
 }

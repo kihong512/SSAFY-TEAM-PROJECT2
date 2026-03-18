@@ -1,0 +1,43 @@
+package com.backend.domain.fee.repository;
+
+import com.backend.domain.fee.entity.FeeStatus;
+import com.backend.domain.fee.entity.MemberFee;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface MemberFeeRepository extends JpaRepository<MemberFee, Long> {
+
+    @Query("""
+            select mf
+            from MemberFee mf
+            where mf.feeEvent.meeting.meetingId = :meetingId
+            order by mf.createdAt desc
+            """)
+    List<MemberFee> findMeetingFees(Long meetingId);
+
+    Optional<MemberFee> findByFeeEventFeeEventIdAndMeetingMemberUserUserId(Long feeEventId, Long userId);
+
+    List<MemberFee> findAllByDueDateBeforeAndStatus(LocalDate dueDate, FeeStatus status);
+
+    @Query("""
+            select mf
+            from MemberFee mf
+            where mf.feeEvent.meeting.meetingId = :meetingId
+              and mf.dueDate between :start and :end
+            order by mf.createdAt desc
+            """)
+    List<MemberFee> findByMeetingAndDueDateRange(Long meetingId, LocalDate start, LocalDate end);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update MemberFee mf
+            set mf.status = PROCESSING
+            where mf.memberFeeId = :memberFeeId
+              and mf.status = PENDING
+            """)
+    int markAsProcessing(Long memberFeeId);
+}

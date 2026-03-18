@@ -4,12 +4,23 @@ import com.backend.domain.meeting.entity.MeetingMember;
 import com.backend.global.entity.BaseTimeEntity;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -35,33 +46,49 @@ public class MemberFee extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private FeeStatus status; // PENDING, PROCESSING, PAID
+    private FeeStatus status;
 
     private LocalDateTime paidAt;
 
-    private String transactionUniqueNo; // SSAFY 이체 거래 고유 번호
+    private String transactionUniqueNo;
 
     @Column(nullable = false)
-    private Long interestAmount; // 누적 연체 이자
+    private Long interestAmount;
+
+    private LocalDate dueDate;
 
     @Builder
-    private MemberFee(FeeEvent feeEvent, MeetingMember meetingMember, Long amount) {
+    private MemberFee(FeeEvent feeEvent, MeetingMember meetingMember, Long amount, LocalDate dueDate) {
         this.feeEvent = feeEvent;
         this.meetingMember = meetingMember;
         this.amount = amount;
         this.status = FeeStatus.PENDING;
         this.interestAmount = 0L;
+        this.dueDate = dueDate;
     }
 
-    public static MemberFee create(FeeEvent feeEvent, MeetingMember meetingMember, Long amount) {
+    public static MemberFee create(FeeEvent feeEvent, MeetingMember meetingMember, Long amount, LocalDate dueDate) {
         return MemberFee.builder()
                 .feeEvent(feeEvent)
                 .meetingMember(meetingMember)
                 .amount(amount)
+                .dueDate(dueDate)
                 .build();
     }
 
-    // AGENTS.md 4.4 원칙 준수: 상태 전이 메서드
+    public void markAsProcessing() {
+        if (this.status != FeeStatus.PENDING) {
+            throw new BusinessException(ErrorCode.INVALID_FEE_STATUS);
+        }
+        this.status = FeeStatus.PROCESSING;
+    }
+
+    public void rollbackToPending() {
+        if (this.status == FeeStatus.PROCESSING) {
+            this.status = FeeStatus.PENDING;
+        }
+    }
+
     public void markAsPaid(String transactionUniqueNo) {
         if (this.status != FeeStatus.PROCESSING) {
             throw new BusinessException(ErrorCode.INVALID_FEE_STATUS);

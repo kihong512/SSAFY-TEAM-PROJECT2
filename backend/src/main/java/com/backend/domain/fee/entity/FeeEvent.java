@@ -2,7 +2,17 @@ package com.backend.domain.fee.entity;
 
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.global.entity.BaseTimeEntity;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -24,7 +34,7 @@ public class FeeEvent extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private FeeType type; // EQUAL, RANDOM, RESCUE, REGULAR
+    private FeeType type;
 
     @Column(nullable = false)
     private Long totalAmount;
@@ -34,7 +44,7 @@ public class FeeEvent extends BaseTimeEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private FeeStatus status; // PENDING, COMPLETED
+    private FeeEventStatus status;
 
     @Builder
     private FeeEvent(Meeting meeting, FeeType type, Long totalAmount, String description) {
@@ -42,7 +52,7 @@ public class FeeEvent extends BaseTimeEntity {
         this.type = type;
         this.totalAmount = totalAmount;
         this.description = description;
-        this.status = FeeStatus.PENDING;
+        this.status = FeeEventStatus.PENDING;
     }
 
     public static FeeEvent create(Meeting meeting, FeeType type, Long totalAmount, String description) {
@@ -55,6 +65,6 @@ public class FeeEvent extends BaseTimeEntity {
     }
 
     public void complete() {
-        this.status = FeeStatus.PAID; // 여기서 PAID는 COMPLETED의 의미로 사용
+        this.status = FeeEventStatus.COMPLETED;
     }
 }
