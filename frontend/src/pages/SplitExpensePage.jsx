@@ -22,7 +22,7 @@ const MEMBERS = [
 const SplitExpensePage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    
+
     // Page Specifc Actions for Context Menu
     const extraActions = [];
     const amountInputRef = useRef(null);
@@ -44,6 +44,9 @@ const SplitExpensePage = () => {
 
     // Rescue State (Manual Selection)
     const [exemptMembers, setExemptMembers] = useState([]);
+    const [rescueCount, setRescueCount] = useState(1);
+    const [isRescuing, setIsRescuing] = useState(false);
+    const [showRescueOverlay, setShowRescueOverlay] = useState(false);
 
     // Equal State (Animation triggers)
     const [isCalculatingEqual, setIsCalculatingEqual] = useState(false);
@@ -195,6 +198,8 @@ const SplitExpensePage = () => {
         setTimeout(() => {
             setIsCalculatingEqual(false);
             setHasCalculatedEqual(true);
+            // Auto-send after calculation
+            handleSendRequest();
         }, 1500);
     };
 
@@ -202,6 +207,29 @@ const SplitExpensePage = () => {
         setExemptMembers((prev) =>
             prev.includes(memberId) ? prev.filter(id => id !== memberId) : [...prev, memberId]
         );
+    };
+
+    const handleRandomRescue = () => {
+        if (isRescuing || rescueCount < 1 || rescueCount >= members.length) return;
+        
+        setIsRescuing(true);
+        setExemptMembers([]); 
+        
+        // Start "Scanning" effect
+        setTimeout(async () => {
+            const shuffled = [...members].sort(() => 0.5 - Math.random());
+            const selectedIds = shuffled.slice(0, rescueCount).map(m => m.id);
+            setExemptMembers(selectedIds);
+            setIsRescuing(false);
+            setShowRescueOverlay(true); // Show the "Result Revealed" overlay
+
+            // Auto-send after a brief delay to let user see the result
+            setTimeout(() => {
+                setShowRescueOverlay(false);
+                if (isMobile) setMobileActiveView('RESULTS');
+                handleSendRequest();
+            }, 2500);
+        }, 1500);
     };
 
     // --- Sub-Components ---
@@ -275,25 +303,7 @@ const SplitExpensePage = () => {
                     <Check size={18} strokeWidth={4} />
                     <span>정산 요청 완료!</span>
                 </div>
-            ) : (
-                <button
-                    className="request-send-btn premium-gradient"
-                    onClick={handleSendRequest}
-                    disabled={isSaving}
-                >
-                    {isSaving ? (
-                        <>
-                            <Loader2 className="animate-spin" size={20} />
-                            <span>보내는 중...</span>
-                        </>
-                    ) : (
-                        <>
-                            <span>정산 요청 보내기</span>
-                            <ChevronRight size={20} strokeWidth={3} />
-                        </>
-                    )}
-                </button>
-            )}
+            ) : null}
         </div>
     );
 
@@ -440,34 +450,44 @@ const SplitExpensePage = () => {
             <div className="hub-container rescue-hub">
                 <div className="rescue-stage">
                     <div className="rescue-header">
-                        <h4>구제할 멤버 선택 🛟</h4>
-                        <p>정산에서 제외할 멤버를 눌러주세요.</p>
+                        <h4>N명 구제하기 🛟</h4>
+                        <p>몇 명을 정산에서 제외할까요? 랜덤으로 뽑아드려요.</p>
                     </div>
 
-                    <div className="rescue-member-list">
-                        {members.map((m) => {
-                            const isExempt = exemptMembers.includes(m.id);
-                            return (
-                                <button
-                                    key={m.id}
-                                    className={`rescue-member-btn ${isExempt ? 'exempt' : ''}`}
-                                    onClick={() => toggleExemptStatus(m.id)}
-                                >
-                                    <div className="member-avatar-wrapper">
-                                        <div className="member-avatar">{m.avatar}</div>
-                                    </div>
-                                    <div className="member-info">
-                                        <span className="member-name">{m.name}</span>
-                                        <span className="member-status">
-                                            {isExempt ? '면제 (₩ 0)' : `₩ ${amountPerPerson.toLocaleString()}`}
-                                        </span>
-                                    </div>
-                                    <div className="member-action">
-                                        {isExempt ? <Check size={20} strokeWidth={3} /> : <div className="empty-circle"></div>}
-                                    </div>
-                                </button>
-                            );
-                        })}
+                    <div className="rescue-input-section">
+                        <div className="rescue-count-selector">
+                            <span className="label">구제 인원</span>
+                            <div className="counter-controls">
+                                <button 
+                                    className="counter-btn"
+                                    onClick={() => setRescueCount(Math.max(1, rescueCount - 1))}
+                                    disabled={rescueCount <= 1}
+                                >-</button>
+                                <span className="current-count">{rescueCount}명</span>
+                                <button 
+                                    className="counter-btn"
+                                    onClick={() => setRescueCount(Math.min(members.length - 1, rescueCount + 1))}
+                                    disabled={rescueCount >= members.length - 1}
+                                >+</button>
+                            </div>
+                        </div>
+                        <button 
+                            className={`rescue-action-btn ${isRescuing ? 'running' : ''}`}
+                            onClick={handleRandomRescue}
+                            disabled={isRescuing}
+                        >
+                            {isRescuing ? (
+                                <>
+                                    <Loader2 className="animate-spin" size={18} />
+                                    <span>행운아를 고르는 중...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <LifeBuoy size={18} />
+                                    <span>랜덤 구제 멤버 뽑기</span>
+                                </>
+                            )}
+                        </button>
                     </div>
 
                     <div className="rescue-summary-box">
@@ -481,35 +501,12 @@ const SplitExpensePage = () => {
                         </div>
                     </div>
 
-                    <div className="rescue-action-footer">
-                        {saveStatus === 'success' && !isMobile ? (
-                            <div className="save-success-badge">
-                                <Check size={18} strokeWidth={4} />
-                                <span>정산 요청 완료!</span>
-                            </div>
-                        ) : (
-                            <button
-                                className={`request-send-btn premium-gradient ${isSaving ? 'disabled' : ''}`}
-                                onClick={() => {
-                                    if (isMobile) setMobileActiveView('RESULTS');
-                                    handleSendRequest();
-                                }}
-                                disabled={isSaving || payingMembersCount === 0 || saveStatus === 'success'}
-                            >
-                                {isSaving ? (
-                                    <>
-                                        <Loader2 className="animate-spin" size={20} />
-                                        <span>보내는 중...</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span>정산 요청 보내기</span>
-                                        <ChevronRight size={20} strokeWidth={3} />
-                                    </>
-                                )}
-                            </button>
-                        )}
-                    </div>
+                    {saveStatus === 'success' && (
+                        <div className="save-success-badge" style={{ marginTop: '20px', justifyContent: 'center' }}>
+                            <Check size={18} strokeWidth={4} />
+                            <span>정산 요청 완료!</span>
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -719,8 +716,36 @@ const SplitExpensePage = () => {
         );
     };
 
+    const RescueResultOverlay = () => {
+        if (!showRescueOverlay) return null;
+        
+        const rescuedOnes = members.filter(m => exemptMembers.includes(m.id));
+        
+        return (
+            <div className="rescue-result-overlay">
+                <div className="rescue-result-content">
+                    <LifeBuoy className="rescue-icon-anim" size={60} color="#E86C3F" />
+                    <h2>구제 대상 확정!</h2>
+                    <p>축하합니다! 아래 멤버는 제외됩니다.</p>
+                    <div className="rescued-members-list">
+                        {rescuedOnes.map(m => (
+                            <div key={m.id} className="rescued-chip">
+                                <span>{m.avatar}</span>
+                                <span>{m.name}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="auto-redirect-hint">
+                        잠시 후 정산 요청이 자동으로 전송됩니다...
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
     return (
         <div className="split-expense-container ultimate-responsive">
+            <RescueResultOverlay />
             <div className="bg-decorations">
             </div>
 
