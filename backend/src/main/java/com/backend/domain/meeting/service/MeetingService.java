@@ -76,6 +76,7 @@ public class MeetingService {
         List<MemberSummary> members = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
                 .stream()
                 .map(member -> new MemberSummary(
+                        member.getMeetingMemberId(),
                         member.getUser().getUserId(),
                         member.getUser().getName(),
                         member.getUser().getProfileImg(),
@@ -115,6 +116,7 @@ public class MeetingService {
         return meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
                 .stream()
                 .map(member -> new MemberSummary(
+                        member.getMeetingMemberId(),
                         member.getUser().getUserId(),
                         member.getUser().getName(),
                         member.getUser().getProfileImg(),
