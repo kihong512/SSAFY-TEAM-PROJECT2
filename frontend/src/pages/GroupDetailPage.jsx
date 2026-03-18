@@ -1,308 +1,383 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
-
-import { ChevronDown, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, Copy, MapPin, Receipt, Wallet } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import PageShell from '../components/layout/PageShell';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
-
-import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
-import './GroupDetailPage.css';
-import characterSitting from '../assets/character-sitting.png';
-import characterStanding from '../assets/character-standing.png';
-import cafeImage from '../assets/cafe-image.jpg';
-import landscape5 from '../assets/풍경5.jpg';
-import landscape2 from '../assets/풍경2.jpg';
+import { getMeetingDashboard } from '../api/dashboard';
+import { getMeetingDetail, getMeetingMembers } from '../api/meetings';
+import { formatMoney, formatRelativeTime } from '../lib/formatters';
+
+function getFeeStatusLabel(status) {
+    switch (status) {
+    case 'COMPLETED':
+        return '납부 완료';
+    case 'PENDING':
+        return '납부 대기';
+    case 'OVERDUE':
+        return '연체';
+    default:
+        return status || '상태 없음';
+    }
+}
+
+function getFeeStatusClassName(status) {
+    switch (status) {
+    case 'COMPLETED':
+        return 'integration-chip';
+    case 'OVERDUE':
+        return 'integration-chip integration-chip--danger';
+    case 'PENDING':
+        return 'integration-chip integration-chip--warning';
+    default:
+        return 'integration-chip integration-chip--muted';
+    }
+}
 
 const GroupDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const mapRef = useRef(null);
-
+    const [meeting, setMeeting] = useState(null);
+    const [members, setMembers] = useState([]);
+    const [dashboard, setDashboard] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [copyMessage, setCopyMessage] = useState('');
 
     useEffect(() => {
-        // Kakao Map Load (index.html에서 SDK 로드 보장됨)
-        if (window.kakao && window.kakao.maps) {
-            window.kakao.maps.load(() => {
-                if (mapRef.current) {
-                    const options = {
-                        center: new window.kakao.maps.LatLng(37.5283169, 126.9336581), // 한강 공원 좌표 예시
-                        level: 3 // 확대 레벨
-                    };
-                    const map = new window.kakao.maps.Map(mapRef.current, options);
+        let isMounted = true;
 
-                    // 마커 표시
-                    const markerPosition = new window.kakao.maps.LatLng(37.5283169, 126.9336581);
-                    const marker = new window.kakao.maps.Marker({
-                        position: markerPosition
-                    });
-                    marker.setMap(map);
+        async function loadMeetingBundle() {
+            setIsLoading(true);
+            setErrorMessage('');
+
+            try {
+                const [detailResult, memberResult, dashboardResult] = await Promise.allSettled([
+                    getMeetingDetail(id),
+                    getMeetingMembers(id),
+                    getMeetingDashboard(id),
+                ]);
+
+                if (detailResult.status !== 'fulfilled') {
+                    throw detailResult.reason;
                 }
-            });
-        }
-    }, []);
 
-    // 최상단에 항상 고정되는 하얀색 헤더 (모바일 전용)
-    const renderStickyHeader = () => {
-        return (
-            <div className="dynamic-sticky-header visible">
-                <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white' }}>
-                    한강 나들이 모임 <ChevronDown size={20} color="white" />
-                </div>
-                <div className="header-actions">
-                    <NotificationDropdown iconColor="white" />
-                    <GroupContextMenu iconColor="white" groupId={id} groupName="한강 나들이 모임" />
-                </div>
-            </div>
-        );
+                if (!isMounted) {
+                    return;
+                }
+
+                setMeeting(detailResult.value);
+                setMembers(
+                    memberResult.status === 'fulfilled'
+                        ? memberResult.value
+                        : detailResult.value.members ?? [],
+                );
+                setDashboard(dashboardResult.status === 'fulfilled' ? dashboardResult.value : null);
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '모임 상세 정보를 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
+            }
+        }
+
+        loadMeetingBundle();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [id]);
+
+    const paymentStatusByUserId = useMemo(() => {
+        const entries = dashboard?.feeStatus?.members ?? [];
+        return entries.reduce((accumulator, item) => {
+            accumulator[item.userId] = item;
+            return accumulator;
+        }, {});
+    }, [dashboard]);
+
+    const paidMemberCount = dashboard?.feeStatus?.paidMemberCount ?? 0;
+    const totalMemberCount = dashboard?.feeStatus?.totalMemberCount ?? members.length;
+
+    const handleCopyInviteCode = async () => {
+        if (!meeting?.inviteCode) {
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(meeting.inviteCode);
+            setCopyMessage('초대 코드가 복사되었습니다.');
+            window.setTimeout(() => setCopyMessage(''), 2000);
+        } catch {
+            setCopyMessage('초대 코드를 복사하지 못했습니다.');
+        }
     };
 
+    if (isLoading) {
+        return (
+            <PageShell title="모임 상세" backTo="/groups">
+                <div className="integration-note">모임 정보를 불러오는 중입니다.</div>
+            </PageShell>
+        );
+    }
+
+    if (errorMessage) {
+        return (
+            <PageShell title="모임 상세" backTo="/groups">
+                <div className="integration-error">{errorMessage}</div>
+            </PageShell>
+        );
+    }
+
     return (
-        <div className="group-detail-page">
-            {/* Header (Desktop Only) */}
-            <header className="detail-header desktop-only-flex">
-                <div className="header-actions">
+        <PageShell
+            title={meeting?.title || '모임 상세'}
+            backTo="/groups"
+            actions={(
+                <>
                     <NotificationDropdown />
-                    <GroupContextMenu groupId={id} groupName="한강 나들이 모임" />
-                </div>
-            </header>
-
-            {/* Dynamic Sticky Header (Mobile) */}
-            {renderStickyHeader()}
-
-            <div className="dashboard-grid">
-                {/* Main Balance Card */}
-                <section className="dashboard-main-card">
-                    <div className="card-top-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <div className="card-title-area">
-                            <div className="header-title desktop-only" style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-                                한강 나들이 모임 <ChevronDown size={24} color="white" />
-                            </div>
-                            <div className="group-account-number">
-                                싸피은행 123-456-789012
-                            </div>
-                            <span className="info-badge">다음 회비 납부 D-12</span>
+                    <GroupContextMenu groupId={id} groupName={meeting?.title || ''} />
+                </>
+            )}
+        >
+            <div className="integration-stack">
+                <Card className="integration-card">
+                    <div className="integration-card__header">
+                        <div className="integration-summary">
+                            <span className="integration-badge">실시간 백엔드 연동</span>
+                            <h2 className="integration-card__title">
+                                {dashboard?.meetingSummary?.meetingName || meeting?.title}
+                            </h2>
+                            <p className="integration-card__description">
+                                초대 코드 {meeting?.inviteCode || '-'}로 멤버를 초대할 수 있습니다.
+                            </p>
                         </div>
-                        {/* Mobile & Desktop Actions in Card */}
-                        {/* <div className="card-top-actions">
-                            <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
-                            <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
-                        </div> */}
-                    </div>
-
-                    <div className="balance-info">
-                        <div className="balance-label">모임 잔액</div>
-                        <div className="balance-amount">
-                            <span className="currency">₩</span>284,500
-                        </div>
-                        <div className="monthly-fee">이번 달 회비 ₩50,000/인</div>
-                    </div>
-
-                    <div className="card-illustration">
-                        <img className='character-standing' src={characterStanding} alt="캐릭터" />
-                    </div>
-                </section>
-
-                {/* Scrollable Wrapper for Mobile Overlap Effect */}
-                <div className="scrollable-widgets-wrapper">
-                    {/* Payment Status */}
-                    <Card className="dashboard-widget payment-widget">
-                        <div className="widget-header payment-widget-header">
-                            <h3>이번 달 납부 현황</h3>
-                            <Link to={`/billing?groupId=${id}`} className="text-btn">
-                                납부 현황 보기 <ArrowRight size={16} />
-                            </Link>
-                        </div>
-
-                        {/* Desktop/Tablet: Circular Progress */}
-                        <div className="circular-progress-container desktop-only">
-                            <svg className="circular-chart" viewBox="0 0 36 36">
-                                <path className="circle-bg"
-                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                />
-                                <path className="circle"
-                                    strokeDasharray="80, 100"
-                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                />
-                            </svg>
-                            <div className="circular-progress-text">
-                                <strong>4/5</strong>
-                                <span>납부완료</span>
-                            </div>
-                        </div>
-
-                        {/* Mobile: Bar Progress & Horizontal Avatars */}
-                        {/* Mobile: Bar Progress & Horizontal Avatars */}
-                        <div className="mobile-payment-widget mobile-only">
-                            <div className="bar-progress-container">
-                                <div className="bar-progress-track">
-                                    <div className="bar-progress-fill" style={{ width: '80%' }}></div>
-                                </div>
-                                <div className="bar-progress-stats">
-                                    <span className="paid-count"><strong>4/5</strong>명 납부완료</span>
-                                    <span className="paid-percentage">80%</span>
-                                </div>
-                            </div>
-                            <div className="horizontal-member-list">
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>김하은</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>박준서</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>이서연</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>정다은</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" className="unpaid-avatar" />
-                                    <span className="unpaid-name">최민호</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Desktop: Vertical Member List */}
-                        <div className="vertical-member-list desktop-only-flex">
-                            <div className="vertical-member-item">
-                                <div className="member-info">
-                                    <Avatar size="sm" /><span>김하은</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="member-info">
-                                    <Avatar size="sm" /><span>박준서</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="member-info">
-                                    <Avatar size="sm" /><span>이서연</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="member-info">
-                                    <Avatar size="sm" /><span>정다은</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="member-info">
-                                    <Avatar size="sm" className="unpaid-avatar" /><span>최민호 <span className="unpaid-dots">.....</span></span>
-                                </div>
-                                <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
-                            </div>
-                        </div>
-
-                        <div className="payment-footer-action desktop-only" style={{ marginTop: 'auto', paddingTop: '16px' }}>
-                            <Button variant="outline" fullWidth className="btn-view-all">전체 보기</Button>
-                        </div>
-                    </Card>
-
-                    {/* Mobile Action Buttons for Map & Expenses */}
-                    <div className="mobile-only">
-                        <div className="mobile-action-grid">
-                            <Link to={`/groups/${id}/expenses`} className="action-card-btn">
-                                <Receipt size={24} className="action-icon" />
-                                <span>소비 내역</span>
-                            </Link>
-                            <button className="action-card-btn">
-                                <MapPin size={24} className="action-icon" />
-                                <span>지도 보기</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Map View Widget Placeholder (Desktop) */}
-                    <Card className="dashboard-widget map-widget desktop-only" padding="none">
-                        <div className="widget-header custom-map-header">
-                            <h3>지도 보기</h3>
-                        </div>
-                        {/* 카카오맵이 마운트될 컨테이너 */}
-                        <div style={{ position: 'relative', width: '100%', height: '180px', backgroundColor: 'var(--color-background)' }}>
-                            <div id="map" ref={mapRef} style={{ width: '100%', height: '100%' }}></div>
-                        </div>
-                    </Card>
-
-                    {/* Expenses List Widget (Desktop) */}
-                    <Card className="dashboard-widget expense-widget desktop-only">
-                        <div className="widget-header">
-                            <h3>소비 내역</h3>
-                            <Link to={`/groups/${id}/expenses`} className="text-btn">
-                                더 보기 <ArrowRight size={16} />
-                            </Link>
-                        </div>
-                        <div className="expense-list">
-                            <div className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                                <div className="expense-icon coffee">☕</div>
-                                <div className="expense-details">
-                                    <div className="expense-name">카페 버블</div>
-                                    <div className="expense-date">4/20</div>
-                                </div>
-                                <div className="expense-cost">₩ 24,500</div>
-                            </div>
-                            <div className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                                <div className="expense-icon food">🍜</div>
-                                <div className="expense-details">
-                                    <div className="expense-name">면의열</div>
-                                    <div className="expense-date">4/19</div>
-                                </div>
-                                <div className="expense-cost">₩ 18,200</div>
-                            </div>
-                        </div>
-                        <Button variant="outline" fullWidth size="sm" className="mt-md">
-                            <Plus size={16} /> 지출 추가
+                        <Button type="button" variant="outline" size="sm" onClick={handleCopyInviteCode}>
+                            <Copy size={16} />
+                            초대 코드 복사
                         </Button>
-                    </Card>
+                    </div>
 
-                    {/* Timeline Widget */}
-                    <Card className="dashboard-widget timeline-widget">
-                        <div className="widget-header">
-                            <h3>타임라인</h3>
-                            <button className="text-btn" onClick={() => navigate('/timeline')}>더 보기 <ArrowRight size={16} /></button>
-                        </div>
-                        <div className="timeline-horizontal-scroll">
-                            <div className="timeline-card">
-                                <img src={landscape5} alt="timeline" className="timeline-card-img" />
-                                <div className="timeline-card-content">
-                                    <div className="timeline-date">4/19</div>
-                                    <div className="timeline-title">송정 디저트바</div>
-                                </div>
-                            </div>
-                            <div className="timeline-card">
-                                <img src={landscape2} alt="timeline" className="timeline-card-img" />
-                                <div className="timeline-card-content">
-                                    <div className="timeline-date">4/18</div>
-                                    <div className="timeline-title">청사포 정류장 <MapPin size={14} className="pin-icon" /></div>
-                                </div>
-                            </div>
-                        </div>
-                    </Card>
+                    {copyMessage && <div className="integration-note">{copyMessage}</div>}
 
-                    {/* Split Action Widget */}
-                    <div className="split-action-widget" onClick={() => navigate(`/groups/${id}/split`)} style={{ cursor: 'pointer' }}>
-                        <div className="split-text">
-                            <h3>N빵하기</h3>
-                            <p>반달빵 & N명 구제</p>
+                    <div className="integration-stats">
+                        <div className="integration-stat">
+                            <span className="integration-stat__label">모임 잔액</span>
+                            <strong className="integration-stat__value">
+                                {formatMoney(dashboard?.meetingSummary?.balance)}
+                            </strong>
                         </div>
-                        <div className="split-image-righted">
-                            <img src={characterSitting} alt="N빵 캐릭터" />
+                        <div className="integration-stat">
+                            <span className="integration-stat__label">기본 회비</span>
+                            <strong className="integration-stat__value">
+                                {dashboard?.meetingSummary?.duesAmount
+                                    ? formatMoney(dashboard.meetingSummary.duesAmount)
+                                    : '미설정'}
+                            </strong>
                         </div>
-                        <button className="split-btn">
-                            시작하기 <ArrowRight size={20} />
-                        </button>
+                        <div className="integration-stat">
+                            <span className="integration-stat__label">납부 현황</span>
+                            <strong className="integration-stat__value">
+                                {`${paidMemberCount}/${totalMemberCount || 0}명`}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div className="integration-actions">
+                        <Button type="button" onClick={() => navigate(`/groups/${id}/expenses`)}>
+                            <Receipt size={16} />
+                            지출 내역
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => navigate(`/groups/${id}/split`)}>
+                            <Wallet size={16} />
+                            정산 요청
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => navigate(`/timeline?groupId=${id}`)}>
+                            타임라인 보기
+                        </Button>
+                        <Button type="button" variant="ghost" onClick={() => navigate(`/timeline/map?groupId=${id}`)}>
+                            <MapPin size={16} />
+                            지도 보기
+                        </Button>
+                    </div>
+                </Card>
+
+                <div className="integration-grid integration-grid--2">
+                    <div className="integration-stack">
+                        <Card className="integration-card">
+                            <div className="integration-card__header">
+                                <div>
+                                    <h3 className="integration-card__title">멤버</h3>
+                                    <p className="integration-card__description">모임 멤버와 현재 납부 상태입니다.</p>
+                                </div>
+                                <span className="integration-badge">{members.length}명</span>
+                            </div>
+
+                            {members.length === 0 && (
+                                <div className="integration-empty">아직 참여한 멤버가 없습니다.</div>
+                            )}
+
+                            {members.length > 0 && (
+                                <div className="integration-list">
+                                    {members.map((member) => {
+                                        const feeStatus = paymentStatusByUserId[member.userId];
+
+                                        return (
+                                            <div key={member.userId} className="integration-list-item">
+                                                <div className="integration-avatar-row">
+                                                    <Avatar
+                                                        name={member.userName}
+                                                        src={member.profileImg}
+                                                        size="md"
+                                                    />
+                                                    <div className="integration-avatar-row__content">
+                                                        <strong className="integration-list-item__title">{member.userName}</strong>
+                                                        <span className="integration-list-item__meta">
+                                                            {member.role || 'MEMBER'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <span className={getFeeStatusClassName(feeStatus?.status)}>
+                                                    {getFeeStatusLabel(feeStatus?.status)}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </Card>
+
+                        <Card className="integration-card">
+                            <div className="integration-card__header">
+                                <div>
+                                    <h3 className="integration-card__title">최근 지출</h3>
+                                    <p className="integration-card__description">대시보드 요약 기준 최근 거래입니다.</p>
+                                </div>
+                                <Link className="integration-badge" to={`/groups/${id}/expenses`}>
+                                    전체 보기
+                                </Link>
+                            </div>
+
+                            {(dashboard?.expenses ?? []).length === 0 && (
+                                <div className="integration-empty">표시할 지출 내역이 없습니다.</div>
+                            )}
+
+                            {(dashboard?.expenses ?? []).length > 0 && (
+                                <div className="integration-list">
+                                    {dashboard.expenses.map((expense, index) => (
+                                        <div key={`${expense.date}-${expense.merchantName}-${index}`} className="integration-list-item">
+                                            <div className="integration-list-item__content">
+                                                <strong className="integration-list-item__title">
+                                                    {expense.merchantName || '가맹점 없음'}
+                                                </strong>
+                                                <span className="integration-list-item__meta">
+                                                    {`${expense.categoryName || '분류 없음'} · ${expense.date || '-'}`}
+                                                </span>
+                                            </div>
+                                            <strong className="integration-list-item__value">{formatMoney(expense.amount)}</strong>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </Card>
+                    </div>
+
+                    <div className="integration-stack">
+                        <Card className="integration-card">
+                            <div className="integration-card__header">
+                                <div>
+                                    <h3 className="integration-card__title">최근 타임라인</h3>
+                                    <p className="integration-card__description">최근 작성된 게시물 일부를 미리 봅니다.</p>
+                                </div>
+                                <Link className="integration-badge" to={`/timeline?groupId=${id}`}>
+                                    전체 보기
+                                </Link>
+                            </div>
+
+                            {(dashboard?.timelines ?? []).length === 0 && (
+                                <div className="integration-empty">아직 작성된 타임라인이 없습니다.</div>
+                            )}
+
+                            {(dashboard?.timelines ?? []).length > 0 && (
+                                <div className="integration-list">
+                                    {dashboard.timelines.map((timeline) => (
+                                        <button
+                                            key={timeline.postId}
+                                            className="integration-link-card"
+                                            type="button"
+                                            onClick={() => navigate(`/timeline?groupId=${id}`)}
+                                        >
+                                            <div className="integration-list-item__content">
+                                                <strong className="integration-list-item__title">{timeline.title}</strong>
+                                                <span className="integration-list-item__meta">
+                                                    {formatRelativeTime(timeline.createdAt)}
+                                                </span>
+                                            </div>
+                                            <ArrowRight size={16} />
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </Card>
+
+                        <Card className="integration-card">
+                            <div className="integration-card__header">
+                                <div>
+                                    <h3 className="integration-card__title">회비 상태 요약</h3>
+                                    <p className="integration-card__description">미납 멤버와 납부 진행률을 바로 확인합니다.</p>
+                                </div>
+                                <Link className="integration-badge" to={`/billing?groupId=${id}`}>
+                                    납부 현황
+                                </Link>
+                            </div>
+
+                            {!dashboard?.feeStatus && (
+                                <div className="integration-empty">회비 요약 데이터를 아직 불러오지 못했습니다.</div>
+                            )}
+
+                            {dashboard?.feeStatus && (
+                                <>
+                                    <div className="integration-stats">
+                                        <div className="integration-stat">
+                                            <span className="integration-stat__label">총 멤버</span>
+                                            <strong className="integration-stat__value">{dashboard.feeStatus.totalMemberCount}명</strong>
+                                        </div>
+                                        <div className="integration-stat">
+                                            <span className="integration-stat__label">완료 멤버</span>
+                                            <strong className="integration-stat__value">{dashboard.feeStatus.paidMemberCount}명</strong>
+                                        </div>
+                                    </div>
+
+                                    <div className="integration-list">
+                                        {dashboard.feeStatus.members.map((member) => (
+                                            <div key={member.userId} className="integration-list-item">
+                                                <div className="integration-avatar-row">
+                                                    <Avatar
+                                                        name={member.userName}
+                                                        src={member.profileImg}
+                                                        size="sm"
+                                                    />
+                                                    <strong className="integration-list-item__title">{member.userName}</strong>
+                                                </div>
+                                                <span className={getFeeStatusClassName(member.status)}>
+                                                    {getFeeStatusLabel(member.status)}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </Card>
                     </div>
                 </div>
             </div>
-        </div >
+        </PageShell>
     );
 };
 
