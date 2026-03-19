@@ -118,7 +118,6 @@ public class AutoTransferService {
 
     private Account findDefaultWithdrawalAccount(Long userId) {
         return accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE").stream()
-                .filter(Account::isVerified)
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
     }

@@ -60,7 +60,6 @@ public class SsafyRecoveryService {
                 case "CARD_PAYMENT" -> recoverCardPayment(failedTransaction);
                 case "CARD_REGISTRATION" -> recoverCardRegistration(failedTransaction);
                 case "CARD_CANCELLATION" -> recoverCardCancellation(failedTransaction);
-                case "ACCOUNT_VERIFICATION" -> recoverAccountVerification(failedTransaction);
                 default -> failedTransaction.markFailed();
             }
             failedTransaction.markResolved();
@@ -138,13 +137,6 @@ public class SsafyRecoveryService {
         cardTransactionService.saveCancellation(request.paymentUniqueNo());
     }
 
-    private void recoverAccountVerification(FailedTransaction failedTransaction) throws JsonProcessingException {
-        RecoveryPayloads.AccountVerificationRecoveryRequest request = objectMapper.readValue(
-                failedTransaction.getRequestData(),
-                RecoveryPayloads.AccountVerificationRecoveryRequest.class
-        );
-        accountTransactionService.markAccountVerified(request.accountId());
-    }
 
     private boolean resolvePendingCardPayment(PendingTransaction pendingTransaction) throws JsonProcessingException {
         RecoveryPayloads.CardPaymentRecoveryRequest request = objectMapper.readValue(

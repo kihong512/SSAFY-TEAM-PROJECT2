@@ -60,7 +60,7 @@ class DashboardServiceTest {
         // 준비: 대시보드 집계에 필요한 모임, 결제, 게시물, 회비 데이터를 준비한다.
         User owner = DomainFixtures.user(1L);
         User member = DomainFixtures.user(2L);
-        Account meetingAccount = DomainFixtures.verifiedAccount(10L, owner);
+        Account meetingAccount = DomainFixtures.account(10L, owner);
         Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
         CardProduct cardProduct = DomainFixtures.cardProduct(1L);
         UserCard userCard = DomainFixtures.userCard(20L, owner, cardProduct, meetingAccount.getAccountNo());

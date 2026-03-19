@@ -33,8 +33,4 @@ public final class RecoveryPayloads {
     ) {
     }
 
-    public record AccountVerificationRecoveryRequest(
-            Long accountId
-    ) {
-    }
 }
