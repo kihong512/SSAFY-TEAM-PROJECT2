@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  nginx:
+    image: lacuna25/ttomodachi-nginx:latest
+    container_name: ttomodachi-nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  backend:
+    image: lacuna25/ttomodachi-backend:latest
+    container_name: ttomodachi-backend
+    env_file:
+      - .env.prod
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    volumes:
+      - /home/ubuntu/uploads/images:/home/ubuntu/uploads/images
+    depends_on:
+      - redis
+      - mysql
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.2
+    container_name: ttomodachi-redis
+    command: redis-server --appendonly yes
+    environment:
+      TZ: Asia/Seoul
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0.44
+    container_name: ttomodachi-mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+    env_file:
+      - .env.prod
+    environment:
+      TZ: Asia/Seoul
+    volumes:
+      - mysql-data:/var/lib/mysql
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  mysql-data:
