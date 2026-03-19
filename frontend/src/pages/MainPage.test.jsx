@@ -61,7 +61,7 @@ describe('MainPage', () => {
             expect(screen.getByText('주말 농구')).toBeInTheDocument();
         });
 
-        expect(screen.getByText('테스터님, 안녕하세요')).toBeInTheDocument();
-        expect(screen.getAllByText('내 모임').length).toBeGreaterThan(0);
+        expect(screen.getByRole('heading', { name: /안녕하세요,\s*테스터님/i })).toBeInTheDocument();
+        expect(screen.getAllByText(/내 모임/i).length).toBeGreaterThan(0);
     });
 });
