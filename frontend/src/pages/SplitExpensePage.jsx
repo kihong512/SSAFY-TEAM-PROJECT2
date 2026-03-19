@@ -1,68 +1,92 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import PageShell from '../components/layout/PageShell';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2 } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
-import Card from '../components/ui/Card';
-import Button from '../components/ui/Button';
+import './SplitExpensePage.css';
 import { createSettlement } from '../api/fees';
 import { getMeetingDetail, getMeetingMembers } from '../api/meetings';
-import { formatMoney, formatNumber } from '../lib/formatters';
 
-const SPLIT_MODES = [
-    { value: 'EQUAL', label: '균등 분배' },
-    { value: 'RANDOM', label: '랜덤 분배' },
-    { value: 'RESCUE', label: '구제 분배' },
-];
+// Assets
+import characterSitting from '../assets/character-sitting.png';
+import charRouletteBlue from '../assets/char-roulette-blue.png';
+import charRoulettePink from '../assets/char-roulette-pink.png';
 
-function generateRandomAllocations(memberIds, totalAmount) {
-    if (memberIds.length === 0 || totalAmount <= 0) {
-        return {};
-    }
+const MEMBER_COLORS = ['#FFD1B3', '#FFDFCC', '#FFEBE0', '#FFF8F5', '#FFC4A3', '#FCD5CE'];
+const MEMBER_AVATARS = ['😀', '😎', '🥳', '🤓', '🦁', '🐰', '🐻', '🐱'];
 
-    let remaining = totalAmount;
-    const allocations = {};
-
-    memberIds.forEach((memberId, index) => {
-        const membersLeft = memberIds.length - index;
-
-        if (membersLeft === 1) {
-            allocations[memberId] = remaining;
-            return;
-        }
-
-        const maxForThisMember = remaining - (membersLeft - 1);
-        const nextAmount = Math.max(1, Math.floor(Math.random() * maxForThisMember));
-        allocations[memberId] = nextAmount;
-        remaining -= nextAmount;
-    });
-
-    return allocations;
+function decorateMembers(rawMembers) {
+    return rawMembers.map((member, index) => ({
+        id: Number(member.meetingMemberId ?? member.userId),
+        name: member.userName || member.name || `멤버 ${index + 1}`,
+        avatar: MEMBER_AVATARS[index % MEMBER_AVATARS.length],
+        color: MEMBER_COLORS[index % MEMBER_COLORS.length],
+        amount: 0,
+    }));
 }
+
+const MEMBERS = [
+    { id: 1, name: '김민수', avatar: '👨‍💼', color: '#FFD1B3', amount: 18000, desc: '성공할 종결!' },
+    { id: 2, name: '박준서', avatar: '👨‍🎨', color: '#FFDFCC', amount: 12000, desc: '1인 최대 부담' },
+    { id: 3, name: '이서연', avatar: '👩‍🎓', color: '#FFEBE0', amount: 10000, desc: '안정적인 분배' },
+    { id: 4, name: '정다은', avatar: '👱‍♀️', color: '#FFF8F5', amount: 10000, desc: '안정적인 분배' },
+    { id: 5, name: '최민호', avatar: '👨‍💻', color: '#FFC4A3', amount: 10000, desc: '안정적인 분배' },
+];
 
 const SplitExpensePage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const [meetingName, setMeetingName] = useState('');
+    const extraActions = [];
+    const amountInputRef = useRef(null);
+    const [meetingName, setMeetingName] = useState('모임');
     const [members, setMembers] = useState([]);
-    const [splitMode, setSplitMode] = useState('EQUAL');
-    const [amount, setAmount] = useState('');
-    const [description, setDescription] = useState('');
-    const [selectedMemberIds, setSelectedMemberIds] = useState([]);
-    const [rescueMemberIds, setRescueMemberIds] = useState([]);
-    const [randomAllocations, setRandomAllocations] = useState({});
-    const [isLoading, setIsLoading] = useState(true);
-    const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
-    const [successResult, setSuccessResult] = useState(null);
+
+    // Core State
+    const [splitMode, setSplitMode] = useState('RANDOM'); // 'EQUAL', 'RANDOM', 'RESCUE'
+    const [amount, setAmount] = useState(60000);
+    const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+
+    const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
+
+    // Random (Roulette) State
+    const [isSpinning, setIsSpinning] = useState(false);
+    const [rotation, setRotation] = useState(0);
+    const [spinTransition, setSpinTransition] = useState('none');
+    const [showParticles, setShowParticles] = useState(false);
+    const [randomSplits, setRandomSplits] = useState([]);
+
+    // Rescue State (Manual Selection)
+    const [exemptMembers, setExemptMembers] = useState([]);
+
+    // Equal State (Animation triggers)
+    const [isCalculatingEqual, setIsCalculatingEqual] = useState(false);
+    const [hasCalculatedEqual, setHasCalculatedEqual] = useState(false);
+
+    // Reset equal split result when amount or members change
+    useEffect(() => {
+        setHasCalculatedEqual(false);
+        setSaveStatus(null);
+    }, [amount, members.length]);
+
+    // Saving state
+    const [isSaving, setIsSaving] = useState(false);
+    const [saveStatus, setSaveStatus] = useState(null); // 'success', 'error'
+
+    // Mobile specific view state
+    const [mobileActiveView, setMobileActiveView] = useState('HUB'); // 'HUB' or 'RESULTS'
+
+    // Responsive listener
+    useEffect(() => {
+        const handleResize = () => setIsMobile(window.innerWidth < 1024);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     useEffect(() => {
         let isMounted = true;
 
-        async function loadMembers() {
-            setIsLoading(true);
-            setErrorMessage('');
-
+        async function loadMeetingData() {
             try {
                 const [detailResponse, membersResponse] = await Promise.all([
                     getMeetingDetail(id),
@@ -73,367 +97,708 @@ const SplitExpensePage = () => {
                     return;
                 }
 
-                const nextMembers = Array.isArray(membersResponse) ? membersResponse : [];
-                setMeetingName(detailResponse?.title || '');
-                setMembers(nextMembers);
-                setSelectedMemberIds(
-                    nextMembers.map((member) => Number(member.meetingMemberId ?? member.userId)),
+                const decoratedMembers = decorateMembers(
+                    Array.isArray(membersResponse) ? membersResponse : [],
                 );
+
+                setMeetingName(detailResponse?.title || '모임');
+                setMembers(decoratedMembers);
+                setExemptMembers([]);
+                setRandomSplits([]);
             } catch (error) {
                 if (isMounted) {
-                    setErrorMessage(error.message || '정산 대상 멤버를 불러오지 못했습니다.');
-                }
-            } finally {
-                if (isMounted) {
-                    setIsLoading(false);
+                    setErrorMessage(error.message || '정산할 멤버를 불러오지 못했습니다.');
                 }
             }
         }
 
-        loadMembers();
+        loadMeetingData();
 
         return () => {
             isMounted = false;
         };
     }, [id]);
 
-    const numericAmount = Number(amount || 0);
-    const selectedMembers = useMemo(
-        () =>
-            members.filter((member) =>
-                selectedMemberIds.includes(Number(member.meetingMemberId ?? member.userId)),
-            ),
-        [members, selectedMemberIds],
-    );
 
-    useEffect(() => {
-        setSuccessResult(null);
-    }, [amount, description, rescueMemberIds, selectedMemberIds, splitMode]);
 
-    useEffect(() => {
-        if (splitMode !== 'RANDOM') {
-            return;
+    // Global Pricing Logic
+    const memberIds = useMemo(() => members.map((member) => member.id), [members]);
+
+    const getMemberDisplayAmount = (m) => {
+        if (splitMode === 'EQUAL') {
+            return members.length > 0 ? Math.floor(amount / members.length) : 0;
         }
-
-        if (numericAmount <= 0 || selectedMemberIds.length === 0) {
-            setRandomAllocations({});
-            return;
-        }
-
-        setRandomAllocations((prev) => {
-            if (Object.keys(prev).length > 0) {
-                return prev;
-            }
-            return generateRandomAllocations(selectedMemberIds, numericAmount);
-        });
-    }, [numericAmount, selectedMemberIds, splitMode]);
-
-    const previewAllocations = useMemo(() => {
-        if (selectedMemberIds.length === 0 || numericAmount <= 0) {
-            return {};
-        }
-
-        if (splitMode === 'RANDOM') {
-            return randomAllocations;
-        }
-
-        const allocations = {};
-
         if (splitMode === 'RESCUE') {
-            const payableMemberIds = selectedMemberIds.filter((memberId) => !rescueMemberIds.includes(memberId));
-            const baseAmount = payableMemberIds.length > 0
-                ? Math.floor(numericAmount / payableMemberIds.length)
-                : 0;
-            let remainder = payableMemberIds.length > 0 ? numericAmount % payableMemberIds.length : 0;
-
-            selectedMemberIds.forEach((memberId) => {
-                if (rescueMemberIds.includes(memberId)) {
-                    allocations[memberId] = 0;
-                    return;
-                }
-
-                allocations[memberId] = baseAmount + (remainder > 0 ? 1 : 0);
-                if (remainder > 0) {
-                    remainder -= 1;
-                }
-            });
-
-            return allocations;
+            const payingCount = members.length - exemptMembers.length;
+            if (exemptMembers.includes(m.id)) return 0;
+            return payingCount > 0 ? Math.floor(amount / payingCount) : 0;
         }
+        if (splitMode === 'RANDOM') {
+            if (randomSplits.length === 0) return 0;
+            const splitData = randomSplits.find(rs => rs.id === m.id);
+            return splitData ? splitData.amount : 0;
+        }
+        return m.amount; // default/random static fallback
+    };
 
-        const baseAmount = Math.floor(numericAmount / selectedMemberIds.length);
-        let remainder = numericAmount % selectedMemberIds.length;
+    const MODES = [
+        { id: 'EQUAL', label: '균등 N빵', desc: '1/N으로 정확하게 나누기', icon: <Scale size={22} /> },
+        { id: 'RANDOM', label: '랜덤 N빵', desc: '운명에 맡기는 무작위 분배', icon: <Shuffle size={22} /> },
+        { id: 'RESCUE', label: 'N명 구제', desc: '정산에서 특정 인원 제외', icon: <LifeBuoy size={22} /> }
+    ];
 
-        selectedMemberIds.forEach((memberId) => {
-            allocations[memberId] = baseAmount + (remainder > 0 ? 1 : 0);
-            if (remainder > 0) {
-                remainder -= 1;
+    // --- Action Handlers ---
+
+    const handleSpinRoulette = () => {
+        if (isSpinning) return;
+        setIsSpinning(true);
+        setShowParticles(true);
+
+        // Roulette Animation Logic
+        const duration = 4000; // 4 seconds spin
+        const baseRotations = 360 * (10 + Math.floor(Math.random() * 5)); // 10-15 rotations
+        const randomExtra = Math.floor(Math.random() * 360);
+        const totalDegrees = baseRotations + randomExtra;
+
+        // Step 1: Enable transition first
+        setSpinTransition('transform 4s cubic-bezier(0.1, 0, 0, 1)');
+
+        // Step 2: After transition is applied in the DOM, update rotation
+        setTimeout(() => {
+            setRotation(prev => prev + totalDegrees);
+        }, 50);
+
+        // Random Split Calculation
+        let splits = [];
+        let remainingAmount = amount;
+        const minPercentage = 0.05; // 5% minimum
+
+        for (let i = 0; i < members.length - 1; i++) {
+            const maxPercentForThis = (remainingAmount / amount) - (minPercentage * (members.length - 1 - i));
+            let randomPercent = minPercentage + Math.random() * (maxPercentForThis - minPercentage);
+            // Bias slightly to avoid completely wild splits
+            randomPercent = Math.max(minPercentage, randomPercent * 0.8);
+
+            let chunk = Math.floor(amount * randomPercent);
+            // Snap to 100s for cleaner numbers
+            chunk = Math.round(chunk / 100) * 100;
+            if (chunk > remainingAmount) chunk = remainingAmount;
+
+            splits.push(chunk);
+            remainingAmount -= chunk;
+        }
+        // Last person gets the remainder
+        splits.push(remainingAmount);
+
+        setTimeout(async () => {
+            setIsSpinning(false);
+            setSpinTransition('none');
+            const finalResults = members.map((m, i) => ({ id: m.id, name: m.name, avatar: m.avatar, amount: splits[i] }));
+            setRandomSplits(finalResults);
+            setTimeout(() => setShowParticles(false), 2000);
+
+            // Automatic Save to Billing Status
+            try {
+                setIsSaving(true);
+                await createSettlement(Number(id), {
+                    totalAmount: Number(amount),
+                    description: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
+                    type: 'RANDOM',
+                    title: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
+                    targetMemberIds: memberIds,
+                    memberAmounts: finalResults.map((member) => ({
+                        memberId: member.id,
+                        amount: member.amount,
+                    })),
+                    rescueMemberIds: null
+                });
+                setSaveStatus('success');
+                if (isMobile) {
+                    setTimeout(() => setMobileActiveView('RESULTS'), 800);
+                }
+            } catch (err) {
+                setSaveStatus('error');
+                window.alert(err?.message || '랜덤 정산 요청을 저장하지 못했습니다.');
+            } finally {
+                setIsSaving(false);
             }
-        });
-
-        return allocations;
-    }, [numericAmount, randomAllocations, rescueMemberIds, selectedMemberIds, splitMode]);
-
-    const handleMemberToggle = (memberId) => {
-        setSelectedMemberIds((prev) =>
-            prev.includes(memberId)
-                ? prev.filter((item) => item !== memberId)
-                : [...prev, memberId],
-        );
-
-        setRescueMemberIds((prev) => prev.filter((item) => item !== memberId));
+        }, duration + 100); // duration + start delay
     };
 
-    const handleRescueToggle = (memberId) => {
-        setRescueMemberIds((prev) =>
-            prev.includes(memberId)
-                ? prev.filter((item) => item !== memberId)
-                : [...prev, memberId],
-        );
-    };
-
-    const rerollRandomAllocations = () => {
-        setRandomAllocations(generateRandomAllocations(selectedMemberIds, numericAmount));
-    };
-
-    const handleSubmit = async (event) => {
-        event.preventDefault();
-        setIsSubmitting(true);
-        setErrorMessage('');
-        setSuccessResult(null);
-
+    const handleSendRequest = async () => {
+        if (isSaving || saveStatus === 'success' || members.length === 0 || amount <= 0) return;
         try {
-            const payload = {
-                totalAmount: numericAmount,
-                description: description.trim(),
+            setIsSaving(true);
+            const results = members.map(m => ({
+                id: m.id,
+                name: m.name,
+                avatar: m.avatar,
+                amount: getMemberDisplayAmount(m)
+            }));
+
+            await createSettlement(Number(id), {
+                totalAmount: Number(amount),
+                description: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
                 type: splitMode,
-                targetMemberIds: selectedMemberIds,
+                targetMemberIds: memberIds,
+                title: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
                 memberAmounts:
                     splitMode === 'RANDOM'
-                        ? selectedMemberIds.map((memberId) => ({
-                              memberId,
-                              amount: Number(previewAllocations[memberId] || 0),
-                          }))
+                        ? results.map((member) => ({
+                            memberId: member.id,
+                            amount: member.amount,
+                        }))
                         : null,
-                rescueMemberIds: splitMode === 'RESCUE' ? rescueMemberIds : null,
-            };
-
-            const response = await createSettlement(id, payload);
-            setSuccessResult(response);
-        } catch (error) {
-            setErrorMessage(error.message || '정산 요청을 생성하지 못했습니다.');
+                rescueMemberIds: splitMode === 'RESCUE' ? exemptMembers : null
+            });
+            setSaveStatus('success');
+            if (isMobile) setMobileActiveView('RESULTS');
+        } catch (err) {
+            setSaveStatus('error');
+            window.alert(err?.message || '정산 요청을 저장하지 못했습니다.');
         } finally {
-            setIsSubmitting(false);
+            setIsSaving(false);
         }
     };
 
-    const isInvalidRescueSelection =
-        splitMode === 'RESCUE'
-        && rescueMemberIds.length >= selectedMemberIds.length
-        && selectedMemberIds.length > 0;
+    const handleEqualSplit = () => {
+        setIsCalculatingEqual(true);
+        setHasCalculatedEqual(false);
+        setSaveStatus(null);
+        setTimeout(() => {
+            setIsCalculatingEqual(false);
+            setHasCalculatedEqual(true);
+        }, 1500);
+    };
 
-    const randomTotal = useMemo(
-        () =>
-            Object.values(previewAllocations).reduce(
-                (sum, current) => sum + Number(current || 0),
-                0,
-            ),
-        [previewAllocations],
+    const toggleExemptStatus = (memberId) => {
+        setExemptMembers((prev) =>
+            prev.includes(memberId) ? prev.filter(id => id !== memberId) : [...prev, memberId]
+        );
+    };
+
+    // --- Sub-Components ---
+
+    const ModeNavigation = () => (
+        <div className="mode-nav-card-list">
+            {MODES.map(mode => {
+                const isActive = splitMode === mode.id;
+                return (
+                    <button
+                        key={mode.id}
+                        className={`mode-card-btn ${isActive ? 'active' : ''}`}
+                        onClick={() => setSplitMode(mode.id)}
+                    >
+                        <div className="mode-icon">
+                            {mode.icon}
+                        </div>
+                        <div className="mode-info">
+                            <span className="mode-title">{mode.label}</span>
+                            <span className="mode-desc">{mode.desc}</span>
+                        </div>
+                    </button>
+                );
+            })}
+        </div>
     );
 
-    const isSubmitDisabled =
-        isLoading
-        || isSubmitting
-        || !description.trim()
-        || numericAmount <= 0
-        || selectedMemberIds.length === 0
-        || isInvalidRescueSelection
-        || (splitMode === 'RANDOM' && randomTotal !== numericAmount);
-
-    return (
-        <PageShell
-            title="정산 만들기"
-            backTo={`/groups/${id}`}
-            actions={(
-                <>
-                    <NotificationDropdown />
-                    <GroupContextMenu groupId={id} groupName={meetingName} />
-                </>
-            )}
-        >
-            <div className="integration-stack">
-                {errorMessage && <div className="integration-error">{errorMessage}</div>}
-
-                <Card className="integration-card">
-                    <div className="integration-card__header">
-                        <div>
-                            <h2 className="integration-card__title">{meetingName || '정산 대상 모임'}</h2>
-                            <p className="integration-card__description">
-                                `EQUAL`, `RANDOM`, `RESCUE` 타입을 그대로 백엔드에 전달합니다.
-                            </p>
-                        </div>
+    const renderEqualHub = () => (
+        <div className="hub-container equal-hub">
+            <div className={`equal-animation-box ${isCalculatingEqual ? 'calculating' : ''}`}>
+                <div className="total-amount">₩ {amount.toLocaleString()}</div>
+                <div className="split-count">÷ {members.length}명</div>
+                {hasCalculatedEqual || isCalculatingEqual ? (
+                    <div className="result-amount">
+                        {isCalculatingEqual ? (
+                            <span className="pulsing">계산 중...</span>
+                        ) : (
+                            <>
+                                <span className="unit">₩</span>
+                                <span className="value"> {Math.floor(amount / members.length).toLocaleString()}</span>
+                                <span className="suffix"> 씩</span>
+                            </>
+                        )}
                     </div>
+                ) : (
+                    <div className="result-placeholder">
+                        <span className="placeholder-text">인원수만큼 똑같이 나누기</span>
+                    </div>
+                )}
+            </div>
 
-                    <div className="integration-inline">
-                        {SPLIT_MODES.map((mode) => (
-                            <button
-                                key={mode.value}
-                                type="button"
-                                className={splitMode === mode.value ? 'integration-chip' : 'integration-chip integration-chip--muted'}
-                                onClick={() => setSplitMode(mode.value)}
+            {!hasCalculatedEqual || isCalculatingEqual ? (
+                <button
+                    className={`spin-cta-btn equal-btn ${isCalculatingEqual ? 'spinning' : ''}`}
+                    onClick={handleEqualSplit}
+                    disabled={isCalculatingEqual || isSaving}
+                >
+                    {isCalculatingEqual ? (
+                        <span className="pulsing">나누는 중...</span>
+                    ) : isSaving ? (
+                        <div className="btn-save-loading">
+                            <Loader2 className="animate-spin" size={20} />
+                            <span>저장 중...</span>
+                        </div>
+                    ) : (
+                        <span>공평하게 나누기</span>
+                    )}
+                </button>
+            ) : saveStatus === 'success' ? (
+                <div className="save-success-badge">
+                    <Check size={18} strokeWidth={4} />
+                    <span>정산 요청 완료!</span>
+                </div>
+            ) : (
+                <button
+                    className="request-send-btn premium-gradient"
+                    onClick={handleSendRequest}
+                    disabled={isSaving}
+                >
+                    {isSaving ? (
+                        <>
+                            <Loader2 className="animate-spin" size={20} />
+                            <span>보내는 중...</span>
+                        </>
+                    ) : (
+                        <>
+                            <span>정산 요청 보내기</span>
+                            <ChevronRight size={20} strokeWidth={3} />
+                        </>
+                    )}
+                </button>
+            )}
+        </div>
+    );
+
+    const renderRouletteHub = () => (
+        <div className="hub-container roulette-hub">
+            <div className="roulette-stage">
+                <div className="roulette-indicator"></div>
+                <div className="roulette-3d-frame">
+                    <div
+                        className={`roulette-wheel-inner ${isSpinning ? 'is-spinning' : ''}`}
+                        style={{
+                            transform: `rotate(${rotation}deg)`,
+                            transition: spinTransition,
+                            willChange: 'transform',
+                            position: 'relative',
+                            width: '100%',
+                            height: '100%'
+                        }}
+                    >
+                        {members.map((m, i) => (
+                            <div
+                                key={m.id}
+                                className="wheel-slice"
+                                style={{
+                                    '--slice-color': m.color,
+                                    transform: `rotate(${(i * 360) / members.length}deg)`
+                                }}
                             >
-                                {mode.label}
-                            </button>
+                                <div className="slice-content-wrapper">
+                                    <div className="member-avatar-box"><span className="emoji">{m.avatar}</span></div>
+                                </div>
+                            </div>
                         ))}
                     </div>
-                </Card>
-
-                <Card className="integration-card">
-                    <form className="integration-form" onSubmit={handleSubmit}>
-                        <div className="integration-form__row">
-                            <div className="integration-field">
-                                <label htmlFor="amount">총 정산 금액</label>
-                                <input
-                                    id="amount"
-                                    type="number"
-                                    min="0"
-                                    value={amount}
-                                    onChange={(event) => setAmount(event.target.value.replace(/[^0-9]/g, ''))}
-                                    placeholder="예: 60000"
-                                />
-                            </div>
-                            <div className="integration-field">
-                                <label htmlFor="description">정산 설명</label>
-                                <input
-                                    id="description"
-                                    value={description}
-                                    onChange={(event) => setDescription(event.target.value)}
-                                    placeholder="예: 저녁 식사 정산"
-                                />
-                            </div>
+                    <div className="wheel-glass-reflection"></div>
+                    <div className="wheel-axle">
+                        <div className="axle-icon">
+                            <img src={characterSitting} style={{ width: '100%', borderRadius: '50%' }} alt="" />
                         </div>
-
-                        {splitMode === 'RANDOM' && (
-                            <div className="integration-actions">
-                                <Button type="button" variant="outline" onClick={rerollRandomAllocations}>
-                                    랜덤 다시 분배
-                                </Button>
-                                <span className="integration-muted">
-                                    합계 {formatMoney(randomTotal)} / 목표 {formatMoney(numericAmount)}
-                                </span>
+                    </div>
+                </div>
+                <div className="character-decor-left"><img src={charRouletteBlue} alt="" style={{ width: '80%' }} /></div>
+                <div className="character-decor-right"><img src={charRoulettePink} alt="" style={{ width: '88%' }} /></div>
+            </div>
+            <div className="hub-action-center" style={{ marginTop: '24px' }}>
+                {!randomSplits.length || isSpinning ? (
+                    <button className={`spin-cta-btn ${isSpinning ? 'spinning' : ''}`} onClick={handleSpinRoulette} disabled={isSpinning || isSaving}>
+                        {isSpinning ? <span className="pulsing">분배 중...</span> : isSaving ? (
+                            <div className="btn-save-loading">
+                                <Loader2 className="animate-spin" size={20} />
+                                <span>저장 중...</span>
                             </div>
-                        )}
-
-                        {isInvalidRescueSelection && (
-                            <div className="integration-error">
-                                구제 분배에서는 최소 1명 이상은 부담 대상으로 남아 있어야 합니다.
-                            </div>
-                        )}
-
-                        <div className="integration-actions">
-                            <Button type="submit" disabled={isSubmitDisabled}>
-                                {isSubmitting ? '정산 생성 중...' : '정산 요청 만들기'}
-                            </Button>
-                            {successResult && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => navigate(`/billing?groupId=${id}`)}
-                                >
-                                    납부 현황으로 이동
-                                </Button>
-                            )}
-                        </div>
-                    </form>
-                </Card>
-
-                <div className="integration-grid integration-grid--2">
-                    <Card className="integration-card">
-                        <h3 className="integration-card__title">정산 대상 멤버</h3>
-                        {isLoading && <div className="integration-note">멤버 정보를 불러오는 중입니다.</div>}
-
-                        {!isLoading && members.length === 0 && (
-                            <div className="integration-empty">정산 대상 멤버가 없습니다.</div>
-                        )}
-
-                        {!isLoading && members.length > 0 && (
-                            <div className="integration-list">
-                                {members.map((member) => {
-                                    const memberId = Number(member.meetingMemberId ?? member.userId);
-                                    const isSelected = selectedMemberIds.includes(memberId);
-                                    const isRescued = rescueMemberIds.includes(memberId);
-
-                                    return (
-                                        <div key={memberId} className="integration-list-item">
-                                            <div className="integration-list-item__content">
-                                                <strong className="integration-list-item__title">{member.userName}</strong>
-                                                <span className="integration-list-item__meta">{member.role}</span>
-                                            </div>
-                                            <div className="integration-actions">
-                                                <Button
-                                                    type="button"
-                                                    variant={isSelected ? 'outline' : 'ghost'}
-                                                    size="sm"
-                                                    onClick={() => handleMemberToggle(memberId)}
-                                                >
-                                                    {isSelected ? '선택됨' : '선택'}
-                                                </Button>
-                                                {splitMode === 'RESCUE' && isSelected && (
-                                                    <Button
-                                                        type="button"
-                                                        variant={isRescued ? 'outline' : 'ghost'}
-                                                        size="sm"
-                                                        onClick={() => handleRescueToggle(memberId)}
-                                                    >
-                                                        {isRescued ? '구제됨' : '구제'}
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </Card>
-
-                    <Card className="integration-card">
-                        <h3 className="integration-card__title">분배 미리보기</h3>
-                        {selectedMembers.length === 0 || numericAmount <= 0 ? (
-                            <div className="integration-empty">금액과 대상 멤버를 먼저 선택해 주세요.</div>
                         ) : (
-                            <div className="integration-list">
-                                {selectedMembers.map((member) => {
-                                    const memberId = Number(member.meetingMemberId ?? member.userId);
-                                    const previewAmount = Number(previewAllocations[memberId] || 0);
+                            <span>운명의 랜덤 분배하기</span>
+                        )}
+                    </button>
+                ) : saveStatus === 'success' ? (
+                    <div className="save-success-badge roulette-badge">
+                        <Check size={18} strokeWidth={4} />
+                        <span>정산 요청 완료!</span>
+                    </div>
+                ) : null}
+            </div>
+        </div>
+    );
 
-                                    return (
-                                        <div key={memberId} className="integration-list-item">
-                                            <div className="integration-list-item__content">
-                                                <strong className="integration-list-item__title">{member.userName}</strong>
-                                                <span className="integration-list-item__meta">
-                                                    {splitMode === 'RESCUE' && rescueMemberIds.includes(memberId)
-                                                        ? '구제 대상'
-                                                        : SPLIT_MODES.find((mode) => mode.value === splitMode)?.label}
-                                                </span>
-                                            </div>
-                                            <strong className="integration-list-item__value">
-                                                {formatMoney(previewAmount)}
-                                            </strong>
+    const renderUnifiedResults = () => {
+        const isRandom = splitMode === 'RANDOM';
+        const hasRandomResults = randomSplits.length > 0;
+
+        return (
+            <div className="unified-results-container fade-in-up">
+                <h4 className="results-main-title">
+                    {splitMode === 'RANDOM' ? '이번 판의 운명은? 🎲' : '정산 결과'}
+                </h4>
+
+                {saveStatus === 'success' && isMobile && (
+                    <div className="results-success-header-badge" style={{ display: 'flex', justifyContent: 'center', marginBottom: '20px' }}>
+                        <div className="save-success-badge">
+                            <Check size={18} strokeWidth={4} />
+                            <span>정산 요청 완료!</span>
+                        </div>
+                    </div>
+                )}
+                <div className={`sophisticated-results-list ${isSpinning ? 'spinning-suspense' : ''}`}>
+                    {members.map((m, index) => {
+                        const splitAmount = getMemberDisplayAmount(m);
+                        const percentage = amount > 0 ? Math.round((splitAmount / amount) * 100) : 0;
+                        const isHighWeight = percentage >= 40;
+                        const isPlaceholder =
+                            (isRandom && !hasRandomResults && !isSpinning) ||
+                            (splitMode === 'EQUAL' && !hasCalculatedEqual && !isCalculatingEqual) ||
+                            (splitMode === 'RESCUE' && saveStatus !== 'success');
+
+                        return (
+                            <div key={m.id} className={`premium-result-card ${isPlaceholder ? 'placeholder' : ''}`} style={{ animationDelay: `${index * 0.1}s` }}>
+                                <div className="card-top-row">
+                                    <div className="member-profile">
+                                        <div className="avatar-frame">
+                                            <span className="emoji">{m.avatar}</span>
                                         </div>
-                                    );
-                                })}
+                                        <div className="name-box">
+                                            <span className="member-name">{m.name}</span>
+                                            <span className="member-contribution">
+                                                {isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="amount-display">
+                                        {isPlaceholder ? (
+                                            <span className="amount-value placeholder">₩ ?????</span>
+                                        ) : splitAmount > 0 ? (
+                                            <span className={`amount-value ${isHighWeight ? 'danger' : ''}`}>
+                                                ₩{splitAmount.toLocaleString()}
+                                            </span>
+                                        ) : (
+                                            <span className="amount-value exempt">면제 🎉</span>
+                                        )}
+                                    </div>
+                                </div>
+                                <div className="card-bottom-row">
+                                    <div className="premium-bar-track">
+                                        <div
+                                            className={`premium-bar-fill ${isHighWeight ? 'danger' : ''} ${isPlaceholder ? 'placeholder' : ''}`}
+                                            style={{ width: isPlaceholder ? '5%' : `${Math.max(percentage, 2)}%` }}
+                                        >
+                                            <div className="glow-effect"></div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                        )}
-
-                        {successResult && (
-                            <div className="integration-note">
-                                정산 이벤트 {successResult.feeEventId}번이 생성되었습니다. 멤버별 배정 {successResult.memberFees?.length || 0}건
-                            </div>
-                        )}
-                    </Card>
+                        );
+                    })}
                 </div>
             </div>
-        </PageShell>
+        );
+    };
+
+    const renderRescueHub = () => {
+        const payingMembersCount = members.length - exemptMembers.length;
+        const amountPerPerson = payingMembersCount > 0 ? Math.floor(amount / payingMembersCount) : 0;
+
+        return (
+            <div className="hub-container rescue-hub">
+                <div className="rescue-stage">
+                    <div className="rescue-header">
+                        <h4>구제할 멤버 선택 🛟</h4>
+                        <p>정산에서 제외할 멤버를 눌러주세요.</p>
+                    </div>
+
+                    <div className="rescue-member-list">
+                        {members.map((m) => {
+                            const isExempt = exemptMembers.includes(m.id);
+                            return (
+                                <button
+                                    key={m.id}
+                                    className={`rescue-member-btn ${isExempt ? 'exempt' : ''}`}
+                                    onClick={() => toggleExemptStatus(m.id)}
+                                >
+                                    <div className="member-avatar-wrapper">
+                                        <div className="member-avatar">{m.avatar}</div>
+                                    </div>
+                                    <div className="member-info">
+                                        <span className="member-name">{m.name}</span>
+                                        <span className="member-status">
+                                            {isExempt ? '면제 (₩ 0)' : `₩ ${amountPerPerson.toLocaleString()}`}
+                                        </span>
+                                    </div>
+                                    <div className="member-action">
+                                        {isExempt ? <Check size={20} strokeWidth={3} /> : <div className="empty-circle"></div>}
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="rescue-summary-box">
+                        <div className="summary-row">
+                            <span>남은 결제 인원</span>
+                            <strong>{payingMembersCount}명</strong>
+                        </div>
+                        <div className="summary-row total">
+                            <span>1인당 부담금</span>
+                            <strong className="final-amount">₩ {amountPerPerson.toLocaleString()}</strong>
+                        </div>
+                    </div>
+
+                    <div className="rescue-action-footer">
+                        {saveStatus === 'success' && !isMobile ? (
+                            <div className="save-success-badge">
+                                <Check size={18} strokeWidth={4} />
+                                <span>정산 요청 완료!</span>
+                            </div>
+                        ) : (
+                            <button
+                                className={`request-send-btn premium-gradient ${isSaving ? 'disabled' : ''}`}
+                                onClick={() => {
+                                    if (isMobile) setMobileActiveView('RESULTS');
+                                    handleSendRequest();
+                                }}
+                                disabled={isSaving || payingMembersCount === 0 || saveStatus === 'success'}
+                            >
+                                {isSaving ? (
+                                    <>
+                                        <Loader2 className="animate-spin" size={20} />
+                                        <span>보내는 중...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span>정산 요청 보내기</span>
+                                        <ChevronRight size={20} strokeWidth={3} />
+                                    </>
+                                )}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const renderActiveHub = () => {
+        const showMobileResults = isMobile && mobileActiveView === 'RESULTS';
+
+        const renderCurrentHub = () => {
+            switch (splitMode) {
+                case 'EQUAL': return renderEqualHub();
+                case 'RESCUE': return renderRescueHub();
+                case 'RANDOM':
+                default: return renderRouletteHub();
+            }
+        };
+
+        return (
+            <div className="unified-hub-card glass-panel">
+                {!isMobile && renderStatCards()}
+                {!isMobile && <div className="hub-divider"></div>}
+                <div className="hub-content-area">
+                    {showMobileResults ? (
+                        <div className="mobile-inline-results">
+                            <button className="back-to-hub-btn" onClick={() => {
+                                setMobileActiveView('HUB');
+                                setSaveStatus(null);
+                                setRandomSplits([]);
+                                setHasCalculatedEqual(false);
+                            }}>
+                                <ChevronLeft size={18} />
+                                <span>뒤로가기</span>
+                            </button>
+                            {renderUnifiedResults()}
+                        </div>
+                    ) : (
+                        renderCurrentHub()
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    const handleAmountChange = (e) => {
+        let val = e.target.value.replace(/[^0-9]/g, ''); // 숫자만 허용
+        if (val === '') val = '0';
+        setAmount(parseInt(val, 10));
+    };
+
+    const renderStatCards = () => (
+        <div className="dashboard-stats-grid">
+            <div className="stat-main-card glass-panel">
+                <div className="stat-label">TOTAL SPENT</div>
+                <div
+                    className="stat-value editable-amount-wrapper"
+                    onClick={() => amountInputRef.current?.focus()}
+                >
+                    <span className="currency-symbol">₩</span>
+                    <input
+                        ref={amountInputRef}
+                        type="text"
+                        inputMode="numeric"
+                        className="editable-amount-input"
+                        value={amount.toLocaleString()}
+                        onChange={handleAmountChange}
+                        maxLength="9"
+                    />
+                    <Edit3 className="edit-icon" size={24} strokeWidth={2.5} />
+                </div>
+                <div className="avatars-row">
+                    {members.map(m => (
+                        <div key={m.id} className="mini-avatar"><span>{m.avatar}</span></div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+
+
+    // --- Main Layout Wrappers ---
+
+
+    // --- Main Layout Wrappers ---
+
+    const renderMobileLayout = () => (
+        <div className="mobile-view-wrapper">
+            {/* 고정된 모바일 전용 헤더 (Group Detail Page와 스타일 통일) */}
+            <header className="mobile-header">
+                <div className="header-title-area">
+                    <span className="header-group-name">
+                        한강 나들이 모임 <ChevronDown size={20} color="white" />
+                    </span>
+                </div>
+                <div className="header-actions">
+                    <NotificationDropdown iconColor="white" />
+                    <GroupContextMenu iconColor="white" groupId={id || 1} groupName="한강 나들이 모임" extraActions={extraActions} />
+                </div>
+            </header>
+
+            {/* 고정된 상단 요약 섹션 */}
+            <section className="mobile-sticky-summary">
+                <div className="summary-content-wrap">
+                    <div className="summary-label">TOTAL SPENT</div>
+                    <div
+                        className="summary-amount-editable"
+                        onClick={() => amountInputRef.current?.focus()}
+                    >
+                        <span className="currency">₩</span>
+                        <input
+                            ref={amountInputRef}
+                            type="text"
+                            inputMode="numeric"
+                            className="amount-input"
+                            value={amount.toLocaleString()}
+                            onChange={handleAmountChange}
+                            maxLength="9"
+                        />
+                        <Edit3 size={20} color="white" className="edit-icon" />
+                    </div>
+                    <div className="summary-avatars">
+                        {members.map(m => (
+                            <div key={m.id} className="mini-avatar"><span>{m.avatar}</span></div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+
+            {/* 위로 스크롤되는 카드 섹션 */}
+            <div className="mobile-scrolling-sheet">
+                <div className="sheet-content">
+                    <ModeNavigation />
+                    <div className="hub-mount">
+                        {renderActiveHub()}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+
+    const renderWebLayout = () => (
+        <div className="web-view-wrapper">
+            <header className="detail-header web-only-flex">
+                <div className="header-actions">
+                    <NotificationDropdown />
+                    <GroupContextMenu groupId={id || 1} groupName="한강 나들이 모임" extraActions={extraActions} />
+                </div>
+            </header>
+
+            <header className="timeline-header web-only-header">
+                <div className="timeline-header-top">
+                    <div className="timeline-header-left">
+                        <div className="title-group-container" style={{ position: 'relative' }}>
+                            <div className="title-group" onClick={() => setIsGroupModalOpen(!isGroupModalOpen)} style={{ cursor: 'pointer' }}>
+                                <h1 className="header-title">
+                                    <span className="header-title-text">한강 나들이 모임</span>
+                                    {isGroupModalOpen ? <ChevronUp size={20} className="chevron-down-icon" /> : <ChevronDown size={20} className="chevron-down-icon" />}
+                                </h1>
+                            </div>
+                            {renderGroupDropdown()}
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div className="web-mode-nav-wrapper">
+                <ModeNavigation />
+            </div>
+
+            <div className="web-content-grid">
+                <div className="grid-left-col">
+                    {renderActiveHub()}
+                </div>
+                <div className="grid-right-col">
+                    {renderUnifiedResults()}
+                </div>
+            </div>
+        </div>
+    );
+
+    const renderGroupDropdown = () => {
+        if (!isGroupModalOpen) return null;
+
+        const mockGroups = [
+            { id: 1, name: '한강 나들이 모임' },
+            { id: 2, name: '동창회' },
+            { id: 3, name: '우리 가족' }
+        ];
+
+        return (
+            <>
+                <div className="dropdown-overlay" onClick={() => setIsGroupModalOpen(false)} />
+                <div className="group-dropdown-menu">
+                    {mockGroups.map(group => (
+                        <div
+                            key={group.id}
+                            className={`dropdown-item ${group.id === 1 ? 'active' : ''}`}
+                            onClick={() => {
+                                if (group.id !== 1) navigate(`/groups/${group.id}`);
+                                setIsGroupModalOpen(false);
+                            }}
+                        >
+                            {group.name}
+                        </div>
+                    ))}
+                </div>
+            </>
+        );
+    };
+
+    return (
+        <div className="split-expense-container ultimate-responsive">
+            <div className="bg-decorations">
+            </div>
+
+            {isMobile ? renderMobileLayout() : renderWebLayout()}
+        </div>
     );
 };
 

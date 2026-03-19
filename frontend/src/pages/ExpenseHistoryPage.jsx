@@ -1,58 +1,205 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import PageShell from '../components/layout/PageShell';
+import {
+    Bed,
+    Car,
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    Coffee,
+    Receipt,
+    ShoppingBag,
+    Ticket,
+    Utensils,
+} from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
-import Card from '../components/ui/Card';
-import Button from '../components/ui/Button';
 import {
     getMeetingTransactionCalendar,
     getMeetingTransactions,
 } from '../api/accounts';
+import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail } from '../api/meetings';
-import { formatMoney } from '../lib/formatters';
-import {
-    getTransactionTypeLabel,
-    groupTransactionsByDate,
-    isDepositTransaction,
-    TRANSACTION_TYPE_OPTIONS,
-} from '../lib/transactions';
+import { formatNumber } from '../lib/formatters';
+import { isDepositTransaction } from '../lib/transactions';
+import charHighfive from '../assets/char-highfive.png';
+import './ExpenseHistoryPage.css';
+
+const CATEGORY_PRESETS = [
+    { name: '전체', icon: null },
+    { name: '식사', icon: <Utensils size={14} /> },
+    { name: '카페', icon: <Coffee size={14} /> },
+    { name: '교통', icon: <Car size={14} /> },
+    { name: '숙소', icon: <Bed size={14} /> },
+    { name: '관광', icon: <Ticket size={14} /> },
+    { name: '쇼핑', icon: <ShoppingBag size={14} /> },
+    { name: '기타', icon: <Receipt size={14} /> },
+];
+
+function toMonthDayLabel(dateValue) {
+    if (!dateValue) {
+        return '-';
+    }
+
+    const parsedDate = new Date(`${dateValue}T00:00:00`);
+    if (Number.isNaN(parsedDate.getTime())) {
+        return dateValue;
+    }
+
+    return `${parsedDate.getMonth() + 1}/${parsedDate.getDate()}`;
+}
+
+function buildCalendarDays(year, month, calendarItems) {
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const calendarMap = new Map(
+        calendarItems.map((item) => [toMonthDayLabel(item.date), item]),
+    );
+
+    return Array.from({ length: daysInMonth }, (_, index) => {
+        const date = index + 1;
+        const dateKey = `${month}/${date}`;
+        const current = calendarMap.get(dateKey);
+        const today = new Date();
+
+        return {
+            date,
+            hasExpense: Boolean(current),
+            income: current?.depositAmount ? formatNumber(current.depositAmount) : null,
+            expense: current?.withdrawalAmount ? formatNumber(current.withdrawalAmount) : null,
+            isToday:
+                today.getFullYear() === year
+                && today.getMonth() + 1 === month
+                && today.getDate() === date,
+            dateStr: current ? dateKey : null,
+        };
+    });
+}
+
+function getCategoryName(transaction) {
+    return transaction.categoryName || '기타';
+}
+
+function getCategoryIcon(category) {
+    switch (category) {
+    case '식사':
+        return <Utensils size={24} />;
+    case '카페':
+        return <Coffee size={24} />;
+    case '교통':
+        return <Car size={24} />;
+    case '숙소':
+        return <Bed size={24} />;
+    case '관광':
+        return <Ticket size={24} />;
+    case '쇼핑':
+        return <ShoppingBag size={24} />;
+    default:
+        return <Receipt size={24} />;
+    }
+}
+
+function getIconClass(category) {
+    switch (category) {
+    case '카페':
+        return 'cafe';
+    case '식사':
+        return 'meal';
+    case '교통':
+        return 'transport';
+    case '숙소':
+        return 'accommodation';
+    case '관광':
+        return 'tour';
+    case '쇼핑':
+        return 'shopping';
+    default:
+        return 'etc';
+    }
+}
+
+function buildExpenseGroups(transactions) {
+    const grouped = new Map();
+
+    transactions.forEach((transaction, index) => {
+        const dateKey = toMonthDayLabel(transaction.transactionDate);
+        const item = {
+            id: `${transaction.transactionDate || 'date'}-${transaction.transactionTime || 'time'}-${index}`,
+            category: getCategoryName(transaction),
+            name: transaction.transactionSummary || transaction.merchantName || '지출 내역',
+            time: (transaction.transactionTime || '--:--').slice(0, 5),
+            amount: formatNumber(transaction.transactionBalance || 0),
+            balance: formatNumber(transaction.transactionAfterBalance || 0),
+            isDeposit: isDepositTransaction(transaction.transactionType),
+            detail: transaction.transactionSummary || transaction.merchantName || '',
+        };
+
+        if (!grouped.has(dateKey)) {
+            grouped.set(dateKey, []);
+        }
+
+        grouped.get(dateKey).push(item);
+    });
+
+    return Array.from(grouped.entries()).map(([date, items]) => ({ date, items }));
+}
 
 const ExpenseHistoryPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const [meetingName, setMeetingName] = useState('');
-    const [currentDate, setCurrentDate] = useState(() => new Date());
-    const [transactionType, setTransactionType] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('');
-    const [transactions, setTransactions] = useState([]);
+    const [activeCategory, setActiveCategory] = useState('전체');
+    const [transactionType, setTransactionType] = useState('전체');
+    const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+    const [selectedDate, setSelectedDate] = useState(() => new Date().getDate());
+    const [meetingName, setMeetingName] = useState('모임');
+    const [meetingBalance, setMeetingBalance] = useState(0);
     const [calendarItems, setCalendarItems] = useState([]);
+    const [transactions, setTransactions] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
+    const [visibleGroupsCount, setVisibleGroupsCount] = useState(2);
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth() + 1);
+    const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
+    const [isYearPickerOpen, setIsYearPickerOpen] = useState(false);
+    const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+    const groupRefs = useRef({});
+    const loadMoreRef = useRef(null);
 
-    const year = String(currentDate.getFullYear());
-    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (!event.target.closest('.type-selector-container')) {
+                setIsTypeDropdownOpen(false);
+            }
+            if (!event.target.closest('.year-picker-wrap')) {
+                setIsYearPickerOpen(false);
+            }
+            if (!event.target.closest('.month-picker-wrap')) {
+                setIsMonthPickerOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     useEffect(() => {
         let isMounted = true;
 
-        async function loadMeetingTransactions() {
+        async function loadMeetingData() {
             setIsLoading(true);
             setErrorMessage('');
 
             try {
-                const [detailResponse, transactionsResponse, calendarResponse] = await Promise.all([
+                const [detailResponse, dashboardResponse, transactionsResponse, calendarResponse] = await Promise.all([
                     getMeetingDetail(id),
+                    getMeetingDashboard(id),
                     getMeetingTransactions(id, {
-                        year,
-                        month,
-                        transactionType,
-                        category: selectedCategory,
+                        year: String(currentYear),
+                        month: String(currentMonth).padStart(2, '0'),
                     }),
                     getMeetingTransactionCalendar(id, {
-                        year,
-                        month,
+                        year: String(currentYear),
+                        month: String(currentMonth).padStart(2, '0'),
                     }),
                 ]);
 
@@ -60,12 +207,13 @@ const ExpenseHistoryPage = () => {
                     return;
                 }
 
-                setMeetingName(detailResponse?.title || '');
+                setMeetingName(detailResponse?.title || '모임');
+                setMeetingBalance(Number(dashboardResponse?.meetingSummary?.balance || 0));
                 setTransactions(Array.isArray(transactionsResponse) ? transactionsResponse : []);
                 setCalendarItems(Array.isArray(calendarResponse) ? calendarResponse : []);
             } catch (error) {
                 if (isMounted) {
-                    setErrorMessage(error.message || '모임 거래 내역을 불러오지 못했습니다.');
+                    setErrorMessage(error.message || '모임 지출 내역을 불러오지 못했습니다.');
                 }
             } finally {
                 if (isMounted) {
@@ -74,29 +222,37 @@ const ExpenseHistoryPage = () => {
             }
         }
 
-        loadMeetingTransactions();
+        loadMeetingData();
 
         return () => {
             isMounted = false;
         };
-    }, [id, month, selectedCategory, transactionType, year]);
+    }, [currentMonth, currentYear, id]);
 
-    const categoryOptions = useMemo(() => {
-        const categories = transactions
-            .map((transaction) => transaction.categoryName)
-            .filter(Boolean);
-        const unique = Array.from(new Set(categories));
+    const categories = useMemo(() => {
+        const existingCategories = new Set(transactions.map(getCategoryName));
 
-        if (selectedCategory && !unique.includes(selectedCategory)) {
-            unique.unshift(selectedCategory);
-        }
+        return CATEGORY_PRESETS.filter((category) =>
+            category.name === '전체' || existingCategories.has(category.name),
+        );
+    }, [transactions]);
 
-        return unique;
-    }, [selectedCategory, transactions]);
+    const filteredTransactions = useMemo(() => {
+        return transactions.filter((transaction) => {
+            const categoryName = getCategoryName(transaction);
+            const categoryMatch = activeCategory === '전체' || categoryName === activeCategory;
+            const typeMatch =
+                transactionType === '전체'
+                || (transactionType === '입금' && isDepositTransaction(transaction.transactionType))
+                || (transactionType === '출금' && !isDepositTransaction(transaction.transactionType));
 
-    const groupedTransactions = useMemo(
-        () => groupTransactionsByDate(transactions),
-        [transactions],
+            return categoryMatch && typeMatch;
+        });
+    }, [activeCategory, transactionType, transactions]);
+
+    const filteredExpenses = useMemo(
+        () => buildExpenseGroups(filteredTransactions),
+        [filteredTransactions],
     );
 
     const monthlyWithdrawal = useMemo(
@@ -104,184 +260,351 @@ const ExpenseHistoryPage = () => {
         [calendarItems],
     );
 
-    const monthlyDeposit = useMemo(
-        () => calendarItems.reduce((sum, item) => sum + Number(item.depositAmount || 0), 0),
-        [calendarItems],
+    const calendarDays = useMemo(
+        () => buildCalendarDays(currentYear, currentMonth, calendarItems),
+        [calendarItems, currentMonth, currentYear],
     );
 
-    const shiftMonth = (offset) => {
-        setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + offset, 1));
+    const emptyStartDays = useMemo(() => {
+        const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay();
+        return Array(firstDay).fill(null);
+    }, [currentMonth, currentYear]);
+
+    const loadMoreGroups = useCallback(() => {
+        if (visibleGroupsCount >= filteredExpenses.length) {
+            return;
+        }
+
+        setIsLoadingMore(true);
+        window.setTimeout(() => {
+            setVisibleGroupsCount((prev) => prev + 1);
+            setIsLoadingMore(false);
+        }, 500);
+    }, [filteredExpenses.length, visibleGroupsCount]);
+
+    useEffect(() => {
+        setVisibleGroupsCount(2);
+    }, [activeCategory, currentMonth, currentYear, transactionType]);
+
+    useEffect(() => {
+        if (!loadMoreRef.current) {
+            return undefined;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting && !isLoadingMore) {
+                    loadMoreGroups();
+                }
+            },
+            { threshold: 0.1 },
+        );
+
+        observer.observe(loadMoreRef.current);
+        return () => observer.disconnect();
+    }, [isLoadingMore, loadMoreGroups]);
+
+    const displayedGroups = useMemo(
+        () => filteredExpenses.slice(0, visibleGroupsCount),
+        [filteredExpenses, visibleGroupsCount],
+    );
+
+    const selectTransactionType = (type) => {
+        setTransactionType(type);
+        setIsTypeDropdownOpen(false);
     };
 
+    const handlePrevMonth = () => {
+        if (currentMonth === 1) {
+            setCurrentMonth(12);
+            setCurrentYear((prev) => prev - 1);
+            return;
+        }
+
+        setCurrentMonth((prev) => prev - 1);
+    };
+
+    const handleNextMonth = () => {
+        if (currentMonth === 12) {
+            setCurrentMonth(1);
+            setCurrentYear((prev) => prev + 1);
+            return;
+        }
+
+        setCurrentMonth((prev) => prev + 1);
+    };
+
+    const scrollToDate = (dateStr) => {
+        const element = groupRefs.current[dateStr];
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
+    const renderStickyHeader = () => (
+        <div className="dynamic-sticky-header visible">
+            <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white' }}>
+                {meetingName} <ChevronDown size={20} color="white" />
+            </div>
+            <div className="header-actions">
+                <NotificationDropdown iconColor="white" />
+                <GroupContextMenu iconColor="white" groupId={id} groupName={meetingName} />
+            </div>
+        </div>
+    );
+
     return (
-        <PageShell
-            title="모임 지출 내역"
-            backTo={`/groups/${id}`}
-            actions={(
-                <>
+        <div className="expense-history-container">
+            <header className="detail-header desktop-only-flex">
+                <div className="header-actions">
                     <NotificationDropdown />
                     <GroupContextMenu groupId={id} groupName={meetingName} />
-                </>
-            )}
-        >
-            <div className="integration-stack">
-                {errorMessage && <div className="integration-error">{errorMessage}</div>}
+                </div>
+            </header>
 
-                <Card className="integration-card">
-                    <div className="integration-card__header">
-                        <div>
-                            <h2 className="integration-card__title">{meetingName || '모임 계좌'}</h2>
-                            <p className="integration-card__description">
-                                모임 공용 계좌 거래와 달력 집계를 같은 화면에서 확인합니다.
-                            </p>
-                        </div>
-                        <div className="integration-inline">
-                            <button type="button" onClick={() => shiftMonth(-1)}>
-                                <ChevronLeft size={18} />
-                            </button>
-                            <strong className="integration-section-title">{`${year}년 ${Number(month)}월`}</strong>
-                            <button type="button" onClick={() => shiftMonth(1)}>
-                                <ChevronRight size={18} />
-                            </button>
-                        </div>
-                    </div>
+            <div className="mobile-only">{renderStickyHeader()}</div>
 
-                    <div className="integration-stats">
-                        <div className="integration-stat">
-                            <span className="integration-stat__label">월 입금 합계</span>
-                            <strong className="integration-stat__value">{formatMoney(monthlyDeposit)}</strong>
+            <div className="page-layout-wrapper">
+                <aside className="sidebar-content">
+                    <section className="summary-card">
+                        <div className="card-top-info">
+                            <div className="card-title-area">
+                                <div className="card-header-group desktop-only">
+                                    <div className="group-selector-header">
+                                        <span className="group-name">{meetingName}</span>
+                                    </div>
+                                </div>
+                                <span className="card-info-badge">실시간 계좌 연동</span>
+                            </div>
                         </div>
-                        <div className="integration-stat">
-                            <span className="integration-stat__label">월 출금 합계</span>
-                            <strong className="integration-stat__value">{formatMoney(monthlyWithdrawal)}</strong>
-                        </div>
-                        <div className="integration-stat">
-                            <span className="integration-stat__label">거래 건수</span>
-                            <strong className="integration-stat__value">{transactions.length}건</strong>
-                        </div>
-                    </div>
-                </Card>
 
-                <Card className="integration-card">
-                    <div className="integration-inline">
-                        {TRANSACTION_TYPE_OPTIONS.map((option) => (
-                            <button
-                                key={option.value || 'all'}
-                                type="button"
-                                className={transactionType === option.value ? 'integration-chip' : 'integration-chip integration-chip--muted'}
-                                onClick={() => setTransactionType(option.value)}
+                        <div className="summary-title">{`${currentYear}년 ${currentMonth}월 총 소비`}</div>
+                        <div className="summary-amount">
+                            <span>₩</span>
+                            {formatNumber(monthlyWithdrawal)}
+                        </div>
+                        <div className="summary-balance">
+                            {`통장 잔고: ₩${formatNumber(meetingBalance)}`}
+                        </div>
+
+                        <img src={charHighfive} alt="Character" className="card-char-illustration" />
+                    </section>
+
+                    <section className="spending-calendar">
+                        <div className="calendar-header">
+                            <div className="month-selector">
+                                <button onClick={handlePrevMonth} className="month-btn" type="button">
+                                    <ChevronLeft size={16} color="#AAA" />
+                                </button>
+                                <div className="picker-container">
+                                    <div className="year-picker-wrap">
+                                        <span
+                                            className="calendar-year-label"
+                                            onClick={() => {
+                                                setIsYearPickerOpen((prev) => !prev);
+                                                setIsMonthPickerOpen(false);
+                                            }}
+                                        >
+                                            {currentYear}년
+                                        </span>
+                                        {isYearPickerOpen && (
+                                            <div className="picker-dropdown year-dropdown">
+                                                {Array.from({ length: 11 }, (_, index) => currentYear - 5 + index).map((year) => (
+                                                    <div
+                                                        key={year}
+                                                        className={`picker-item ${currentYear === year ? 'active' : ''}`}
+                                                        onClick={() => {
+                                                            setCurrentYear(year);
+                                                            setIsYearPickerOpen(false);
+                                                        }}
+                                                    >
+                                                        {year}년
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="month-picker-wrap">
+                                        <span
+                                            className="calendar-month-label"
+                                            onClick={() => {
+                                                setIsMonthPickerOpen((prev) => !prev);
+                                                setIsYearPickerOpen(false);
+                                            }}
+                                        >
+                                            {currentMonth}월
+                                        </span>
+                                        {isMonthPickerOpen && (
+                                            <div className="picker-dropdown month-dropdown">
+                                                {Array.from({ length: 12 }, (_, index) => index + 1).map((month) => (
+                                                    <div
+                                                        key={month}
+                                                        className={`picker-item ${currentMonth === month ? 'active' : ''}`}
+                                                        onClick={() => {
+                                                            setCurrentMonth(month);
+                                                            setIsMonthPickerOpen(false);
+                                                        }}
+                                                    >
+                                                        {month}월
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                                <button onClick={handleNextMonth} className="month-btn" type="button">
+                                    <ChevronRight size={16} color="#AAA" />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="calendar-grid">
+                            {['일', '월', '화', '수', '목', '금', '토'].map((label) => (
+                                <div key={label} className="grid-label">
+                                    {label}
+                                </div>
+                            ))}
+                            {emptyStartDays.map((_, index) => (
+                                <div key={`empty-${index}`} className="grid-empty" />
+                            ))}
+                            {calendarDays.map((day) => (
+                                <div
+                                    key={day.date}
+                                    className={`grid-day-item ${day.isToday ? 'today' : ''} ${day.hasExpense ? 'has-expense' : ''} ${selectedDate === day.date ? 'selected' : ''} ${!day.hasExpense ? 'disabled' : ''}`}
+                                    onClick={() => {
+                                        if (!day.hasExpense) {
+                                            return;
+                                        }
+
+                                        setSelectedDate(day.date);
+                                        if (day.dateStr) {
+                                            scrollToDate(day.dateStr);
+                                        }
+                                    }}
+                                >
+                                    <div className="date-circle">{day.date}</div>
+                                    <div className="daily-amounts-box">
+                                        {day.income && <div className="daily-income">+{day.income}</div>}
+                                        {day.expense && <div className="daily-expense">-{day.expense}</div>}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                </aside>
+
+                <main className="main-content">
+                    <div className="transaction-filters">
+                        <div className="type-selector-container">
+                            <div
+                                className="type-selector-header"
+                                onClick={() => setIsTypeDropdownOpen((prev) => !prev)}
                             >
-                                {option.label}
+                                <span>{transactionType}</span>
+                                <ChevronDown size={16} className={isTypeDropdownOpen ? 'rotate' : ''} />
+                            </div>
+                            {isTypeDropdownOpen && (
+                                <div className="type-dropdown-menu">
+                                    {['전체', '입금', '출금'].map((type) => (
+                                        <div
+                                            key={type}
+                                            className={`type-dropdown-item ${transactionType === type ? 'active' : ''}`}
+                                            onClick={() => selectTransactionType(type)}
+                                        >
+                                            {type}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="category-chip-row">
+                        {categories.map((category) => (
+                            <button
+                                key={category.name}
+                                type="button"
+                                className={`category-chip ${activeCategory === category.name ? 'active' : ''}`}
+                                onClick={() => setActiveCategory(category.name)}
+                            >
+                                {category.icon}
+                                <span>{category.name}</span>
                             </button>
                         ))}
                     </div>
 
-                    {categoryOptions.length > 0 && (
-                        <div className="integration-inline">
-                            <button
-                                type="button"
-                                className={selectedCategory === '' ? 'integration-chip' : 'integration-chip integration-chip--muted'}
-                                onClick={() => setSelectedCategory('')}
+                    <section className="expense-list">
+                        {errorMessage && <div className="empty-state">{errorMessage}</div>}
+                        {!errorMessage && isLoading && (
+                            <div className="empty-state">지출 내역을 불러오는 중입니다.</div>
+                        )}
+
+                        {!errorMessage && !isLoading && displayedGroups.map((group) => (
+                            <div
+                                key={group.date}
+                                className="expense-group"
+                                ref={(element) => {
+                                    groupRefs.current[group.date] = element;
+                                }}
                             >
-                                전체 카테고리
-                            </button>
-                            {categoryOptions.map((category) => (
-                                <button
-                                    key={category}
-                                    type="button"
-                                    className={selectedCategory === category ? 'integration-chip' : 'integration-chip integration-chip--muted'}
-                                    onClick={() => setSelectedCategory(category)}
-                                >
-                                    {category}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </Card>
+                                <div className="group-date">{group.date}</div>
 
-                <div className="integration-grid integration-grid--2">
-                    <Card className="integration-card">
-                        <h3 className="integration-card__title">달력 집계</h3>
-                        {calendarItems.length === 0 ? (
-                            <div className="integration-empty">달력 집계 데이터가 없습니다.</div>
-                        ) : (
-                            <div className="integration-list">
-                                {calendarItems.map((item) => (
-                                    <div key={item.date} className="integration-list-item">
-                                        <div className="integration-list-item__content">
-                                            <strong className="integration-list-item__title">{item.date}</strong>
-                                            <span className="integration-list-item__meta">
-                                                입금 {formatMoney(item.depositAmount)} · 출금 {formatMoney(item.withdrawalAmount)}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </Card>
+                                {group.items.map((item) => (
+                                    <div key={item.id} className="expense-item-wrapper">
+                                        <div className="expense-item">
+                                            <div className={`icon-box ${getIconClass(item.category)}`}>
+                                                {getCategoryIcon(item.category)}
+                                            </div>
+                                            <div className="item-info">
+                                                <div className="item-name">{item.name}</div>
+                                                <div className="item-date">{item.time}</div>
+                                            </div>
 
-                    <Card className="integration-card">
-                        <h3 className="integration-card__title">거래 목록</h3>
-                        {isLoading && <div className="integration-note">거래 내역을 불러오는 중입니다.</div>}
-
-                        {!isLoading && groupedTransactions.length === 0 && (
-                            <div className="integration-empty">선택한 조건의 거래가 없습니다.</div>
-                        )}
-
-                        {!isLoading && groupedTransactions.length > 0 && (
-                            <div className="integration-list">
-                                {groupedTransactions.map((group) => (
-                                    <div key={group.date} className="integration-stack">
-                                        <strong className="integration-section-title">{group.date}</strong>
-                                        {group.items.map((transaction, index) => (
-                                            <div
-                                                key={`${transaction.transactionDate}-${transaction.transactionTime}-${index}`}
-                                                className="integration-list-item"
-                                            >
-                                                <div className="integration-list-item__content">
-                                                    <strong className="integration-list-item__title">
-                                                        {transaction.transactionSummary || transaction.merchantName || '거래'}
-                                                    </strong>
-                                                    <span className="integration-list-item__meta">
-                                                        {`${getTransactionTypeLabel(transaction.transactionType)} · ${transaction.transactionTime || '--:--:--'}`}
-                                                    </span>
-                                                    {(transaction.categoryName || transaction.merchantName) && (
-                                                        <span className="integration-list-item__meta">
-                                                            {[transaction.categoryName, transaction.merchantName]
-                                                                .filter(Boolean)
-                                                                .join(' · ')}
-                                                        </span>
-                                                    )}
+                                            <div className="item-amount-col">
+                                                <div className={`item-amount ${item.isDeposit ? 'deposit' : ''}`}>
+                                                    <span>{item.isDeposit ? '+' : '-'} ₩</span>
+                                                    {item.amount}
                                                 </div>
+                                                <div className="item-after-balance">잔액 ₩{item.balance}</div>
+                                            </div>
+                                        </div>
 
-                                                <div className="integration-list-item__content" style={{ alignItems: 'flex-end' }}>
-                                                    <strong className="integration-list-item__value">
-                                                        {formatMoney(transaction.transactionBalance)}
-                                                    </strong>
-                                                    <span className="integration-list-item__meta">
-                                                        거래 후 잔액 {formatMoney(transaction.transactionAfterBalance)}
+                                        {!item.isDeposit && (
+                                            <div
+                                                className="sub-row"
+                                                onClick={() => navigate(`/timeline?groupId=${id}`)}
+                                            >
+                                                <div className="sub-info">
+                                                    타임라인 새기러가기
+                                                    <span className="action-arrow-wrap">
+                                                        <ChevronRight size={12} color="#666" />
                                                     </span>
-                                                    {!isDepositTransaction(transaction.transactionType) && (
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            onClick={() => navigate(`/timeline?groupId=${id}`)}
-                                                        >
-                                                            타임라인 보기
-                                                        </Button>
-                                                    )}
                                                 </div>
                                             </div>
-                                        ))}
+                                        )}
                                     </div>
                                 ))}
                             </div>
+                        ))}
+
+                        {!errorMessage && visibleGroupsCount < filteredExpenses.length && (
+                            <div className="load-more-sentinel" ref={loadMoreRef}>
+                                {isLoadingMore && (
+                                    <div className="infinite-scroll-dots">
+                                        <span />
+                                        <span />
+                                        <span />
+                                    </div>
+                                )}
+                            </div>
                         )}
-                    </Card>
-                </div>
+
+                        {!errorMessage && !isLoading && filteredExpenses.length === 0 && (
+                            <div className="empty-state">지출 내역이 없습니다.</div>
+                        )}
+                    </section>
+                </main>
             </div>
-        </PageShell>
+        </div>
     );
 };
 
