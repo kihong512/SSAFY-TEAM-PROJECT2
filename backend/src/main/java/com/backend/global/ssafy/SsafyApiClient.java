@@ -153,6 +153,24 @@ public class SsafyApiClient {
                 .toList();
     }
 
+    public List<DemandDepositAccountItem> inquireDemandDepositAccountList(String userKey) {
+        JsonNode root = postForNode("/edu/demandDeposit/inquireDemandDepositAccountList", withHeader(userKey, Map.of()));
+        JsonNode listNode = read(root, "REC.list");
+        if (listNode == null || !listNode.isArray()) {
+            return List.of();
+        }
+        return java.util.stream.StreamSupport.stream(listNode.spliterator(), false)
+                .map(item -> new DemandDepositAccountItem(
+                        firstText(item, "accountNo"),
+                        firstText(item, "bankCode"),
+                        firstText(item, "bankName"),
+                        firstText(item, "accountName"),
+                        firstLong(item, "accountBalance"),
+                        firstText(item, "accountExpiryDate")
+                ))
+                .toList();
+    }
+
     private <T> T postForObject(String path, Object body, Class<T> responseType) {
         JsonNode root = postForNode(path, body);
         try {
@@ -304,6 +322,16 @@ public class SsafyApiClient {
             Long transactionBalance,
             Long transactionAfterBalance,
             String transactionSummary
+    ) {
+    }
+
+    public record DemandDepositAccountItem(
+            String accountNo,
+            String bankCode,
+            String bankName,
+            String accountName,
+            Long accountBalance,
+            String accountExpiryDate
     ) {
     }
 }
