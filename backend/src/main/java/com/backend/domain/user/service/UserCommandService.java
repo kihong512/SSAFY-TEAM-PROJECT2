@@ -2,8 +2,10 @@ package com.backend.domain.user.service;
 
 import com.backend.domain.auth.service.SocialUserInfo;
 import com.backend.domain.user.entity.User;
+import com.backend.domain.user.event.UserRegisteredEvent;
 import com.backend.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserCommandService {
 
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public User upsertSocialUser(SocialUserInfo socialUserInfo, String userKey) {
@@ -37,6 +40,8 @@ public class UserCommandService {
                 socialUserInfo.provider(),
                 socialUserInfo.providerId()
         );
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+        eventPublisher.publishEvent(new UserRegisteredEvent(savedUser.getUserId(), savedUser.getUserKey()));
+        return savedUser;
     }
 }

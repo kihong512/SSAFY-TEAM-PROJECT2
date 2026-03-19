@@ -171,6 +171,12 @@ public class SsafyApiClient {
                 .toList();
     }
 
+    public void createDemandDepositAccount(String userKey, String accountTypeId) {
+        postForNode("/edu/demandDeposit/createDemandDepositAccount", withHeader(userKey, Map.of(
+                "accountTypeId", accountTypeId
+        )));
+    }
+
     private <T> T postForObject(String path, Object body, Class<T> responseType) {
         JsonNode root = postForNode(path, body);
         try {
