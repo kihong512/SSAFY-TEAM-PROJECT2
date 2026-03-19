@@ -125,7 +125,7 @@ const ProfilePage = () => {
                         <div className="settings-item border-none">
                             <div className="item-icon-wrapper text-danger"><UserX size={20} /></div>
                             <div className="item-content">
-                                <h4>회원 탈퇴</h4>
+                                <h4>회원 탈퇴!</h4>
                             </div>
                         </div>
                     </Card>
