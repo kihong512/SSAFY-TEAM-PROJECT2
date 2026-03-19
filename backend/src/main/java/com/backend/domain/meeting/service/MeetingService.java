@@ -153,9 +153,6 @@ public class MeetingService {
         if (!account.getUser().getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_OWNED);
         }
-        if (!account.isVerified()) {
-            throw new BusinessException(ErrorCode.ACCOUNT_NOT_VERIFIED);
-        }
         return account;
     }
 

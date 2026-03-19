@@ -50,44 +50,49 @@ public class Account extends BaseTimeEntity {
     @Column(nullable = false, length = 3)
     private String currency;
 
-    @Column(nullable = false)
-    private boolean isVerified; // 1원 인증 여부
-
     @Column(nullable = false, length = 20)
     private String status; // ACTIVE, DELETED
 
     @Builder
-    private Account(User user, String accountNo, String bankCode, String bankName, String accountName, Long accountBalance, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate, String currency) {
+    private Account(
+            User user,
+            String bankCode,
+            String bankName,
+            String accountNo,
+            String accountName,
+            Long accountBalance,
+            Long dailyTransferLimit,
+            Long oneTimeTransferLimit,
+            String accountExpiryDate,
+            String currency
+    ) {
         this.user = user;
-        this.accountNo = accountNo;
         this.bankCode = bankCode;
         this.bankName = bankName;
+        this.accountNo = accountNo;
         this.accountName = accountName;
         this.accountBalance = accountBalance != null ? accountBalance : 0L;
-        this.dailyTransferLimit = dailyTransferLimit;
-        this.oneTimeTransferLimit = oneTimeTransferLimit;
+        this.dailyTransferLimit = dailyTransferLimit != null ? dailyTransferLimit : 1_000_000L;
+        this.oneTimeTransferLimit = oneTimeTransferLimit != null ? oneTimeTransferLimit : 1_000_000L;
         this.accountExpiryDate = accountExpiryDate;
         this.currency = currency != null ? currency : "KRW";
-        this.isVerified = false;
         this.status = "ACTIVE";
     }
 
-    public static Account create(User user, String accountNo, String bankCode, String bankName, String accountName, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate) {
+    public static Account create(User user, String accountNo, String bankCode, String bankName, String accountName, Long accountBalance, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate) {
         return Account.builder()
                 .user(user)
-                .accountNo(accountNo)
                 .bankCode(bankCode)
                 .bankName(bankName)
+                .accountNo(accountNo)
                 .accountName(accountName)
+                .accountBalance(accountBalance)
                 .dailyTransferLimit(dailyTransferLimit)
                 .oneTimeTransferLimit(oneTimeTransferLimit)
                 .accountExpiryDate(accountExpiryDate)
                 .build();
     }
 
-    public void verify() {
-        this.isVerified = true;
-    }
 
     public void updateBalance(Long balance) {
         this.accountBalance = balance;

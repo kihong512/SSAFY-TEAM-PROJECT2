@@ -52,7 +52,7 @@ class MeetingServiceTest {
     void 모임을_생성할_때_공용계좌와_owner를_함께_저장한다() {
         // 준비: 모임장 사용자와 인증된 공용 계좌를 만든다.
         User owner = DomainFixtures.user(1L);
-        Account meetingAccount = DomainFixtures.verifiedAccount(10L, owner);
+        Account meetingAccount = DomainFixtures.account(10L, owner);
         Meeting savedMeeting = DomainFixtures.meeting(100L, meetingAccount);
         CreateRequest request = new CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
 
@@ -77,7 +77,7 @@ class MeetingServiceTest {
     void 이미_다른_활성모임에_연결된_계좌는_공용계좌로_사용할수없다() {
         // 준비: 이미 다른 모임에 연결된 계좌라고 가정한다.
         User owner = DomainFixtures.user(1L);
-        Account meetingAccount = DomainFixtures.verifiedAccount(10L, owner);
+        Account meetingAccount = DomainFixtures.account(10L, owner);
         CreateRequest request = new CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
 
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(owner);
@@ -113,7 +113,7 @@ class MeetingServiceTest {
     void 모임을_삭제하면_soft_delete와_계좌_연결해제가_함께_적용된다() {
         // 준비: OWNER 권한을 가진 멤버십과 공용 계좌가 연결된 모임을 준비한다.
         User owner = DomainFixtures.user(1L);
-        Account meetingAccount = DomainFixtures.verifiedAccount(10L, owner);
+        Account meetingAccount = DomainFixtures.account(10L, owner);
         Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
         MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, owner, MeetingRole.OWNER);
 
