@@ -61,13 +61,6 @@ public class AccountTransactionService {
     }
 
     @Transactional
-    public void markAccountVerified(Long accountId) {
-        Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
-        account.verify();
-    }
-
-    @Transactional
     public void updateAccountBalance(Long accountId, Long balance) {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));

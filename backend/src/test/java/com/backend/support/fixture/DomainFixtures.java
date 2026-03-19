@@ -37,16 +37,10 @@ public final class DomainFixtures {
     }
 
     public static Account account(Long accountId, User user) {
-        Account account = Account.create(user, "11112222333344" + String.format("%02d", accountId), "004", "국민은행", "테스트 계좌", 1_000_000L, 500_000L, "20991231");
+        Account account = Account.create(user, "11112222333344" + String.format("%02d", accountId), "004", "국민은행", "테스트 계좌", 1_000_000L, 1_000_000L, 1_000_000L, "20991231");
         ReflectionTestUtils.setField(account, "accountId", accountId);
         account.updateBalance(300_000L);
         touch(account);
-        return account;
-    }
-
-    public static Account verifiedAccount(Long accountId, User user) {
-        Account account = account(accountId, user);
-        account.verify();
         return account;
     }
 

@@ -16,9 +16,19 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     Optional<Account> findByAccountNoAndStatus(String accountNo, String status);
 
+    boolean existsByAccountNoAndStatus(String accountNo, String status);
+
+    boolean existsByUserUserIdAndStatus(Long userId, String status);
+
     @Query("SELECT a FROM Account a JOIN FETCH a.user WHERE a.accountId = :accountId AND a.status = :status")
     Optional<Account> findByAccountIdAndStatusWithUser(@Param("accountId") Long accountId, @Param("status") String status);
 
     @Query("SELECT a FROM Account a JOIN FETCH a.user WHERE a.status = :status")
     List<Account> findAllByStatusWithUser(@Param("status") String status);
+
+    @Query("SELECT a FROM Account a " +
+            "WHERE a.user.userId = :userId AND a.status = :status " +
+            "AND a.accountId NOT IN (SELECT m.meetingAccount.accountId FROM Meeting m WHERE m.meetingAccount IS NOT NULL) " +
+            "ORDER BY a.createdAt DESC")
+    List<Account> findPersonalAccounts(@Param("userId") Long userId, @Param("status") String status);
 }
