@@ -4,6 +4,8 @@ import com.backend.domain.auth.service.SocialUserInfo;
 import com.backend.domain.user.entity.User;
 import com.backend.domain.user.event.UserRegisteredEvent;
 import com.backend.domain.user.repository.UserRepository;
+import com.backend.global.exception.BusinessException;
+import com.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -40,8 +42,10 @@ public class UserCommandService {
                 socialUserInfo.provider(),
                 socialUserInfo.providerId()
         );
+
         User savedUser = userRepository.save(user);
         eventPublisher.publishEvent(new UserRegisteredEvent(savedUser.getUserId(), savedUser.getUserKey()));
+
         return savedUser;
     }
 }

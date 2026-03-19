@@ -1,53 +1,85 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { authApi, isAuthDevBypassEnabled } from './authApi';
+import { AuthApiError, authApi, isAuthDevBypassEnabled } from './authApi';
 import { AuthContext } from './authContextValue';
 import { AUTH_STATUS } from './authStatus';
+
+function isPublicBootstrapPath(pathname) {
+    return (
+        pathname === '/login' ||
+        pathname === '/onboarding' ||
+        pathname === '/auth/callback' ||
+        pathname.startsWith('/mfa/')
+    );
+}
 
 export function AuthProvider({ children }) {
     const location = useLocation();
     const skipInitialRefreshRef = useRef(location.pathname === '/auth/callback');
+    const allowInitialRefreshRef = useRef(!isPublicBootstrapPath(location.pathname));
     const [status, setStatus] = useState(AUTH_STATUS.LOADING);
     const [user, setUser] = useState(null);
     const [mfaChallenge, setMfaChallenge] = useState(null);
 
-    const refreshAuthState = useCallback(async ({ showLoading = true } = {}) => {
+    const applyAuthenticatedState = useCallback((currentUser) => {
+        setUser(currentUser);
+        setMfaChallenge(null);
+
+        if (currentUser?.mfaEnrollmentRequired) {
+            setStatus(AUTH_STATUS.MFA_ENROLL_REQUIRED);
+            return AUTH_STATUS.MFA_ENROLL_REQUIRED;
+        }
+
+        setStatus(AUTH_STATUS.AUTHENTICATED);
+        return AUTH_STATUS.AUTHENTICATED;
+    }, []);
+
+    const applyMfaPendingState = useCallback((challenge) => {
+        setUser(null);
+        setMfaChallenge(challenge);
+        setStatus(AUTH_STATUS.MFA_PENDING);
+        return AUTH_STATUS.MFA_PENDING;
+    }, []);
+
+    const applyUnauthenticatedState = useCallback(() => {
+        setUser(null);
+        setMfaChallenge(null);
+        setStatus(AUTH_STATUS.UNAUTHENTICATED);
+        return AUTH_STATUS.UNAUTHENTICATED;
+    }, []);
+
+    const refreshAuthState = useCallback(async ({ showLoading = true, allowRefresh = false } = {}) => {
         if (showLoading) {
             setStatus(AUTH_STATUS.LOADING);
         }
 
         try {
             const currentUser = await authApi.getCurrentUser();
-            setUser(currentUser);
-            setMfaChallenge(null);
-
-            if (currentUser?.mfaEnrollmentRequired) {
-                setStatus(AUTH_STATUS.MFA_ENROLL_REQUIRED);
-                return AUTH_STATUS.MFA_ENROLL_REQUIRED;
-            }
-
-            setStatus(AUTH_STATUS.AUTHENTICATED);
-            return AUTH_STATUS.AUTHENTICATED;
-        } catch {
+            return applyAuthenticatedState(currentUser);
+        } catch (error) {
             try {
                 const challenge = await authApi.getMfaChallenge();
 
                 if (challenge?.challengeActive) {
-                    setUser(null);
-                    setMfaChallenge(challenge);
-                    setStatus(AUTH_STATUS.MFA_PENDING);
-                    return AUTH_STATUS.MFA_PENDING;
+                    return applyMfaPendingState(challenge);
                 }
             } catch {
                 // Fall through to the unauthenticated state when the API is unavailable.
             }
 
-            setUser(null);
-            setMfaChallenge(null);
-            setStatus(AUTH_STATUS.UNAUTHENTICATED);
-            return AUTH_STATUS.UNAUTHENTICATED;
+            if (allowRefresh && error instanceof AuthApiError && error.status === 401) {
+                try {
+                    await authApi.refreshSession();
+                    const currentUser = await authApi.getCurrentUser();
+                    return applyAuthenticatedState(currentUser);
+                } catch {
+                    // Fall through to the unauthenticated state when session refresh fails.
+                }
+            }
+
+            return applyUnauthenticatedState();
         }
-    }, []);
+    }, [applyAuthenticatedState, applyMfaPendingState, applyUnauthenticatedState]);
 
     useEffect(() => {
         if (skipInitialRefreshRef.current) {
@@ -55,7 +87,7 @@ export function AuthProvider({ children }) {
         }
 
         const timeoutId = window.setTimeout(() => {
-            refreshAuthState();
+            refreshAuthState({ allowRefresh: allowInitialRefreshRef.current });
         }, 0);
 
         return () => {

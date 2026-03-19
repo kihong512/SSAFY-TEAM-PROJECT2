@@ -3,6 +3,7 @@ package com.backend.global.ssafy;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SsafyApiClient {
@@ -69,8 +71,8 @@ public class SsafyApiClient {
         )));
         return new TransferResult(
                 firstText(root, "REC.transactionUniqueNo", "transactionUniqueNo", "Header.institutionTransactionUniqueNo"),
-                firstText(root, "REC.transactionDate", "transactionDate", DATE_FORMAT.format(LocalDateTime.now())),
-                firstText(root, "REC.transactionTime", "transactionTime", TIME_FORMAT.format(LocalDateTime.now())),
+                firstTextOrDefault(root, DATE_FORMAT.format(LocalDateTime.now()), "REC.transactionDate", "transactionDate"),
+                firstTextOrDefault(root, TIME_FORMAT.format(LocalDateTime.now()), "REC.transactionTime", "transactionTime"),
                 amount,
                 firstLong(root, "REC.transactionAfterBalance", "transactionAfterBalance"),
                 transactionSummary
@@ -84,10 +86,10 @@ public class SsafyApiClient {
                 "withdrawalAccountNo", withdrawalAccountNo
         )));
         return new CardRegistrationResult(
-                firstText(root, "REC.cardNo", "cardNo", cardNo),
-                firstText(root, "REC.cardName", "cardName", "SSAFY 체크카드"),
-                firstText(root, "REC.cardIssuerName", "cardIssuerName", "SSAFY 카드"),
-                firstText(root, "REC.cardExpiryDate", "cardExpiryDate", "20991231")
+                firstTextOrDefault(root, cardNo, "REC.cardNo", "cardNo"),
+                firstTextOrDefault(root, "SSAFY 체크카드", "REC.cardName", "cardName"),
+                firstTextOrDefault(root, "SSAFY 카드", "REC.cardIssuerName", "cardIssuerName"),
+                firstTextOrDefault(root, "20991231", "REC.cardExpiryDate", "cardExpiryDate")
         );
     }
 
@@ -98,14 +100,14 @@ public class SsafyApiClient {
                 "merchantName", merchantName
         )));
         return new CardPaymentResult(
-                firstText(root, "REC.paymentUniqueNo", "paymentUniqueNo", "PAY" + System.nanoTime()),
-                firstText(root, "REC.transactionDate", "transactionDate", DATE_FORMAT.format(LocalDateTime.now())),
-                firstText(root, "REC.transactionTime", "transactionTime", TIME_FORMAT.format(LocalDateTime.now())),
+                firstTextOrDefault(root, "PAY" + System.nanoTime(), "REC.paymentUniqueNo", "paymentUniqueNo"),
+                firstTextOrDefault(root, DATE_FORMAT.format(LocalDateTime.now()), "REC.transactionDate", "transactionDate"),
+                firstTextOrDefault(root, TIME_FORMAT.format(LocalDateTime.now()), "REC.transactionTime", "transactionTime"),
                 amount,
-                firstText(root, "REC.merchantId", "merchantId", "MERCHANT"),
-                firstText(root, "REC.merchantName", "merchantName", merchantName),
-                firstText(root, "REC.categoryId", "categoryId", "ETC"),
-                firstText(root, "REC.categoryName", "categoryName", "기타")
+                firstTextOrDefault(root, "MERCHANT", "REC.merchantId", "merchantId"),
+                firstTextOrDefault(root, merchantName, "REC.merchantName", "merchantName"),
+                firstTextOrDefault(root, "ETC", "REC.categoryId", "categoryId"),
+                firstTextOrDefault(root, "기타", "REC.categoryName", "categoryName")
         );
     }
 
@@ -201,17 +203,37 @@ public class SsafyApiClient {
     private JsonNode parseResponse(HttpStatusCode statusCode, java.io.InputStream bodyStream) throws IOException {
         String body = StreamUtils.copyToString(bodyStream, StandardCharsets.UTF_8);
         JsonNode root = objectMapper.readTree(body);
+
         if (!statusCode.is2xxSuccessful()) {
-            throw new SsafyApiException(firstText(root, "responseCode", "Header.responseCode", String.valueOf(statusCode.value())),
-                    firstText(root, "responseMessage", "Header.responseMessage", "SSAFY API 호출에 실패했습니다."));
+            String responseCode = firstText(root, "responseCode", "Header.responseCode", "code");
+            String responseMessage = firstText(root, "responseMessage", "Header.responseMessage", "message");
+            log.warn("SSAFY API 호출이 실패했습니다. status={}, code={}, body={}",
+                    statusCode.value(),
+                    responseCode != null ? responseCode : statusCode.value(),
+                    body);
+            throw new SsafyApiException(
+                    responseCode != null ? responseCode : String.valueOf(statusCode.value()),
+                    responseMessage != null ? responseMessage : "SSAFY API 호출에 실패했습니다."
+            );
         }
+
         String responseCode = firstText(root, "Header.responseCode", "responseCode", "code");
         if (responseCode == null) {
-            responseCode = "H0000";
+            return root;
         }
+
         if (!"H0000".equalsIgnoreCase(responseCode)) {
-            throw new SsafyApiException(responseCode, firstText(root, "Header.responseMessage", "responseMessage", "SSAFY API 오류가 발생했습니다."));
+            String responseMessage = firstText(root, "Header.responseMessage", "responseMessage", "message");
+            log.warn("SSAFY API 응답 코드가 비정상입니다. status={}, code={}, body={}",
+                    statusCode.value(),
+                    responseCode,
+                    body);
+            throw new SsafyApiException(
+                    responseCode,
+                    responseMessage != null ? responseMessage : "SSAFY API 오류가 발생했습니다."
+            );
         }
+
         return root;
     }
 
@@ -243,8 +265,8 @@ public class SsafyApiClient {
         return null;
     }
 
-    private String firstText(JsonNode root, String key1, String key2, String defaultValue) {
-        String value = firstText(root, key1, key2);
+    private String firstTextOrDefault(JsonNode root, String defaultValue, String... keys) {
+        String value = firstText(root, keys);
         return value != null ? value : defaultValue;
     }
 
