@@ -116,6 +116,16 @@
     margin: 12px 0 4px;
 }
 
+.profile-error-message {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: rgba(220, 53, 69, 0.08);
+    color: #a61d2d;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
 @media (max-width: 1023px) {
     .profile-content .content-title {
         font-size: 1.25rem;
@@ -339,6 +349,14 @@ input:checked+.slider:before {
     padding: 20px;
     /* Aligned with other items */
     background-color: var(--color-surface);
+}
+
+.account-empty-state {
+    padding: 20px;
+    background-color: var(--color-surface);
+    color: var(--color-text-sub);
+    font-size: 0.9rem;
+    line-height: 1.6;
 }
 
 .account-card-wrapper {

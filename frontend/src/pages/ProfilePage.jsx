@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, ChevronRight, LogOut, RefreshCw, Send, Shield, UserX } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import PageShell from '../components/layout/PageShell';
+import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Send, UserX } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
-import Button from '../components/ui/Button';
 import { getMyAccounts } from '../api/accounts';
 import { useAuth } from '../auth/useAuth';
 import { formatMoney } from '../lib/formatters';
+import cardImg from '../assets/char-card.png';
+import './ProfilePage.css';
 
 const emptyAccounts = [];
 
@@ -66,147 +68,147 @@ const ProfilePage = () => {
     };
 
     return (
-        <PageShell title="프로필">
-            <div className="integration-stack">
-                {errorMessage && <div className="integration-error">{errorMessage}</div>}
+        <div className="profile-page">
+            <header className="detail-header">
+                <div style={{ flex: 1 }}></div>
+                <div className="header-actions">
+                    <NotificationDropdown />
+                    <GroupContextMenu />
+                </div>
+            </header>
 
-                <Card className="integration-card">
-                    <div className="integration-card__header">
-                        <div className="integration-avatar-row">
-                            <Avatar
-                                name={user?.name}
-                                src={user?.profileImg}
-                                size="lg"
-                            />
-                            <div className="integration-avatar-row__content">
-                                <strong className="integration-section-title">{user?.name || '사용자 정보 없음'}</strong>
-                                <span className="integration-muted">{user?.email || '이메일 정보 없음'}</span>
-                                <div className="integration-inline">
-                                    <span className="integration-chip">{user?.provider || 'provider 미확인'}</span>
-                                    <span className={user?.mfaEnabled ? 'integration-chip' : 'integration-chip integration-chip--muted'}>
-                                        {user?.mfaEnabled ? 'MFA 활성화' : 'MFA 비활성화'}
-                                    </span>
-                                </div>
+            <div className="profile-content">
+                <h2 className="content-title">프로필</h2>
+                {errorMessage && <p className="profile-error-message">{errorMessage}</p>}
+
+                <div className="settings-list">
+                    <Card className="settings-card" noShadow padding="none">
+                        <div className="settings-group-title">내 정보</div>
+                        <div className="profile-info-row-card">
+                            <Avatar name={user?.name} src={user?.profileImg} size="lg" />
+                            <div className="profile-text">
+                                <h2>{user?.name || '사용자'}</h2>
+                                <p>{user?.email || '이메일 정보가 없습니다.'}</p>
                             </div>
-                        </div>
-                    </div>
-                </Card>
-
-                <Card className="integration-card">
-                    <div className="integration-card__header">
-                        <div>
-                            <h2 className="integration-card__title">대표 계좌</h2>
-                            <p className="integration-card__description">
-                                `/api/v1/accounts/me`의 첫 번째 계좌를 기본 계좌로 사용합니다.
-                            </p>
-                        </div>
-                    </div>
-
-                    {isLoadingAccounts && <div className="integration-note">계좌 정보를 불러오는 중입니다.</div>}
-
-                    {!isLoadingAccounts && !primaryAccount && (
-                        <div className="integration-note">
-                            연결된 계좌가 없습니다. 이번 브랜치에서는 빈 상태를 그대로 노출하고 이체 관련 액션을 비활성화합니다.
-                        </div>
-                    )}
-
-                    {!isLoadingAccounts && primaryAccount && (
-                        <>
-                            <div className="integration-stats">
-                                <div className="integration-stat">
-                                    <span className="integration-stat__label">은행</span>
-                                    <strong className="integration-stat__value">{primaryAccount.bankName}</strong>
-                                </div>
-                                <div className="integration-stat">
-                                    <span className="integration-stat__label">계좌번호</span>
-                                    <strong className="integration-stat__value">{primaryAccount.accountNo}</strong>
-                                </div>
-                                <div className="integration-stat">
-                                    <span className="integration-stat__label">잔액</span>
-                                    <strong className="integration-stat__value">
-                                        {formatMoney(primaryAccount.accountBalance)}
-                                    </strong>
-                                </div>
-                            </div>
-
-                            <div className="integration-actions">
-                                <Button type="button" onClick={() => navigate('/profile/history')}>
-                                    거래 내역
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => navigate('/profile/transfer')}
-                                >
-                                    <Send size={16} />
-                                    송금하기
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => navigate('/profile/auto-transfer')}
-                                >
-                                    <RefreshCw size={16} />
-                                    자동이체 관리
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Card>
-
-                <div className="integration-grid integration-grid--2">
-                    <Card className="integration-card">
-                        <h3 className="integration-card__title">설정</h3>
-                        <div className="integration-link-list">
-                            <button
-                                className="integration-link-card"
-                                type="button"
-                                onClick={() => navigate('/profile/push-history')}
-                            >
-                                <div className="integration-inline">
-                                    <Bell size={18} />
-                                    <span>푸시 알림과 알림 기록</span>
-                                </div>
-                                <ChevronRight size={16} />
-                            </button>
-
-                            <button
-                                className="integration-link-card"
-                                type="button"
-                                onClick={() => navigate('/profile/security')}
-                            >
-                                <div className="integration-inline">
-                                    <Shield size={18} />
-                                    <span>보안 설정과 MFA 관리</span>
-                                </div>
-                                <ChevronRight size={16} />
-                            </button>
                         </div>
                     </Card>
 
-                    <Card className="integration-card">
-                        <h3 className="integration-card__title">기타</h3>
-                        <div className="integration-link-list">
-                            <button className="integration-link-card" type="button" onClick={handleLogout}>
-                                <div className="integration-inline">
-                                    <LogOut size={18} />
-                                    <span>{isLoggingOut ? '로그아웃 중...' : '로그아웃'}</span>
-                                </div>
-                                <ChevronRight size={16} />
-                            </button>
+                    <Card className="settings-card" noShadow padding="none">
+                        <div className="settings-group-title">금융 및 계좌</div>
 
-                            <div className="integration-link-card">
-                                <div className="integration-inline">
-                                    <UserX size={18} />
-                                    <span>회원 탈퇴</span>
+                        {isLoadingAccounts && (
+                            <div className="account-empty-state">
+                                계좌 정보를 불러오는 중입니다.
+                            </div>
+                        )}
+
+                        {!isLoadingAccounts && !primaryAccount && (
+                            <div className="account-empty-state">
+                                연결된 계좌가 없습니다. 이체와 자동이체는 계좌 연결 후 사용할 수 있습니다.
+                            </div>
+                        )}
+
+                        {!isLoadingAccounts && primaryAccount && (
+                            <>
+                                <div className="account-card-container">
+                                    <div
+                                        className="account-card-wrapper"
+                                        onClick={() => navigate('/profile/history')}
+                                    >
+                                        <img src={cardImg} alt="" className="account-card-deco" />
+                                        <div className="account-card-top-row">
+                                            <div className="account-card-name-group">
+                                                <div className="account-bank-name">{primaryAccount.bankName}</div>
+                                                <div className="account-card-label">{primaryAccount.accountName || '내 계좌'}</div>
+                                            </div>
+                                            <div className="account-card-actions">
+                                                <button
+                                                    className="auto-transfer-btn"
+                                                    type="button"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        navigate('/profile/auto-transfer');
+                                                    }}
+                                                >
+                                                    <RefreshCw size={11} />
+                                                    자동이체 관리
+                                                </button>
+                                                <button
+                                                    className="transfer-action-btn"
+                                                    type="button"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        navigate('/profile/transfer');
+                                                    }}
+                                                >
+                                                    <Send size={11} />
+                                                    이체하기
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="account-card-chip">
+                                            <div className="chip-inner">
+                                                <div className="chip-line h" />
+                                                <div className="chip-line v" />
+                                            </div>
+                                        </div>
+                                        <div className="account-card-number-row">
+                                            {(primaryAccount.accountNo || '').replace(/-/g, ' ')}
+                                        </div>
+                                        <div className="account-card-bottom-row">
+                                            <div className="account-card-bottom-left">
+                                                <div className="account-balance-label">잔액</div>
+                                                <div className="account-balance">{formatMoney(primaryAccount.accountBalance)}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="account-card-hint">
+                                        <ChevronRight size={14} />
+                                        카드를 누르면 이체 내역을 볼 수 있어요
+                                    </div>
                                 </div>
-                                <span className="integration-chip integration-chip--muted">목업 유지</span>
+                            </>
+                        )}
+                    </Card>
+
+                    <Card className="settings-card" noShadow padding="none">
+                        <div className="settings-group-title">앱 설정</div>
+                        <div className="settings-item" onClick={() => navigate('/profile/push-history')}>
+                            <div className="item-icon-wrapper"><Bell size={20} /></div>
+                            <div className="item-content">
+                                <h4>푸시 알림 설정</h4>
+                                <p>알림 수신 설정 및 내역 조회</p>
+                            </div>
+                            <ChevronRight className="item-arrow" size={20} />
+                        </div>
+                        <div className="settings-item border-none" onClick={() => navigate('/profile/security')}>
+                            <div className="item-icon-wrapper"><Shield size={20} /></div>
+                            <div className="item-content">
+                                <h4>보안 설정</h4>
+                                <p>결제 및 주요 설정 수정 시 사용</p>
+                            </div>
+                            <ChevronRight className="item-arrow" size={20} />
+                        </div>
+                    </Card>
+
+                    <Card className="settings-card" noShadow padding="none">
+                        <div className="settings-group-title">기타</div>
+                        <div className="settings-item" onClick={handleLogout}>
+                            <div className="item-icon-wrapper text-danger"><LogOut size={20} /></div>
+                            <div className="item-content">
+                                <h4>{isLoggingOut ? '로그아웃 중...' : '로그아웃'}</h4>
+                            </div>
+                        </div>
+                        <div className="settings-item border-none">
+                            <div className="item-icon-wrapper text-danger"><UserX size={20} /></div>
+                            <div className="item-content">
+                                <h4>회원 탈퇴</h4>
                             </div>
                         </div>
                     </Card>
                 </div>
             </div>
-        </PageShell>
+        </div>
     );
 };
 
