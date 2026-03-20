@@ -695,17 +695,25 @@ const TimelinePage = () => {
 
         let payloadFormState = editorState;
 
-        if (editorMode === 'edit' && editorState.existingImages.length > 0) {
-            const existingFiles = await Promise.all(
-                editorState.existingImages.map((url) => urlToFile(url))
-            );
-            const validExistingFiles = existingFiles.filter(Boolean);
+        if (editorMode === 'edit') {
+            if (editorState.existingImages.length > 0) {
+                const existingFiles = await Promise.all(
+                    editorState.existingImages.map((url) => urlToFile(url))
+                );
+                const validExistingFiles = existingFiles.filter(Boolean);
 
-            payloadFormState = {
-                ...editorState,
-                images: [...validExistingFiles, ...editorState.images],
-                existingImages: [],
-            };
+                payloadFormState = {
+                    ...editorState,
+                    images: [...validExistingFiles, ...editorState.images],
+                    existingImages: [],
+                };
+            } else if (editorState.images.length === 0) {
+                payloadFormState = {
+                    ...editorState,
+                    images: [new File([], 'empty.txt', { type: 'text/plain' })],
+                    existingImages: [],
+                };
+            }
         }
 
         const payload = toTimelinePayload(payloadFormState);
