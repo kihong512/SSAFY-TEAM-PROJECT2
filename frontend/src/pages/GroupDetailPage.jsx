@@ -1,112 +1,237 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-
 import { ChevronDown, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
-
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Avatar from '../components/ui/Avatar';
+import { getMeetingDashboard } from '../api/dashboard';
+import { getMeetingDetail, getMeetingMembers } from '../api/meetings';
+import { formatMoney, formatRelativeTime } from '../lib/formatters';
+import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import './GroupDetailPage.css';
 import characterSitting from '../assets/character-sitting.png';
 import characterStanding from '../assets/character-standing.png';
-import cafeImage from '../assets/cafe-image.jpg';
 import landscape5 from '../assets/풍경5.jpg';
 import landscape2 from '../assets/풍경2.jpg';
+
+
+function isPaidStatus(status) {
+    return status === 'COMPLETED' || status === 'PAID';
+}
+
+function getExpenseIcon(categoryName) {
+    if (!categoryName) {
+        return '💳';
+    }
+
+    if (categoryName.includes('카페')) return '☕';
+    if (categoryName.includes('식')) return '🍜';
+    if (categoryName.includes('교통')) return '🚌';
+    if (categoryName.includes('숙박')) return '🏨';
+    return '💳';
+}
 
 const GroupDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const mapRef = useRef(null);
-
+    const [meeting, setMeeting] = useState(null);
+    const [members, setMembers] = useState([]);
+    const [dashboard, setDashboard] = useState(null);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
 
     useEffect(() => {
-        // Kakao Map Load (index.html에서 SDK 로드 보장됨)
-        if (window.kakao && window.kakao.maps) {
-            window.kakao.maps.load(() => {
-                if (mapRef.current) {
-                    const options = {
-                        center: new window.kakao.maps.LatLng(37.5283169, 126.9336581), // 한강 공원 좌표 예시
-                        level: 3 // 확대 레벨
-                    };
-                    const map = new window.kakao.maps.Map(mapRef.current, options);
+        let isMounted = true;
 
-                    // 마커 표시
-                    const markerPosition = new window.kakao.maps.LatLng(37.5283169, 126.9336581);
-                    const marker = new window.kakao.maps.Marker({
-                        position: markerPosition
-                    });
-                    marker.setMap(map);
+        async function loadMeetingBundle() {
+            setIsLoading(true);
+            setErrorMessage('');
+
+            try {
+                const [detailResult, memberResult, dashboardResult] = await Promise.allSettled([
+                    getMeetingDetail(id),
+                    getMeetingMembers(id),
+                    getMeetingDashboard(id),
+                ]);
+
+                if (detailResult.status !== 'fulfilled') {
+                    throw detailResult.reason;
                 }
-            });
+
+                if (!isMounted) {
+                    return;
+                }
+
+                setMeeting(detailResult.value);
+                setMembers(
+                    memberResult.status === 'fulfilled'
+                        ? memberResult.value
+                        : detailResult.value.members ?? [],
+                );
+                setDashboard(dashboardResult.status === 'fulfilled' ? dashboardResult.value : null);
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '모임 상세 정보를 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
+            }
         }
+
+        loadMeetingBundle();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [id]);
+
+    useEffect(() => {
+        let map = null;
+        let marker = null;
+
+        loadKakaoMapsSdk()
+            .then(() => {
+                if (!mapRef.current || !window.kakao?.maps) {
+                    return;
+                }
+
+                const position = new window.kakao.maps.LatLng(37.5283169, 126.9336581);
+                map = new window.kakao.maps.Map(mapRef.current, {
+                    center: position,
+                    level: 3,
+                });
+
+                marker = new window.kakao.maps.Marker({
+                    position,
+                });
+                marker.setMap(map);
+            })
+            .catch(() => {
+                // 지도 SDK 로드 실패 시 기존 카드 레이아웃만 유지합니다.
+            });
+
+        return () => {
+            if (marker) {
+                marker.setMap(null);
+            }
+            map = null;
+        };
     }, []);
 
-    // 최상단에 항상 고정되는 하얀색 헤더 (모바일 전용)
-    const renderStickyHeader = () => {
+    const feeStatusByUserId = useMemo(() => {
+        const items = dashboard?.feeStatus?.members ?? [];
+        return items.reduce((accumulator, item) => {
+            accumulator[item.userId] = item;
+            return accumulator;
+        }, {});
+    }, [dashboard]);
+
+    const paidMemberCount = dashboard?.feeStatus?.paidMemberCount ?? 0;
+    const totalMemberCount = dashboard?.feeStatus?.totalMemberCount ?? members.length;
+    const paymentPercent = totalMemberCount > 0
+        ? Math.round((paidMemberCount / totalMemberCount) * 100)
+        : 0;
+
+    const displayedMembers = members.slice(0, 5);
+    const recentExpenses = dashboard?.expenses?.slice(0, 2) ?? [];
+    const recentTimelines = dashboard?.timelines?.slice(0, 2) ?? [];
+    const duesAmount = dashboard?.meetingSummary?.duesAmount;
+
+    const renderStickyHeader = () => (
+        <div className="dynamic-sticky-header visible">
+            <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white' }}>
+                {meeting?.title || '모임'} <ChevronDown size={20} color="white" />
+            </div>
+            <div className="header-actions">
+                <NotificationDropdown iconColor="white" />
+                <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} />
+            </div>
+        </div>
+    );
+
+    if (isLoading) {
         return (
-            <div className="dynamic-sticky-header visible">
-                <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white' }}>
-                    한강 나들이 모임 <ChevronDown size={20} color="white" />
-                </div>
-                <div className="header-actions">
-                    <NotificationDropdown iconColor="white" />
-                    <GroupContextMenu iconColor="white" groupId={id} groupName="한강 나들이 모임" />
-                </div>
+            <div className="group-detail-page">
+                <header className="detail-header desktop-only-flex">
+                    <div className="header-actions">
+                        <NotificationDropdown />
+                        <GroupContextMenu groupId={id} groupName="모임" />
+                    </div>
+                </header>
+                <Card className="dashboard-widget">
+                    <div className="widget-header"><h3>모임 상세</h3></div>
+                    <p>모임 정보를 불러오는 중입니다.</p>
+                </Card>
             </div>
         );
-    };
+    }
+
+    if (errorMessage) {
+        return (
+            <div className="group-detail-page">
+                <header className="detail-header desktop-only-flex">
+                    <div className="header-actions">
+                        <NotificationDropdown />
+                        <GroupContextMenu groupId={id} groupName="모임" />
+                    </div>
+                </header>
+                <Card className="dashboard-widget">
+                    <div className="widget-header"><h3>모임 상세</h3></div>
+                    <p>{errorMessage}</p>
+                </Card>
+            </div>
+        );
+    }
 
     return (
         <div className="group-detail-page">
-            {/* Header (Desktop Only) */}
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <NotificationDropdown />
-                    <GroupContextMenu groupId={id} groupName="한강 나들이 모임" />
+
+                    <GroupContextMenu groupId={id} groupName={meeting?.title || '모임'} />
                 </div>
             </header>
 
-            {/* Dynamic Sticky Header (Mobile) */}
             {renderStickyHeader()}
 
             <div className="dashboard-grid">
-                {/* Main Balance Card */}
                 <section className="dashboard-main-card">
                     <div className="card-top-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div className="card-title-area">
                             <div className="header-title desktop-only" style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-                                한강 나들이 모임 <ChevronDown size={24} color="white" />
+                                {meeting?.title || '모임'} <ChevronDown size={24} color="white" />
                             </div>
                             <div className="group-account-number">
-                                싸피은행 123-456-789012
+                                {meeting?.inviteCode ? `초대 코드 ${meeting.inviteCode}` : '초대 코드를 확인할 수 없습니다'}
                             </div>
-                            <span className="info-badge">다음 회비 납부 D-12</span>
+                            <span className="info-badge">
+                                회비 납부 {paidMemberCount}/{totalMemberCount || 0}명 완료
+                            </span>
                         </div>
-                        {/* Mobile & Desktop Actions in Card */}
-                        {/* <div className="card-top-actions">
-                            <button className="icon-btn-sm card-icon-btn"><Bell size={20} /></button>
-                            <button className="icon-btn-sm card-icon-btn"><Menu size={20} /></button>
-                        </div> */}
                     </div>
 
                     <div className="balance-info">
                         <div className="balance-label">모임 잔액</div>
                         <div className="balance-amount">
-                            <span className="currency">₩</span>284,500
+                            <span className="currency">₩</span>{Number(dashboard?.meetingSummary?.balance || 0).toLocaleString('ko-KR')}
                         </div>
-                        <div className="monthly-fee">이번 달 회비 ₩50,000/인</div>
+                        <div className="monthly-fee">
+                            {duesAmount ? `이번 달 회비 ${formatMoney(duesAmount)}/인` : '이번 달 회비가 아직 설정되지 않았습니다'}
+                        </div>
                     </div>
 
                     <div className="card-illustration">
-                        <img className='character-standing' src={characterStanding} alt="캐릭터" />
+                        <img className="character-standing" src={characterStanding} alt="캐릭터" />
                     </div>
                 </section>
 
-                {/* Scrollable Wrapper for Mobile Overlap Effect */}
                 <div className="scrollable-widgets-wrapper">
-                    {/* Payment Status */}
                     <Card className="dashboard-widget payment-widget">
                         <div className="widget-header payment-widget-header">
                             <h3>이번 달 납부 현황</h3>
@@ -115,124 +240,116 @@ const GroupDetailPage = () => {
                             </Link>
                         </div>
 
-                        {/* Desktop/Tablet: Circular Progress */}
                         <div className="circular-progress-container desktop-only">
                             <svg className="circular-chart" viewBox="0 0 36 36">
-                                <path className="circle-bg"
+                                <path
+                                    className="circle-bg"
                                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                                 />
-                                <path className="circle"
-                                    strokeDasharray="80, 100"
+                                <path
+                                    className="circle"
+                                    strokeDasharray={`${paymentPercent}, 100`}
                                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                                 />
                             </svg>
                             <div className="circular-progress-text">
-                                <strong>4/5</strong>
+                                <strong>{paidMemberCount}/{totalMemberCount || 0}</strong>
                                 <span>납부완료</span>
                             </div>
                         </div>
 
-                        {/* Mobile: Bar Progress & Horizontal Avatars */}
-                        {/* Mobile: Bar Progress & Horizontal Avatars */}
                         <div className="mobile-payment-widget mobile-only">
                             <div className="bar-progress-container">
                                 <div className="bar-progress-track">
-                                    <div className="bar-progress-fill" style={{ width: '80%' }}></div>
+                                    <div className="bar-progress-fill" style={{ width: `${paymentPercent}%` }}></div>
                                 </div>
                                 <div className="bar-progress-stats">
-                                    <span className="paid-count"><strong>4/5</strong>명 납부완료</span>
-                                    <span className="paid-percentage">80%</span>
+                                    <span className="paid-count"><strong>{paidMemberCount}/{totalMemberCount || 0}</strong>명 납부완료</span>
+                                    <span className="paid-percentage">{paymentPercent}%</span>
                                 </div>
                             </div>
                             <div className="horizontal-member-list">
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>김하은</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>박준서</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>이서연</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" />
-                                    <span>정다은</span>
-                                </div>
-                                <div className="horizontal-member-item">
-                                    <Avatar size="md" className="unpaid-avatar" />
-                                    <span className="unpaid-name">최민호</span>
-                                </div>
+                                {displayedMembers.map((member) => {
+                                    const status = feeStatusByUserId[member.userId]?.status;
+                                    const paid = isPaidStatus(status);
+
+                                    return (
+                                        <div key={member.userId} className="horizontal-member-item">
+                                            <Avatar
+                                                size="md"
+                                                name={member.userName}
+                                                src={member.profileImg}
+                                                className={paid ? '' : 'unpaid-avatar'}
+                                            />
+                                            <span className={paid ? '' : 'unpaid-name'}>{member.userName}</span>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         </div>
 
-                        {/* Desktop: Vertical Member List */}
                         <div className="vertical-member-list desktop-only-flex">
-                            <div className="vertical-member-item">
-                                <div className="payment-member-info">
-                                    <Avatar size="sm" /><span>김하은</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="payment-member-info">
-                                    <Avatar size="sm" /><span>박준서</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="payment-member-info">
-                                    <Avatar size="sm" /><span>이서연</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="payment-member-info">
-                                    <Avatar size="sm" /><span>정다은</span>
-                                </div>
-                                <span className="status-pill status-success">완료</span>
-                            </div>
-                            <div className="vertical-member-item">
-                                <div className="payment-member-info">
-                                    <Avatar size="sm" className="unpaid-avatar" /><span>최민호 <span className="unpaid-dots">.....</span></span>
-                                </div>
-                                <span className="status-pill status-danger">미납 <ArrowRight size={12} /></span>
-                            </div>
+                            {displayedMembers.map((member) => {
+                                const status = feeStatusByUserId[member.userId]?.status;
+                                const paid = isPaidStatus(status);
+
+                                return (
+                                    <div key={member.userId} className="vertical-member-item">
+                                        <div className="payment-member-info">
+                                            <Avatar
+                                                size="sm"
+                                                name={member.userName}
+                                                src={member.profileImg}
+                                                className={paid ? '' : 'unpaid-avatar'}
+                                            />
+                                            <span>
+                                                {member.userName}
+                                                {!paid && <span className="unpaid-dots">.....</span>}
+                                            </span>
+                                        </div>
+                                        <span className={`status-pill ${paid ? 'status-success' : 'status-danger'}`}>
+                                            {paid ? '완료' : '미납'}
+                                            {!paid && <ArrowRight size={12} />}
+                                        </span>
+                                    </div>
+                                );
+                            })}
                         </div>
 
                         <div className="payment-footer-action desktop-only" style={{ marginTop: 'auto', paddingTop: '16px' }}>
-                            <Button variant="outline" fullWidth className="btn-view-all">전체 보기</Button>
+                            <Button
+                                variant="outline"
+                                fullWidth
+                                className="btn-view-all"
+                                onClick={() => navigate(`/billing?groupId=${id}`)}
+                            >
+                                전체 보기
+                            </Button>
                         </div>
                     </Card>
 
-                    {/* Mobile Action Buttons for Map & Expenses */}
                     <div className="mobile-only">
                         <div className="mobile-action-grid">
                             <Link to={`/groups/${id}/expenses`} className="action-card-btn">
                                 <Receipt size={24} className="action-icon" />
                                 <span>소비 내역</span>
                             </Link>
-                            <button className="action-card-btn">
+                            <button className="action-card-btn" type="button" onClick={() => navigate(`/timeline/map?groupId=${id}`)}>
                                 <MapPin size={24} className="action-icon" />
                                 <span>지도 보기</span>
                             </button>
                         </div>
                     </div>
 
-                    {/* Map View Widget Placeholder (Desktop) */}
                     <Card className="dashboard-widget map-widget desktop-only" padding="none">
                         <div className="widget-header custom-map-header">
                             <h3>지도 보기</h3>
                         </div>
-                        {/* 카카오맵이 마운트될 컨테이너 */}
                         <div style={{ position: 'relative', width: '100%', height: '180px', backgroundColor: 'var(--color-background)' }}>
                             <div id="map" ref={mapRef} style={{ width: '100%', height: '100%' }}></div>
                         </div>
                     </Card>
 
-                    {/* Expenses List Widget (Desktop) */}
                     <Card className="dashboard-widget expense-widget desktop-only">
                         <div className="widget-header">
                             <h3>소비 내역</h3>
@@ -241,53 +358,66 @@ const GroupDetailPage = () => {
                             </Link>
                         </div>
                         <div className="expense-list">
-                            <div className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                                <div className="expense-icon coffee">☕</div>
-                                <div className="expense-details">
-                                    <div className="expense-name">카페 버블</div>
-                                    <div className="expense-date">4/20</div>
+                            {recentExpenses.length === 0 && (
+                                <div className="expense-item">
+                                    <div className="expense-details">
+                                        <div className="expense-name">지출 내역이 없습니다</div>
+                                        <div className="expense-date">새 지출이 등록되면 여기에 표시됩니다</div>
+                                    </div>
                                 </div>
-                                <div className="expense-cost">₩ 24,500</div>
-                            </div>
-                            <div className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                                <div className="expense-icon food">🍜</div>
-                                <div className="expense-details">
-                                    <div className="expense-name">면의열</div>
-                                    <div className="expense-date">4/19</div>
+                            )}
+
+                            {recentExpenses.map((expense, index) => (
+                                <div key={`${expense.date}-${expense.merchantName}-${index}`} className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
+                                    <div className="expense-icon">{getExpenseIcon(expense.categoryName)}</div>
+                                    <div className="expense-details">
+                                        <div className="expense-name">{expense.merchantName || '가맹점 정보 없음'}</div>
+                                        <div className="expense-date">{expense.date || '-'}</div>
+                                    </div>
+                                    <div className="expense-cost">{formatMoney(expense.amount)}</div>
                                 </div>
-                                <div className="expense-cost">₩ 18,200</div>
-                            </div>
+                            ))}
                         </div>
-                        <Button variant="outline" fullWidth size="sm" className="mt-md">
-                            <Plus size={16} /> 지출 추가
+                        <Button variant="outline" fullWidth size="sm" className="mt-md" onClick={() => navigate(`/groups/${id}/expenses`)}>
+                            <Plus size={16} /> 지출 보기
                         </Button>
                     </Card>
 
-                    {/* Timeline Widget */}
                     <Card className="dashboard-widget timeline-widget">
                         <div className="widget-header">
                             <h3>타임라인</h3>
-                            <button className="text-btn" onClick={() => navigate('/timeline')}>더 보기 <ArrowRight size={16} /></button>
+                            <button className="text-btn" onClick={() => navigate(`/timeline?groupId=${id}`)}>더 보기 <ArrowRight size={16} /></button>
                         </div>
                         <div className="timeline-horizontal-scroll">
-                            <div className="timeline-card">
-                                <img src={landscape5} alt="timeline" className="timeline-card-img" />
-                                <div className="timeline-card-content">
-                                    <div className="timeline-date">4/19</div>
-                                    <div className="timeline-title">송정 디저트바</div>
+                            {recentTimelines.length === 0 && (
+                                <div className="timeline-card" onClick={() => navigate(`/timeline?groupId=${id}`)}>
+                                    <img src={landscape5} alt="timeline" className="timeline-card-img" />
+                                    <div className="timeline-card-content">
+                                        <div className="timeline-date">지금</div>
+                                        <div className="timeline-title">아직 등록된 타임라인이 없어요</div>
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="timeline-card">
-                                <img src={landscape2} alt="timeline" className="timeline-card-img" />
-                                <div className="timeline-card-content">
-                                    <div className="timeline-date">4/18</div>
-                                    <div className="timeline-title">청사포 정류장 <MapPin size={14} className="pin-icon" /></div>
+                            )}
+
+                            {recentTimelines.map((timeline, index) => (
+                                <div key={timeline.postId} className="timeline-card" onClick={() => navigate(`/timeline?groupId=${id}`)}>
+                                    <img
+                                        src={timeline.imageUrl || (index % 2 === 0 ? landscape5 : landscape2)}
+                                        alt="timeline"
+                                        className="timeline-card-img"
+                                    />
+                                    <div className="timeline-card-content">
+                                        <div className="timeline-date">{formatRelativeTime(timeline.createdAt)}</div>
+                                        <div className="timeline-title">
+                                            {timeline.title}
+                                            <MapPin size={14} className="pin-icon" />
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
+                            ))}
                         </div>
                     </Card>
 
-                    {/* Split Action Widget */}
                     <div className="split-action-widget" onClick={() => navigate(`/groups/${id}/split`)} style={{ cursor: 'pointer' }}>
                         <div className="split-text">
                             <h3>N빵하기</h3>
@@ -296,13 +426,13 @@ const GroupDetailPage = () => {
                         <div className="split-image-righted">
                             <img src={characterSitting} alt="N빵 캐릭터" />
                         </div>
-                        <button className="split-btn">
+                        <button className="split-btn" type="button">
                             시작하기 <ArrowRight size={20} />
                         </button>
                     </div>
                 </div>
             </div>
-        </div >
+        </div>
     );
 };
 

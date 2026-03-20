@@ -1,24 +1,74 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Shield, LogOut, RefreshCw, ChevronRight, Send, UserX } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Avatar from '../components/ui/Avatar';
 import Card from '../components/ui/Card';
+import { getMyAccounts } from '../api/accounts';
+import { useAuth } from '../auth/useAuth';
+import { formatMoney } from '../lib/formatters';
 import cardImg from '../assets/char-card.png';
 import './ProfilePage.css';
 
+const emptyAccounts = [];
+
 const ProfilePage = () => {
     const navigate = useNavigate();
-    const accountInfo = {
-        bank: '신한은행',
-        number: '110-452-112345',
-        balance: '1,284,500',
+    const { logout, user } = useAuth();
+    const [accounts, setAccounts] = useState(emptyAccounts);
+    const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+    const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [errorMessage, setErrorMessage] = useState('');
+
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadAccounts() {
+            setIsLoadingAccounts(true);
+            setErrorMessage('');
+
+            try {
+                const response = await getMyAccounts();
+                if (isMounted) {
+                    setAccounts(Array.isArray(response) ? response : emptyAccounts);
+                }
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '계좌 정보를 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoadingAccounts(false);
+                }
+            }
+        }
+
+        loadAccounts();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const primaryAccount = accounts[0] ?? null;
+
+    const handleLogout = async () => {
+        setIsLoggingOut(true);
+        setErrorMessage('');
+
+        try {
+            await logout();
+            navigate('/login', { replace: true });
+        } catch (error) {
+            setErrorMessage(error.message || '로그아웃하지 못했습니다.');
+        } finally {
+            setIsLoggingOut(false);
+        }
     };
 
     return (
         <div className="profile-page">
-            {/* Top Header - Sticky */}
             <header className="detail-header">
                 <div style={{ flex: 1 }}></div>
                 <div className="header-actions">
@@ -27,71 +77,98 @@ const ProfilePage = () => {
                 </div>
             </header>
 
-            {/* Main Content Sections - Unified in one list */}
             <div className="profile-content">
                 <h2 className="content-title">프로필</h2>
+                {errorMessage && <p className="profile-error-message">{errorMessage}</p>}
+
                 <div className="settings-list">
                     <Card className="settings-card" noShadow padding="none">
                         <div className="settings-group-title">내 정보</div>
                         <div className="profile-info-row-card">
-                            <Avatar size="lg" />
+                            <Avatar name={user?.name} src={user?.profileImg} size="lg" />
                             <div className="profile-text">
-                                <h2>김하은</h2>
-                                <p>haene@example.com</p>
+                                <h2>{user?.name || '사용자'}</h2>
+                                <p>{user?.email || '이메일 정보가 없습니다.'}</p>
                             </div>
                         </div>
                     </Card>
+
                     <Card className="settings-card" noShadow padding="none">
                         <div className="settings-group-title">금융 및 계좌</div>
-                        <div className="account-card-container">
-                            <div
-                                className="account-card-wrapper"
-                                onClick={() => navigate('/profile/history')}
-                            >
-                                <img src={cardImg} alt="" className="account-card-deco" />
-                                <div className="account-card-top-row">
-                                    <div className="account-card-name-group">
-                                        <div className="account-bank-name">{accountInfo.bank}</div>
-                                        <div className="account-card-label">내 계좌</div>
-                                    </div>
-                                    <div className="account-card-actions">
-                                        <button
-                                            className="auto-transfer-btn"
-                                            onClick={(e) => { e.stopPropagation(); navigate('/profile/auto-transfer'); }}
-                                        >
-                                            <RefreshCw size={11} />
-                                            자동이체 관리
-                                        </button>
-                                        <button
-                                            className="transfer-action-btn"
-                                            onClick={(e) => { e.stopPropagation(); navigate('/profile/transfer'); }}
-                                        >
-                                            <Send size={11} />
-                                            이체하기
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="account-card-chip">
-                                    <div className="chip-inner">
-                                        <div className="chip-line h" />
-                                        <div className="chip-line v" />
-                                    </div>
-                                </div>
-                                <div className="account-card-number-row">
-                                    {accountInfo.number.replace(/-/g, ' ')}
-                                </div>
-                                <div className="account-card-bottom-row">
-                                    <div className="account-card-bottom-left">
-                                        <div className="account-balance-label">잔액</div>
-                                        <div className="account-balance">₩ {accountInfo.balance}</div>
-                                    </div>
-                                </div>
+
+                        {isLoadingAccounts && (
+                            <div className="account-empty-state">
+                                계좌 정보를 불러오는 중입니다.
                             </div>
-                            <div className="account-card-hint">
-                                <ChevronRight size={14} />
-                                카드를 누르면 이체 내역을 볼 수 있어요
+                        )}
+
+                        {!isLoadingAccounts && !primaryAccount && (
+                            <div className="account-empty-state">
+                                연결된 계좌가 없습니다. 이체와 자동이체는 계좌 연결 후 사용할 수 있습니다.
                             </div>
-                        </div>
+                        )}
+
+                        {!isLoadingAccounts && primaryAccount && (
+                            <>
+                                <div className="account-card-container">
+                                    <div
+                                        className="account-card-wrapper"
+                                        onClick={() => navigate('/profile/history')}
+                                    >
+                                        <img src={cardImg} alt="" className="account-card-deco" />
+                                        <div className="account-card-top-row">
+                                            <div className="account-card-name-group">
+                                                <div className="account-bank-name">{primaryAccount.bankName}</div>
+                                                <div className="account-card-label">{primaryAccount.accountName || '내 계좌'}</div>
+                                            </div>
+                                            <div className="account-card-actions">
+                                                <button
+                                                    className="auto-transfer-btn"
+                                                    type="button"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        navigate('/profile/auto-transfer');
+                                                    }}
+                                                >
+                                                    <RefreshCw size={11} />
+                                                    자동이체 관리
+                                                </button>
+                                                <button
+                                                    className="transfer-action-btn"
+                                                    type="button"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        navigate('/profile/transfer');
+                                                    }}
+                                                >
+                                                    <Send size={11} />
+                                                    이체하기
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="account-card-chip">
+                                            <div className="chip-inner">
+                                                <div className="chip-line h" />
+                                                <div className="chip-line v" />
+                                            </div>
+                                        </div>
+                                        <div className="account-card-number-row">
+                                            {(primaryAccount.accountNo || '').replace(/-/g, ' ')}
+                                        </div>
+                                        <div className="account-card-bottom-row">
+                                            <div className="account-card-bottom-left">
+                                                <div className="account-balance-label">잔액</div>
+                                                <div className="account-balance">{formatMoney(primaryAccount.accountBalance)}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="account-card-hint">
+                                        <ChevronRight size={14} />
+                                        카드를 누르면 이체 내역을 볼 수 있어요
+                                    </div>
+                                </div>
+                            </>
+                        )}
                     </Card>
 
                     <Card className="settings-card" noShadow padding="none">
@@ -116,10 +193,10 @@ const ProfilePage = () => {
 
                     <Card className="settings-card" noShadow padding="none">
                         <div className="settings-group-title">기타</div>
-                        <div className="settings-item">
+                        <div className="settings-item" onClick={handleLogout}>
                             <div className="item-icon-wrapper text-danger"><LogOut size={20} /></div>
                             <div className="item-content">
-                                <h4>로그아웃</h4>
+                                <h4>{isLoggingOut ? '로그아웃 중...' : '로그아웃'}</h4>
                             </div>
                         </div>
                         <div className="settings-item border-none">

@@ -5,24 +5,38 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from './AuthContext';
 import { useAuth } from './useAuth';
 
-const { authApiMock } = vi.hoisted(() => ({
-    authApiMock: {
-        getCurrentUser: vi.fn(),
-        getMfaChallenge: vi.fn(),
-        verifyMfa: vi.fn(),
-        enableMfa: vi.fn(),
-        deferMfaEnrollment: vi.fn(),
-        disableMfa: vi.fn(),
-        logout: vi.fn(),
-        startSocialLogin: vi.fn(),
-        getMfaStatus: vi.fn(),
-        startMfaSetup: vi.fn(),
-        regenerateBackupCodes: vi.fn(),
-    },
-}));
+const { AuthApiErrorMock, authApiMock } = vi.hoisted(() => {
+    class AuthApiErrorMock extends Error {
+        constructor(message, { status = 500, data = null } = {}) {
+            super(message);
+            this.name = 'AuthApiError';
+            this.status = status;
+            this.data = data;
+        }
+    }
+
+    return {
+        AuthApiErrorMock,
+        authApiMock: {
+            getCurrentUser: vi.fn(),
+            refreshSession: vi.fn(),
+            getMfaChallenge: vi.fn(),
+            verifyMfa: vi.fn(),
+            enableMfa: vi.fn(),
+            deferMfaEnrollment: vi.fn(),
+            disableMfa: vi.fn(),
+            logout: vi.fn(),
+            startSocialLogin: vi.fn(),
+            getMfaStatus: vi.fn(),
+            startMfaSetup: vi.fn(),
+            regenerateBackupCodes: vi.fn(),
+        },
+    };
+});
 
 vi.mock('./authApi', () => ({
     authApi: authApiMock,
+    AuthApiError: AuthApiErrorMock,
     isAuthDevBypassEnabled: false,
 }));
 
@@ -80,5 +94,51 @@ describe('AuthProvider', () => {
         await waitFor(() => {
             expect(screen.getByTestId('status')).toHaveTextContent('mfa_pending');
         });
+    });
+
+    it('does not refresh the session on the login page when the user is unauthenticated', async () => {
+        authApiMock.getCurrentUser
+            .mockRejectedValueOnce(new AuthApiErrorMock('unauthorized', { status: 401 }));
+        authApiMock.getMfaChallenge.mockResolvedValue({ challengeActive: false });
+        authApiMock.refreshSession.mockResolvedValue(undefined);
+
+        render(
+            <MemoryRouter initialEntries={['/login']}>
+                <AuthProvider>
+                    <StatusProbe />
+                </AuthProvider>
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated');
+        });
+        expect(authApiMock.refreshSession).not.toHaveBeenCalled();
+    });
+
+    it('refreshes the session on a protected route when only the access token has expired', async () => {
+        authApiMock.getCurrentUser
+            .mockRejectedValueOnce(new AuthApiErrorMock('unauthorized', { status: 401 }))
+            .mockResolvedValueOnce({
+                userId: 11,
+                email: 'refresh-user@example.com',
+                mfaEnrollmentRequired: false,
+            });
+        authApiMock.getMfaChallenge.mockResolvedValue({ challengeActive: false });
+        authApiMock.refreshSession.mockResolvedValue(undefined);
+
+        render(
+            <MemoryRouter initialEntries={['/groups']}>
+                <AuthProvider>
+                    <StatusProbe />
+                </AuthProvider>
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
+        });
+        expect(screen.getByTestId('email')).toHaveTextContent('refresh-user@example.com');
+        expect(authApiMock.refreshSession).toHaveBeenCalledTimes(1);
     });
 });

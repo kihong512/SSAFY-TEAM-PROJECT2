@@ -60,8 +60,8 @@ class AutoTransferServiceTest {
     void 모임기반_자동이체를_생성하면_모임계좌를_목적지로_사용한다() {
         // 준비: 출금 계좌와 모임 공용 계좌를 각각 준비한다.
         User user = DomainFixtures.user(1L);
-        Account withdrawalAccount = DomainFixtures.verifiedAccount(10L, user);
-        Account meetingAccount = DomainFixtures.verifiedAccount(20L, user);
+        Account withdrawalAccount = DomainFixtures.account(10L, user);
+        Account meetingAccount = DomainFixtures.account(20L, user);
         Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
         CreateRequest request = new CreateRequest(100L, null, null, 50_000L, 20);
 
@@ -88,7 +88,7 @@ class AutoTransferServiceTest {
     void 동일한_목적지로_중복된_자동이체는_생성할수없다() {
         // 준비: 같은 목적지 계좌에 ACTIVE 자동이체가 이미 있다고 가정한다.
         User user = DomainFixtures.user(1L);
-        Account withdrawalAccount = DomainFixtures.verifiedAccount(10L, user);
+        Account withdrawalAccount = DomainFixtures.account(10L, user);
         CreateRequest request = new CreateRequest(null, "004", "999900001111", 50_000L, 20);
 
         when(accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(1L, "ACTIVE")).thenReturn(List.of(withdrawalAccount));
@@ -105,7 +105,7 @@ class AutoTransferServiceTest {
     void 스케줄러가_자동이체에_성공하면_성공알림을_남긴다() {
         // 준비: 오늘 실행 대상 자동이체와 출금 계좌를 준비한다.
         User user = DomainFixtures.user(1L);
-        Account withdrawalAccount = DomainFixtures.verifiedAccount(10L, user);
+        Account withdrawalAccount = DomainFixtures.account(10L, user);
         AutoTransfer autoTransfer = DomainFixtures.autoTransfer(300L, user, null);
         ReflectionTestUtils.setField(autoTransfer, "transferDay", LocalDate.now().getDayOfMonth());
 
@@ -124,7 +124,7 @@ class AutoTransferServiceTest {
     void 스케줄러_실패시_실패알림을_남긴다() {
         // 준비: 자동이체 수행 중 계좌 이체가 실패하도록 구성한다.
         User user = DomainFixtures.user(1L);
-        Account withdrawalAccount = DomainFixtures.verifiedAccount(10L, user);
+        Account withdrawalAccount = DomainFixtures.account(10L, user);
         AutoTransfer autoTransfer = DomainFixtures.autoTransfer(300L, user, null);
         ReflectionTestUtils.setField(autoTransfer, "transferDay", LocalDate.now().getDayOfMonth());
 

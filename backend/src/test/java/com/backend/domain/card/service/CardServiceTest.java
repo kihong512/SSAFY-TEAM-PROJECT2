@@ -87,7 +87,7 @@ class CardServiceTest {
     @Test
     void 카드결제가_성공하면_거래저장서비스에_위임하고_응답을_반환한다() {
         User user = DomainFixtures.user(1L);
-        Account meetingAccount = DomainFixtures.verifiedAccount(10L, user);
+        Account meetingAccount = DomainFixtures.account(10L, user);
         Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
         CardProduct cardProduct = DomainFixtures.cardProduct(1L);
         UserCard userCard = DomainFixtures.userCard(20L, user, cardProduct, meetingAccount.getAccountNo());
@@ -111,7 +111,7 @@ class CardServiceTest {
     @Test
     void 카드결제_로컬저장에_실패하면_failed_transaction을_남긴다() {
         User user = DomainFixtures.user(1L);
-        Account meetingAccount = DomainFixtures.verifiedAccount(10L, user);
+        Account meetingAccount = DomainFixtures.account(10L, user);
         Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
         CardProduct cardProduct = DomainFixtures.cardProduct(1L);
         UserCard userCard = DomainFixtures.userCard(20L, user, cardProduct, meetingAccount.getAccountNo());
@@ -136,7 +136,7 @@ class CardServiceTest {
     @Test
     void 카드결제를_취소하면_취소저장서비스를_호출한다() {
         User user = DomainFixtures.user(1L);
-        Account account = DomainFixtures.verifiedAccount(10L, user);
+        Account account = DomainFixtures.account(10L, user);
         CardProduct cardProduct = DomainFixtures.cardProduct(1L);
         UserCard userCard = DomainFixtures.userCard(20L, user, cardProduct, account.getAccountNo());
         CardPayment payment = DomainFixtures.cardPayment(300L, userCard, account, null, "PAY-1");

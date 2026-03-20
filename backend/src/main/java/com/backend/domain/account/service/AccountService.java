@@ -1,7 +1,6 @@
 package com.backend.domain.account.service;
 
 import com.backend.domain.account.dto.request.TransferRequest;
-import com.backend.domain.account.dto.request.VerifyConfirmRequest;
 import com.backend.domain.account.dto.response.AccountItem;
 import com.backend.domain.account.dto.response.CalendarItem;
 import com.backend.domain.account.dto.response.TransactionItem;
@@ -16,6 +15,7 @@ import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.SsafyProperties;
 import com.backend.global.ssafy.dto.RecoveryPayloads;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyApiException;
@@ -27,9 +27,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AccountService {
@@ -41,11 +43,12 @@ public class AccountService {
     private final MeetingService meetingService;
     private final NotificationService notificationService;
     private final SsafyApiClient ssafyApiClient;
+    private final SsafyProperties ssafyProperties;
     private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
     public List<AccountItem> getMyAccounts(Long userId) {
-        return accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
+        return accountRepository.findPersonalAccounts(userId, "ACTIVE")
                 .stream()
                 .map(AccountItem::from)
                 .toList();
@@ -60,42 +63,9 @@ public class AccountService {
                 .toList();
     }
 
-    public void sendVerification(Long userId, Long accountId) {
-        Account account = getOwnedAccount(userId, accountId);
-        User user = userQueryService.getByIdOrThrow(userId);
-        try {
-            ssafyApiClient.sendAccountAuth(user.getUserKey(), account.getBankCode(), account.getAccountNo(), "SSAFY");
-        } catch (SsafyApiException e) {
-            throw mapSsafyException(e);
-        }
-    }
-
-    public void confirmVerification(Long userId, Long accountId, VerifyConfirmRequest request) {
-        Account account = getOwnedAccount(userId, accountId);
-        User user = userQueryService.getByIdOrThrow(userId);
-        try {
-            ssafyApiClient.confirmAccountAuth(user.getUserKey(), account.getBankCode(), account.getAccountNo(), request.authCode(), request.authText());
-            try {
-                accountTransactionService.markAccountVerified(accountId);
-            } catch (Exception e) {
-                accountTransactionService.saveFailedTransaction(
-                        "ACCOUNT_VERIFICATION",
-                        "{}",
-                        safeJson(new RecoveryPayloads.AccountVerificationRecoveryRequest(accountId)),
-                        e.getMessage()
-                );
-                throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "계좌 인증 후 로컬 저장에 실패했습니다.");
-            }
-        } catch (SsafyApiException e) {
-            throw mapSsafyException(e);
-        }
-    }
 
     public void transfer(Long userId, Long accountId, TransferRequest request) {
         Account account = getOwnedAccount(userId, accountId);
-        if (!account.isVerified()) {
-            throw new BusinessException(ErrorCode.ACCOUNT_NOT_VERIFIED);
-        }
         User user = userQueryService.getByIdOrThrow(userId);
         SsafyApiClient.TransferResult result = null;
         try {
@@ -177,6 +147,42 @@ public class AccountService {
             } catch (SsafyApiException ignored) {
                 // 동기화 실패는 다음 주기로 넘긴다.
             }
+        }
+    }
+
+    @Transactional
+    public void syncUserAccounts(Long userId, String userKey) {
+        log.info("syncUserAccounts 시작: userId={}, userKey={}", userId, userKey);
+        User user = userQueryService.getByIdOrThrow(userId);
+        List<SsafyApiClient.DemandDepositAccountItem> ssafyAccounts = ssafyApiClient.inquireDemandDepositAccountList(userKey);
+        log.info("조회된 SSAFY 계좌 수: {}", ssafyAccounts.size());
+
+        // SSAFY에 계좌가 아예 없는 경우, 기본 계좌 하나를 개설해줌
+        if (ssafyAccounts.isEmpty()) {
+            log.info("계좌가 없어 생성을 시도합니다. accountTypeId={}", ssafyProperties.defaultAccountTypeId());
+            ssafyApiClient.createDemandDepositAccount(userKey, ssafyProperties.defaultAccountTypeId());
+            ssafyAccounts = ssafyApiClient.inquireDemandDepositAccountList(userKey);
+            log.info("생성 후 재조회된 계좌 수: {}", ssafyAccounts.size());
+        }
+
+        for (SsafyApiClient.DemandDepositAccountItem item : ssafyAccounts) {
+            if (accountRepository.existsByAccountNoAndStatus(item.accountNo(), "ACTIVE")) {
+                continue;
+            }
+
+            Account account = Account.create(
+                    user,
+                    item.accountNo(),
+                    item.bankCode(),
+                    item.bankName(),
+                    item.accountName(),
+                    item.accountBalance(),
+                    1000000L, // dailyTransferLimit
+                    1000000L, // oneTimeTransferLimit
+                    item.accountExpiryDate()
+            );
+
+            accountRepository.save(account);
         }
     }
 

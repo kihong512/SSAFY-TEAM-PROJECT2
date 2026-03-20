@@ -2,8 +2,12 @@ package com.backend.domain.user.service;
 
 import com.backend.domain.auth.service.SocialUserInfo;
 import com.backend.domain.user.entity.User;
+import com.backend.domain.user.event.UserRegisteredEvent;
 import com.backend.domain.user.repository.UserRepository;
+import com.backend.global.exception.BusinessException;
+import com.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserCommandService {
 
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public User upsertSocialUser(SocialUserInfo socialUserInfo, String userKey) {
@@ -37,6 +42,13 @@ public class UserCommandService {
                 socialUserInfo.provider(),
                 socialUserInfo.providerId()
         );
-        return userRepository.save(user);
+
+        User savedUser = userRepository.saveAndFlush(user);
+        if (savedUser.getUserId() == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "사용자 식별자 생성에 실패했습니다.");
+        }
+        eventPublisher.publishEvent(new UserRegisteredEvent(savedUser.getUserId(), savedUser.getUserKey()));
+
+        return savedUser;
     }
 }

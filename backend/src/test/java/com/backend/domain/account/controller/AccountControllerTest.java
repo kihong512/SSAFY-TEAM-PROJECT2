@@ -1,7 +1,6 @@
 package com.backend.domain.account.controller;
 
 import com.backend.domain.account.dto.request.TransferRequest;
-import com.backend.domain.account.dto.request.VerifyConfirmRequest;
 import com.backend.domain.account.service.AccountService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -76,15 +75,4 @@ class AccountControllerTest {
                 .andExpect(jsonPath("$.error.code").value("AUTH_001"));
     }
 
-    @Test
-    void 계좌인증_확인요청이_비어있으면_INVALID_INPUT을_반환한다() throws Exception {
-        // 준비: 필수값이 비어 있는 인증 확인 요청을 만든다.
-        VerifyConfirmRequest request = new VerifyConfirmRequest("", "");
-
-        // 실행: 검증 실패가 나도록 요청을 보낸다.
-        mockMvc.perform(authenticatedJsonPost("/api/v1/accounts/{accountId}/verify/confirm", () -> objectMapper, request, 10L))
-                // 검증: 400과 공통 입력 에러 코드가 내려와야 한다.
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.code").value("COMMON_001"));
-    }
 }
