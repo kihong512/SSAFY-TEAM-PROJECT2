@@ -15,6 +15,7 @@ import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.SsafyProperties;
 import com.backend.global.ssafy.dto.RecoveryPayloads;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyApiException;
@@ -26,9 +27,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AccountService {
@@ -40,6 +43,7 @@ public class AccountService {
     private final MeetingService meetingService;
     private final NotificationService notificationService;
     private final SsafyApiClient ssafyApiClient;
+    private final SsafyProperties ssafyProperties;
     private final ObjectMapper objectMapper;
 
     @Transactional(readOnly = true)
@@ -148,13 +152,17 @@ public class AccountService {
 
     @Transactional
     public void syncUserAccounts(Long userId, String userKey) {
+        log.info("syncUserAccounts 시작: userId={}, userKey={}", userId, userKey);
         User user = userQueryService.getByIdOrThrow(userId);
         List<SsafyApiClient.DemandDepositAccountItem> ssafyAccounts = ssafyApiClient.inquireDemandDepositAccountList(userKey);
+        log.info("조회된 SSAFY 계좌 수: {}", ssafyAccounts.size());
 
         // SSAFY에 계좌가 아예 없는 경우, 기본 계좌 하나를 개설해줌
         if (ssafyAccounts.isEmpty()) {
-            ssafyApiClient.createDemandDepositAccount(userKey, "001-1-044252-1");
+            log.info("계좌가 없어 생성을 시도합니다. accountTypeId={}", ssafyProperties.defaultAccountTypeId());
+            ssafyApiClient.createDemandDepositAccount(userKey, ssafyProperties.defaultAccountTypeId());
             ssafyAccounts = ssafyApiClient.inquireDemandDepositAccountList(userKey);
+            log.info("생성 후 재조회된 계좌 수: {}", ssafyAccounts.size());
         }
 
         for (SsafyApiClient.DemandDepositAccountItem item : ssafyAccounts) {
