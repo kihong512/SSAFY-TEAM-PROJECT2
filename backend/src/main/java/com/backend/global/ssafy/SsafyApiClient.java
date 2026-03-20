@@ -61,6 +61,14 @@ public class SsafyApiClient {
         )));
     }
 
+    public void deposit(String userKey, String accountNo, Long amount, String transactionSummary) {
+        postForNode("/edu/demandDeposit/updateDemandDepositAccountDeposit", withHeader("updateDemandDepositAccountDeposit", userKey, Map.of(
+                "accountNo", accountNo,
+                "transactionBalance", amount,
+                "transactionSummary", transactionSummary
+        )));
+    }
+
     public TransferResult transfer(String userKey, String withdrawalAccountNo, String depositBankCode, String depositAccountNo, Long amount, String transactionSummary) {
         JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader("updateDemandDepositAccountTransfer", userKey, Map.of(
                 "withdrawalAccountNo", withdrawalAccountNo,
@@ -177,11 +185,12 @@ public class SsafyApiClient {
                 .toList();
     }
 
-    public void createDemandDepositAccount(String userKey, String accountTypeId) {
+    public String createDemandDepositAccount(String userKey, String accountTypeId) {
         JsonNode root = postForNode("/edu/demandDeposit/createDemandDepositAccount", withHeader("createDemandDepositAccount", userKey, Map.of(
                 "accountTypeUniqueNo", accountTypeId
         )));
         log.info("createDemandDepositAccount response: {}", root);
+        return root.path("REC").path("accountNo").asText();
     }
 
     private <T> T postForObject(String path, Object body, Class<T> responseType) {

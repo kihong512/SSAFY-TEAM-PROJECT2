@@ -160,7 +160,8 @@ public class AccountService {
         // SSAFY에 계좌가 아예 없는 경우, 기본 계좌 하나를 개설해줌
         if (ssafyAccounts.isEmpty()) {
             log.info("계좌가 없어 생성을 시도합니다. accountTypeId={}", ssafyProperties.defaultAccountTypeId());
-            ssafyApiClient.createDemandDepositAccount(userKey, ssafyProperties.defaultAccountTypeId());
+            String newAccountNo = ssafyApiClient.createDemandDepositAccount(userKey, ssafyProperties.defaultAccountTypeId());
+            ssafyApiClient.deposit(userKey, newAccountNo, 1_000_000L, "초기 지급금");
             ssafyAccounts = ssafyApiClient.inquireDemandDepositAccountList(userKey);
             log.info("생성 후 재조회된 계좌 수: {}", ssafyAccounts.size());
         }
