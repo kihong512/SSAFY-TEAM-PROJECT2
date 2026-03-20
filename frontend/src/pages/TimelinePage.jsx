@@ -38,6 +38,18 @@ import timelineBlue from '../assets/timeline_blue.png';
 import timelinePink from '../assets/timeline_pink.png';
 import './TimelinePage.css';
 
+const urlToFile = async (url) => {
+    try {
+        const response = await fetch(url, { credentials: 'include' });
+        const blob = await response.blob();
+        const filename = url.substring(url.lastIndexOf('/') + 1) || 'image.jpg';
+        return new File([blob], filename, { type: blob.type });
+    } catch (error) {
+        console.error('Failed to convert URL to file:', url, error);
+        return null;
+    }
+};
+
 function padNumber(value) {
     return String(value).padStart(2, '0');
 }
@@ -586,18 +598,65 @@ const TimelinePage = () => {
     };
 
     const handleImageChange = (event) => {
-        const nextImages = Array.from(event.target.files || []).slice(0, 10);
-        setEditorState((prev) => ({
-            ...prev,
-            images: nextImages,
-        }));
+        const selectedFiles = Array.from(event.target.files || []);
+        setEditorState((prev) => {
+            const currentTotal = prev.existingImages.length + prev.images.length;
+            const availableSlots = 10 - currentTotal;
+            const nextImages = [...prev.images, ...selectedFiles.slice(0, availableSlots)];
+            return {
+                ...prev,
+                images: nextImages,
+            };
+        });
         event.target.value = '';
+    };
+
+    const handleQuickImageUpload = (event, item) => {
+        event.stopPropagation();
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.multiple = true;
+        input.accept = 'image/*';
+        input.onchange = async (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+            if (item.images.length + files.length > 10) {
+                window.alert('사진은 최대 10장까지 등록할 수 있습니다.');
+                return;
+            }
+
+            const formState = createEditorState(item);
+            const existingFiles = await Promise.all(
+                formState.existingImages.map((url) => urlToFile(url))
+            );
+            const validExistingFiles = existingFiles.filter(Boolean);
+
+            formState.images = [...validExistingFiles, ...files];
+            formState.existingImages = [];
+
+            const payload = toTimelinePayload(formState);
+
+            try {
+                await updateTimelinePost(selectedMeetingId, item.postId, payload);
+                await reloadTimeline();
+            } catch (error) {
+                window.alert(error.message || '사진을 추가하지 못했습니다.');
+            }
+        };
+        input.click();
     };
 
     const removePreviewImage = (index) => {
         setEditorState((prev) => ({
             ...prev,
             images: prev.images.filter((_, imageIndex) => imageIndex !== index),
+        }));
+    };
+
+    const removeExistingImage = (index) => {
+        setEditorState((prev) => ({
+            ...prev,
+            existingImages: prev.existingImages.filter((_, imageIndex) => imageIndex !== index),
         }));
     };
 
@@ -634,7 +693,22 @@ const TimelinePage = () => {
             return;
         }
 
-        const payload = toTimelinePayload(editorState);
+        let payloadFormState = editorState;
+
+        if (editorMode === 'edit' && editorState.existingImages.length > 0) {
+            const existingFiles = await Promise.all(
+                editorState.existingImages.map((url) => urlToFile(url))
+            );
+            const validExistingFiles = existingFiles.filter(Boolean);
+
+            payloadFormState = {
+                ...editorState,
+                images: [...validExistingFiles, ...editorState.images],
+                existingImages: [],
+            };
+        }
+
+        const payload = toTimelinePayload(payloadFormState);
 
         try {
             if (editorMode === 'edit' && editingPost?.postId) {
@@ -832,8 +906,7 @@ const TimelinePage = () => {
         </div>
     );
 
-    const displayImages =
-        previewImageUrls.length > 0 ? previewImageUrls : editorState.existingImages;
+    const displayImagesCount = editorState.existingImages.length + previewImageUrls.length;
     const timelineMapQuery = buildTimelineMapQuery(searchParams, selectedMeetingId);
 
     return (
@@ -868,9 +941,8 @@ const TimelinePage = () => {
                                         {meetings.map((meeting) => (
                                             <div
                                                 key={meeting.meetingId}
-                                                className={`timeline-dropdown-item ${
-                                                    meeting.meetingId === selectedMeetingId ? 'active' : ''
-                                                }`}
+                                                className={`timeline-dropdown-item ${meeting.meetingId === selectedMeetingId ? 'active' : ''
+                                                    }`}
                                                 onClick={() => {
                                                     setSelectedMeetingId(meeting.meetingId);
                                                     setIsGroupDropdownOpen(false);
@@ -1052,7 +1124,7 @@ const TimelinePage = () => {
                                                             <button
                                                                 type="button"
                                                                 className="timeline-add-photo-btn"
-                                                                onClick={openCreateModal}
+                                                                onClick={(e) => handleQuickImageUpload(e, item)}
                                                             >
                                                                 <img src={plusSvg} alt="" className="add-photo-icon" />
                                                                 <span className="add-photo-text">사진 추가하기</span>
@@ -1389,29 +1461,34 @@ const TimelinePage = () => {
 
                             <div className="edit-input-group">
                                 <label>
-                                    사진 관리 ({displayImages.length}/10)
+                                    사진 관리 ({displayImagesCount}/10)
                                 </label>
-                                {editorMode === 'edit' && editorState.existingImages.length > 0 && editorState.images.length === 0 && (
-                                    <p className="info-description" style={{ marginTop: 0 }}>
-                                        새 사진을 선택하면 기존 사진이 교체됩니다.
-                                    </p>
-                                )}
                                 <div className="edit-image-list">
-                                    {displayImages.map((imageUrl, index) => (
-                                        <div key={`${imageUrl}-${index}`} className="edit-image-item">
+                                    {editorState.existingImages.map((imageUrl, index) => (
+                                        <div key={`existing-${imageUrl}-${index}`} className="edit-image-item">
                                             <img src={imageUrl} alt="" />
-                                            {previewImageUrls.length > 0 && (
-                                                <button
-                                                    className="remove-image-btn"
-                                                    onClick={() => removePreviewImage(index)}
-                                                >
-                                                    <X size={14} color="#FFF" />
-                                                </button>
-                                            )}
+                                            <button
+                                                className="remove-image-btn"
+                                                onClick={() => removeExistingImage(index)}
+                                            >
+                                                <X size={14} color="#FFF" />
+                                            </button>
                                         </div>
                                     ))}
 
-                                    {displayImages.length < 10 && (
+                                    {previewImageUrls.map((imageUrl, index) => (
+                                        <div key={`new-${imageUrl}-${index}`} className="edit-image-item">
+                                            <img src={imageUrl} alt="" />
+                                            <button
+                                                className="remove-image-btn"
+                                                onClick={() => removePreviewImage(index)}
+                                            >
+                                                <X size={14} color="#FFF" />
+                                            </button>
+                                        </div>
+                                    ))}
+
+                                    {displayImagesCount < 10 && (
                                         <button
                                             type="button"
                                             className="edit-add-image-placeholder"
@@ -1473,9 +1550,8 @@ const TimelinePage = () => {
                             ))}
                         </div>
                         <button
-                            className={`modal-nav-btn next ${
-                                activeImageIndex === modalImages.length - 1 ? 'hidden' : ''
-                            }`}
+                            className={`modal-nav-btn next ${activeImageIndex === modalImages.length - 1 ? 'hidden' : ''
+                                }`}
                             onClick={handleNextImage}
                             disabled={activeImageIndex === modalImages.length - 1}
                         >
