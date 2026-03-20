@@ -1,65 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
-import { getMyAccounts } from '../api/accounts';
 import { createMeeting } from '../api/meetings';
-import { formatMoney } from '../lib/formatters';
 import './CreateGroupPage.css';
-
-const emptyAccounts = [];
 
 const CreateGroupPage = () => {
     const navigate = useNavigate();
-    const [accounts, setAccounts] = useState(emptyAccounts);
     const [formData, setFormData] = useState({
         title: '',
         description: '',
         duesAmount: '',
         duesDay: '',
         lateInterestRate: '',
-        meetingAccountId: '',
     });
-    const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
-
-    useEffect(() => {
-        let isMounted = true;
-
-        async function loadAccounts() {
-            setIsLoadingAccounts(true);
-            setErrorMessage('');
-
-            try {
-                const response = await getMyAccounts();
-                const nextAccounts = Array.isArray(response) ? response : emptyAccounts;
-
-                if (isMounted) {
-                    setAccounts(nextAccounts);
-                    setFormData((prev) => ({
-                        ...prev,
-                        meetingAccountId: prev.meetingAccountId || String(nextAccounts[0]?.accountId ?? ''),
-                    }));
-                }
-            } catch (error) {
-                if (isMounted) {
-                    setErrorMessage(error.message || '계좌 목록을 불러오지 못했습니다.');
-                }
-            } finally {
-                if (isMounted) {
-                    setIsLoadingAccounts(false);
-                }
-            }
-        }
-
-        loadAccounts();
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -79,7 +36,6 @@ const CreateGroupPage = () => {
                 duesAmount: formData.duesAmount ? Number(formData.duesAmount) : null,
                 duesDay: formData.duesDay ? Number(formData.duesDay) : null,
                 lateInterestRate: formData.lateInterestRate ? Number(formData.lateInterestRate) : null,
-                meetingAccountId: Number(formData.meetingAccountId),
             });
 
             navigate(`/groups/${response.meetingId}`);
@@ -145,30 +101,6 @@ const CreateGroupPage = () => {
                         </section>
 
                         <section className="form-section">
-                            <label className="section-label">공용 계좌</label>
-                            <select
-                                className="styled-input w-full"
-                                name="meetingAccountId"
-                                value={formData.meetingAccountId}
-                                onChange={handleChange}
-                                disabled={isLoadingAccounts || accounts.length === 0}
-                                required
-                            >
-                                <option value="">계좌를 선택해주세요</option>
-                                {accounts.map((account) => (
-                                    <option key={account.accountId} value={account.accountId}>
-                                        {`${account.bankName} ${account.accountNo} · ${formatMoney(account.accountBalance)}`}
-                                    </option>
-                                ))}
-                            </select>
-                            <p className="form-feedback">
-                                {isLoadingAccounts
-                                    ? '계좌 목록을 불러오는 중입니다.'
-                                    : '모임 통장으로 사용할 계좌를 선택해주세요.'}
-                            </p>
-                        </section>
-
-                        <section className="form-section">
                             <label className="section-label">기본 회비 (선택)</label>
                             <div className="amount-input-wrapper w-full">
                                 <input
@@ -219,12 +151,7 @@ const CreateGroupPage = () => {
                         <button
                             className="main-transfer-btn"
                             type="submit"
-                            disabled={
-                                !formData.title.trim()
-                                || !formData.meetingAccountId
-                                || isSubmitting
-                                || isLoadingAccounts
-                            }
+                            disabled={!formData.title.trim() || isSubmitting}
                         >
                             {isSubmitting ? '모임 생성 중...' : '모임 만들기'}
                         </button>
