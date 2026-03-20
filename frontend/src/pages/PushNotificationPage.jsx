@@ -1,94 +1,193 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, Bell, Menu, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronLeft, ChevronDown, ChevronUp, Check, CheckCheck } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
+import { getMeetings } from '../api/meetings';
+import {
+    getNotifications,
+    markAllNotificationsAsRead,
+    markNotificationAsRead,
+} from '../api/notifications';
+import { formatDateTime } from '../lib/formatters';
+import { getNotificationMeta } from '../lib/notifications';
 import './PushNotificationPage.css';
+
+function getNotificationCardType(type) {
+    if (['DUES_PAID', 'TRANSFER', 'AUTO_TRANSFER_SUCCESS'].includes(type)) return 'deposit';
+    if (['MOIM_PAID', 'CARD_ISSUED'].includes(type)) return 'payment';
+    if (['DUES_REQUEST', 'SETTLEMENT', 'PHOTO_REQUEST'].includes(type)) return 'split';
+    if (['OVERDUE', 'AUTO_TRANSFER_FAIL'].includes(type)) return 'cancel';
+    return 'withdraw';
+}
+
+function extractAmountText(notification, fallback) {
+    const source = `${notification.title || ''} ${notification.body || ''}`;
+    const match = source.match(/₩?\s?([\d,]+)/);
+
+    if (match?.[1]) {
+        return `${match[1]}원`;
+    }
+
+    return fallback;
+}
 
 const PushNotificationPage = () => {
     const navigate = useNavigate();
-
-    // Toggles state
     const [toggles, setToggles] = useState({
         personalAccount: true,
         groupAccount: true,
-        splitBill: true
+        splitBill: true,
     });
-
     const [isGroupExpanded, setIsGroupExpanded] = useState(false);
     const [isGroupListExpanded, setIsGroupListExpanded] = useState(false);
-    const [groupToggles, setGroupToggles] = useState([
-        { id: 1, name: '가족 모임 통장', enabled: true },
-        { id: 2, name: '동기방 회식 곗돈', enabled: true },
-        { id: 3, name: '제주도 여행 프로젝트', enabled: false },
-        { id: 4, name: '독서 모임 정산', enabled: true },
-        { id: 5, name: '룸메이트 생활비', enabled: true },
-        { id: 6, name: '헬스장 PT N빵', enabled: false },
-    ]);
+    const [groupToggles, setGroupToggles] = useState({});
+    const [notifications, setNotifications] = useState([]);
+    const [meetings, setMeetings] = useState([]);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
 
-    const displayedGroupToggles = isGroupListExpanded ? groupToggles : groupToggles.slice(0, 3);
+    useEffect(() => {
+        let isMounted = true;
 
-    const handleGroupToggle = (id) => {
-        setGroupToggles(prev => {
-            const newToggles = prev.map(g => g.id === id ? { ...g, enabled: !g.enabled } : g);
-            
-            // Check if all groups are enabled/disabled to sync parent toggle
-            const allEnabled = newToggles.every(g => g.enabled);
-            const allDisabled = newToggles.every(g => !g.enabled);
-            
-            if (allEnabled) {
-                setToggles(t => ({ ...t, groupAccount: true }));
-            } else if (allDisabled) {
-                setToggles(t => ({ ...t, groupAccount: false }));
+        async function loadPageData() {
+            setIsLoading(true);
+            setErrorMessage('');
+
+            try {
+                const [notificationsResponse, meetingsResponse] = await Promise.all([
+                    getNotifications(),
+                    getMeetings(),
+                ]);
+
+                if (!isMounted) {
+                    return;
+                }
+
+                const nextNotifications = Array.isArray(notificationsResponse) ? notificationsResponse : [];
+                const nextMeetings = Array.isArray(meetingsResponse) ? meetingsResponse : [];
+
+                setNotifications(nextNotifications);
+                setMeetings(nextMeetings);
+                setGroupToggles((prev) =>
+                    nextMeetings.reduce((accumulator, meeting) => {
+                        accumulator[meeting.meetingId] = prev[meeting.meetingId] ?? true;
+                        return accumulator;
+                    }, {}),
+                );
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '알림 페이지를 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
-            
-            return newToggles;
+        }
+
+        loadPageData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const displayedGroupToggles = useMemo(
+        () => (isGroupListExpanded ? meetings : meetings.slice(0, 3)),
+        [isGroupListExpanded, meetings],
+    );
+
+    const displayedNotifications = useMemo(
+        () => (isExpanded ? notifications : notifications.slice(0, 3)),
+        [isExpanded, notifications],
+    );
+
+    const handleGroupToggle = (meetingId) => {
+        setGroupToggles((prev) => {
+            const nextToggles = {
+                ...prev,
+                [meetingId]: !prev[meetingId],
+            };
+            const values = Object.values(nextToggles);
+
+            if (values.length > 0) {
+                if (values.every(Boolean)) {
+                    setToggles((current) => ({ ...current, groupAccount: true }));
+                } else if (values.every((value) => !value)) {
+                    setToggles((current) => ({ ...current, groupAccount: false }));
+                }
+            }
+
+            return nextToggles;
         });
     };
 
     const handleToggle = (key) => {
-        setToggles(prev => {
-            const newState = !prev[key];
-            
-            // Sync all group toggles when parent is clicked
+        setToggles((prev) => {
+            const nextValue = !prev[key];
+
             if (key === 'groupAccount') {
-                setGroupToggles(groups => groups.map(g => ({ ...g, enabled: newState })));
+                setGroupToggles((groups) =>
+                    Object.keys(groups).reduce((accumulator, meetingId) => {
+                        accumulator[meetingId] = nextValue;
+                        return accumulator;
+                    }, {}),
+                );
             }
-            
-            return { ...prev, [key]: newState };
+
+            return { ...prev, [key]: nextValue };
         });
     };
 
-    // Mock Notifications
-    const mockNotifications = [
-        { id: 1, type: 'split', amount: '15,000', title: 'N빵 요청', desc: '남정연 님이 점심 식대 N빵을 요청했어요', date: '2026.03.16 10:20' },
-        { id: 2, type: 'deposit', amount: '50,000', title: '입금', desc: '원영서 -> 내 통장', date: '2026.03.15 15:30' },
-        { id: 3, type: 'payment', amount: '45,000', title: '결제', desc: '이마트 (가족 모임 통장)', date: '2026.03.14 09:15' },
-        { id: 4, type: 'split', amount: '23,000', title: 'N빵 완료', desc: '구동엽 님과의 회식비 정산이 완료되었어요', date: '2026.03.13 20:00' },
-        { id: 5, type: 'deposit', amount: '15,000', title: '입금', desc: '유현진 -> 내 통장', date: '2026.03.13 18:40' },
-        { id: 6, type: 'deposit', amount: '100,000', title: '입금', desc: '민기홍 -> 내 통장', date: '2026.03.10 10:00' },
-        { id: 7, type: 'deposit', amount: '30,000', title: '입금', desc: '김륜아 -> 내 통장', date: '2026.03.09 19:30' },
-    ];
+    const handleMarkAsRead = async (notificationId) => {
+        const previousNotifications = notifications;
+        setNotifications((prev) =>
+            prev.map((notification) =>
+                notification.notificationId === notificationId
+                    ? { ...notification, isRead: true }
+                    : notification,
+            ),
+        );
 
-    const [isExpanded, setIsExpanded] = useState(false);
-    const displayedNotifications = isExpanded ? mockNotifications : mockNotifications.slice(0, 3);
+        try {
+            await markNotificationAsRead(notificationId);
+        } catch (error) {
+            setNotifications(previousNotifications);
+            setErrorMessage(error.message || '알림을 읽음 처리하지 못했습니다.');
+        }
+    };
+
+    const handleMarkAllAsRead = async () => {
+        const previousNotifications = notifications;
+        setNotifications((prev) => prev.map((notification) => ({ ...notification, isRead: true })));
+
+        try {
+            await markAllNotificationsAsRead();
+        } catch (error) {
+            setNotifications(previousNotifications);
+            setErrorMessage(error.message || '알림을 읽음 처리하지 못했습니다.');
+        }
+    };
 
     return (
         <div className="push-page-container">
-            {/* Header */}
             <header className="detail-header">
                 <div className="push-header-back" onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} />
                     <span>뒤로</span>
                 </div>
                 <div className="header-actions">
-                    <button className="icon-btn-sm"><Bell size={20} /></button>
-                    <button className="icon-btn-sm"><Menu size={20} /></button>
+                    <NotificationDropdown />
+                    <GroupContextMenu />
                 </div>
             </header>
 
             <div className="push-content">
                 <h2 className="content-title">푸시 알림</h2>
+                {errorMessage && <p className="push-error-message">{errorMessage}</p>}
 
-                {/* Settings Section */}
                 <section className="push-settings-section">
                     <h3 className="section-subtitle">알림 설정</h3>
                     <div className="push-settings-list">
@@ -102,8 +201,13 @@ const PushNotificationPage = () => {
                                 <span className="push-slider round"></span>
                             </label>
                         </div>
+
                         <div className={`push-settings-item ${isGroupExpanded ? '' : 'border-bottom'}`}>
-                            <div className="push-item-content" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }} onClick={() => setIsGroupExpanded(!isGroupExpanded)}>
+                            <div
+                                className="push-item-content"
+                                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}
+                                onClick={() => setIsGroupExpanded((prev) => !prev)}
+                            >
                                 <div style={{ flex: 1 }}>
                                     <h4>참여 중인 모임 입출금 내역</h4>
                                     <p>모임 통장의 결제 및 내역 알림</p>
@@ -117,29 +221,28 @@ const PushNotificationPage = () => {
                                 <span className="push-slider round"></span>
                             </label>
                         </div>
+
                         {isGroupExpanded && (
                             <div className="push-sub-settings-list border-bottom">
-                                {displayedGroupToggles.map(group => (
-                                    <div key={group.id} className="push-sub-settings-item">
+                                {displayedGroupToggles.map((group) => (
+                                    <div key={group.meetingId} className="push-sub-settings-item">
                                         <div className="push-item-content">
-                                            <h4>{group.name}</h4>
+                                            <h4>{group.title}</h4>
                                         </div>
                                         <label className="push-toggle-switch sub-switch">
-                                            <input 
-                                                type="checkbox" 
-                                                checked={group.enabled} 
-                                                onChange={() => handleGroupToggle(group.id)} 
-                                                disabled={!toggles.groupAccount} 
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(groupToggles[group.meetingId]) && toggles.groupAccount}
+                                                onChange={() => handleGroupToggle(group.meetingId)}
+                                                disabled={!toggles.groupAccount}
                                             />
                                             <span className="push-slider round"></span>
                                         </label>
                                     </div>
                                 ))}
-                                {groupToggles.length > 3 && (
-                                    <button 
-                                        onClick={() => setIsGroupListExpanded(!isGroupListExpanded)}
-                                        className="group-list-more-btn"
-                                    >
+
+                                {meetings.length > 3 && (
+                                    <button type="button" onClick={() => setIsGroupListExpanded((prev) => !prev)} className="group-list-more-btn">
                                         {isGroupListExpanded ? (
                                             <span className="toggle-anim-wrapper is-up" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                 접기 <ChevronUp size={16} />
@@ -153,6 +256,7 @@ const PushNotificationPage = () => {
                                 )}
                             </div>
                         )}
+
                         <div className="push-settings-item border-none">
                             <div className="push-item-content">
                                 <h4>N빵하기 알림</h4>
@@ -166,25 +270,73 @@ const PushNotificationPage = () => {
                     </div>
                 </section>
 
-                {/* History Section */}
                 <section className="push-history-section">
-                    <h3 className="section-subtitle">알림 내역</h3>
-                    <div className="notification-list">
-                        {displayedNotifications.map(notification => (
-                            <div key={notification.id} className="notification-card">
-                                <div className="noti-header">
-                                    <span className={`noti-type type-${notification.type}`}>{notification.title}</span>
-                                    <span className="noti-date">{notification.date}</span>
-                                </div>
-                                <div className="noti-amount">{notification.amount}원</div>
-                                <div className="noti-desc">{notification.desc}</div>
-                            </div>
-                        ))}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                        <h3 className="section-subtitle">알림 내역</h3>
+                        {notifications.some((notification) => !notification.isRead) && (
+                            <button
+                                type="button"
+                                className="group-list-more-btn"
+                                style={{ width: 'auto', padding: '10px 14px', border: '1px solid var(--color-border)', borderRadius: '999px' }}
+                                onClick={handleMarkAllAsRead}
+                            >
+                                <CheckCheck size={16} />
+                                모두 읽음
+                            </button>
+                        )}
                     </div>
 
-                    {mockNotifications.length > 3 && (
+                    {isLoading && (
+                        <div className="notification-list">
+                            <div className="notification-card">
+                                <div className="noti-desc">알림 내역을 불러오는 중입니다.</div>
+                            </div>
+                        </div>
+                    )}
+
+                    {!isLoading && notifications.length === 0 && (
+                        <div className="notification-list">
+                            <div className="notification-card">
+                                <div className="noti-desc">표시할 알림이 없습니다.</div>
+                            </div>
+                        </div>
+                    )}
+
+                    {!isLoading && notifications.length > 0 && (
+                        <div className="notification-list">
+                            {displayedNotifications.map((notification) => {
+                                const meta = getNotificationMeta(notification.type);
+                                const amountText = extractAmountText(notification, meta.label);
+                                const typeClassName = getNotificationCardType(notification.type);
+
+                                return (
+                                    <div key={notification.notificationId} className="notification-card">
+                                        <div className="noti-header">
+                                            <span className={`noti-type type-${typeClassName}`}>{meta.label}</span>
+                                            <span className="noti-date">{formatDateTime(notification.createdAt)}</span>
+                                        </div>
+                                        <div className="noti-amount">{amountText}</div>
+                                        <div className="noti-desc">{notification.body}</div>
+                                        {!notification.isRead && (
+                                            <button
+                                                type="button"
+                                                className="group-list-more-btn"
+                                                style={{ width: 'auto', marginTop: '12px', padding: '8px 12px', borderTop: 'none' }}
+                                                onClick={() => handleMarkAsRead(notification.notificationId)}
+                                            >
+                                                <Check size={16} />
+                                                읽음 처리
+                                            </button>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {notifications.length > 3 && (
                         <div className="show-more-container">
-                            <button className="show-more-btn" onClick={() => setIsExpanded(!isExpanded)}>
+                            <button className="show-more-btn" type="button" onClick={() => setIsExpanded((prev) => !prev)}>
                                 {isExpanded ? (
                                     <span className="toggle-anim-wrapper is-up" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                         접기 <ChevronUp size={16} />

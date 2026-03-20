@@ -29,7 +29,7 @@ class DomainEntityTests {
     @Test
     void 모임_삭제시_상태가_deleted로_변경된다() {
         User user = createUser();
-        Account account = Account.create(user, "1111222233334444", "004", "국민은행", "모임통장", 1_000_000L, 500_000L, "20991231");
+        Account account = Account.create(user, "1111222233334444", "004", "국민은행", "모임통장", 1_000_000L, 1_000_000L, 1_000_000L, "20991231");
         Meeting meeting = Meeting.create("테스트 모임", "설명", null, 30000L, 15, 0.0, account);
 
         meeting.delete();

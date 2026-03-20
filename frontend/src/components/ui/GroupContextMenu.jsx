@@ -1,28 +1,35 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-    Menu, X, Settings, UserPlus, CreditCard, 
-    BookOpen, BarChart3, BellRing, Share2, 
-    RefreshCw, Bell, HelpCircle, LogOut,
-    ChevronRight, Info
+import {
+    Menu,
+    Settings,
+    UserPlus,
+    CreditCard,
+    Bell,
+    HelpCircle,
+    LogOut,
+    ChevronRight,
+    Info,
+    Share2,
 } from 'lucide-react';
+import { useAuth } from '../../auth/useAuth';
 import './GroupContextMenu.css';
 
-const GroupContextMenu = ({ 
-    iconColor = '#333', 
+const GroupContextMenu = ({
+    iconColor = '#333',
     iconSize = 20,
     groupId = null,
     groupName = '',
-    isLeader = false,
-    extraActions = [] // { label, icon, onClick }
+    extraActions = [],
 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef(null);
     const navigate = useNavigate();
+    const { logout } = useAuth();
 
-    const toggleMenu = (e) => {
-        e.stopPropagation();
-        setIsOpen(!isOpen);
+    const toggleMenu = (event) => {
+        event.stopPropagation();
+        setIsOpen((prev) => !prev);
     };
 
     const closeMenu = () => setIsOpen(false);
@@ -37,6 +44,7 @@ const GroupContextMenu = ({
         if (isOpen) {
             document.addEventListener('mousedown', handleClickOutside);
         }
+
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
@@ -47,57 +55,82 @@ const GroupContextMenu = ({
         closeMenu();
     };
 
-    // Group-specific menu items
+    const handleNotReady = (message) => {
+        window.alert(message);
+        closeMenu();
+    };
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+        } finally {
+            closeMenu();
+            navigate('/login', { replace: true });
+        }
+    };
+
     const groupItems = [
-        { 
-            label: '멤버 초대', 
-            icon: <UserPlus size={18} />, 
-            onClick: () => console.log('Invite Member') 
+        {
+            label: '멤버 초대',
+            icon: <UserPlus size={18} />,
+            onClick: () => handleNotReady('초대 코드는 모임 상세 화면에서 복사해서 사용할 수 있습니다.'),
         },
-        { 
-            label: '자동이체 설정', 
-            icon: <CreditCard size={18} />, 
-            onClick: () => handleNavigate('/profile/auto-transfer/setup') 
+        {
+            label: '자동이체 설정',
+            icon: <CreditCard size={18} />,
+            onClick: () => handleNavigate('/profile/auto-transfer/setup'),
         },
-        { 
-            label: '모임 설정/관리', 
-            icon: <Settings size={18} />, 
-            onClick: () => handleNavigate(`/groups/${groupId}/settings`) 
+        {
+            label: '모임 설정/관리',
+            icon: <Settings size={18} />,
+            onClick: () => handleNotReady('모임 설정 화면은 아직 준비 중입니다.'),
         },
-        { 
-            label: '모임 탈퇴', 
-            icon: <LogOut size={18} />, 
+        {
+            label: '모임 탈퇴',
+            icon: <LogOut size={18} />,
             isDanger: true,
-            onClick: () => alert('모임에서 탈퇴하시겠습니까?') 
+            onClick: () => handleNotReady('모임 탈퇴 API는 아직 연결되지 않았습니다.'),
         },
     ];
 
-    // Global menu items
     const globalItems = [
-        { 
-            label: '알림 설정', 
-            icon: <Bell size={18} />, 
-            onClick: () => handleNavigate('/profile') 
+        {
+            label: '알림 설정',
+            icon: <Bell size={18} />,
+            onClick: () => handleNavigate('/profile/push-history'),
         },
-        { 
-            label: 'FAQ / 고객센터', 
-            icon: <HelpCircle size={18} />, 
-            onClick: () => console.log('Support Center') 
+        {
+            label: 'FAQ / 고객센터',
+            icon: <HelpCircle size={18} />,
+            onClick: () => handleNotReady('고객센터 연결은 아직 준비 중입니다.'),
         },
-        { 
-            label: '로그아웃', 
-            icon: <LogOut size={18} />, 
+        {
+            label: '로그아웃',
+            icon: <LogOut size={18} />,
             isDanger: true,
-            onClick: () => handleNavigate('/login') 
+            onClick: handleLogout,
         },
     ];
+
+    const renderMenuItem = (item, key, isDanger = false) => (
+        <div
+            key={key}
+            className={`menu-item ${isDanger ? 'danger' : ''}`}
+            onClick={item.onClick}
+        >
+            <span className="menu-icon">{item.icon}</span>
+            <span className="menu-label">{item.label}</span>
+            <ChevronRight size={14} className="arrow-icon" />
+        </div>
+    );
 
     return (
         <div className="group-context-menu-container" ref={menuRef}>
-            <button 
-                className={`icon-btn-sm context-menu-trigger ${isOpen ? 'active' : ''}`} 
+            <button
+                className={`icon-btn-sm context-menu-trigger ${isOpen ? 'active' : ''}`}
                 onClick={toggleMenu}
                 aria-label="메뉴"
+                type="button"
             >
                 <Menu size={iconSize} color={iconColor} />
             </button>
@@ -111,16 +144,18 @@ const GroupContextMenu = ({
                                 <span className="group-context-name">{groupName || '모임 정보'}</span>
                             </div>
                             <div className="menu-divider"></div>
-                            
-                            {/* Page Specific Actions (Extra) */}
+
                             {extraActions.length > 0 && (
                                 <>
                                     <div className="extra-actions-section">
-                                        {extraActions.map((action, idx) => (
-                                            <div 
-                                                key={`extra-${idx}`} 
+                                        {extraActions.map((action, index) => (
+                                            <div
+                                                key={`extra-${index}`}
                                                 className="menu-item extra-item"
-                                                onClick={() => { action.onClick(); closeMenu(); }}
+                                                onClick={() => {
+                                                    action.onClick();
+                                                    closeMenu();
+                                                }}
                                             >
                                                 <span className="menu-icon">{action.icon || <Share2 size={18} />}</span>
                                                 <span className="menu-label">{action.label}</span>
@@ -131,56 +166,26 @@ const GroupContextMenu = ({
                                 </>
                             )}
 
-                            {/* Standard Group Actions (Non-danger) */}
                             <div className="standard-actions-section">
-                                {groupItems.filter(item => !item.isDanger).map((item, idx) => (
-                                    <div 
-                                        key={`group-${idx}`} 
-                                        className="menu-item"
-                                        onClick={item.onClick}
-                                    >
-                                        <span className="menu-icon">{item.icon}</span>
-                                        <span className="menu-label">{item.label}</span>
-                                        <ChevronRight size={14} className="arrow-icon" />
-                                    </div>
-                                ))}
+                                {groupItems.filter((item) => !item.isDanger).map((item, index) =>
+                                    renderMenuItem(item, `group-${index}`),
+                                )}
                             </div>
 
                             <div className="menu-divider"></div>
 
-                            {/* Standard Global Actions (Non-danger) */}
                             <div className="standard-actions-section">
-                                {globalItems.filter(item => item.label !== '알림 설정' && !item.isDanger).map((item, idx) => (
-                                    <div 
-                                        key={`global-in-group-${idx}`} 
-                                        className="menu-item"
-                                        onClick={item.onClick}
-                                    >
-                                        <span className="menu-icon">{item.icon}</span>
-                                        <span className="menu-label">{item.label}</span>
-                                        <ChevronRight size={14} className="arrow-icon" />
-                                    </div>
-                                ))}
+                                {globalItems.filter((item) => !item.isDanger).map((item, index) =>
+                                    renderMenuItem(item, `global-${index}`),
+                                )}
                             </div>
 
                             <div className="menu-divider"></div>
 
-                            {/* Danger Actions Grouped (Leave Group + Logout) */}
                             <div className="danger-actions-section">
-                                {[
-                                    ...groupItems.filter(item => item.isDanger),
-                                    ...globalItems.filter(item => item.isDanger)
-                                ].map((item, idx) => (
-                                    <div 
-                                        key={`danger-${idx}`} 
-                                        className="menu-item danger"
-                                        onClick={item.onClick}
-                                    >
-                                        <span className="menu-icon">{item.icon}</span>
-                                        <span className="menu-label">{item.label}</span>
-                                        <ChevronRight size={14} className="arrow-icon" />
-                                    </div>
-                                ))}
+                                {[...groupItems, ...globalItems]
+                                    .filter((item) => item.isDanger)
+                                    .map((item, index) => renderMenuItem(item, `danger-${index}`, true))}
                             </div>
                         </div>
                     ) : (
@@ -189,37 +194,19 @@ const GroupContextMenu = ({
                                 <span className="global-context-label">메뉴</span>
                             </div>
                             <div className="menu-divider"></div>
-                            
-                            {/* Global Items (Non-danger) */}
+
                             <div className="standard-actions-section">
-                                {globalItems.filter(item => !item.isDanger).map((item, idx) => (
-                                    <div 
-                                        key={`global-${idx}`} 
-                                        className="menu-item"
-                                        onClick={item.onClick}
-                                    >
-                                        <span className="menu-icon">{item.icon}</span>
-                                        <span className="menu-label">{item.label}</span>
-                                        <ChevronRight size={14} className="arrow-icon" />
-                                    </div>
-                                ))}
+                                {globalItems.filter((item) => !item.isDanger).map((item, index) =>
+                                    renderMenuItem(item, `default-${index}`),
+                                )}
                             </div>
 
                             <div className="menu-divider"></div>
 
-                            {/* Global Danger Items (Logout) */}
                             <div className="danger-actions-section">
-                                {globalItems.filter(item => item.isDanger).map((item, idx) => (
-                                    <div 
-                                        key={`global-danger-${idx}`} 
-                                        className="menu-item danger"
-                                        onClick={item.onClick}
-                                    >
-                                        <span className="menu-icon">{item.icon}</span>
-                                        <span className="menu-label">{item.label}</span>
-                                        <ChevronRight size={14} className="arrow-icon" />
-                                    </div>
-                                ))}
+                                {globalItems
+                                    .filter((item) => item.isDanger)
+                                    .map((item, index) => renderMenuItem(item, `default-danger-${index}`, true))}
                             </div>
                         </div>
                     )}

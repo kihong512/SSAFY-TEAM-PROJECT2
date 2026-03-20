@@ -38,8 +38,6 @@ public enum ErrorCode {
 
     ACCOUNT_NOT_FOUND("ACCOUNT_001", HttpStatus.NOT_FOUND, "계좌를 찾을 수 없습니다."),
     ACCOUNT_NOT_OWNED("ACCOUNT_002", HttpStatus.FORBIDDEN, "본인 계좌만 사용할 수 있습니다."),
-    ACCOUNT_NOT_VERIFIED("ACCOUNT_003", HttpStatus.BAD_REQUEST, "계좌 인증이 필요합니다."),
-    INVALID_AUTH_CODE("ACCOUNT_004", HttpStatus.BAD_REQUEST, "인증 코드가 올바르지 않습니다."),
     INSUFFICIENT_BALANCE("ACCOUNT_005", HttpStatus.BAD_REQUEST, "잔액이 부족합니다."),
     TRANSFER_LIMIT_EXCEEDED("ACCOUNT_006", HttpStatus.BAD_REQUEST, "이체 한도를 초과했습니다."),
     ACCOUNT_ALREADY_LINKED("ACCOUNT_007", HttpStatus.CONFLICT, "이미 다른 모임에 연결된 계좌입니다."),

@@ -1,7 +1,6 @@
 package com.backend.domain.account.controller;
 
 import com.backend.domain.account.dto.request.TransferRequest;
-import com.backend.domain.account.dto.request.VerifyConfirmRequest;
 import com.backend.domain.account.dto.response.AccountItem;
 import com.backend.domain.account.dto.response.CalendarItem;
 import com.backend.domain.account.dto.response.TransactionItem;
@@ -36,25 +35,6 @@ public class AccountController {
             @RequestParam(required = false) String category
     ) {
         return ApiResponse.success(accountService.getTransactions(principal.userId(), accountId, year, month, transactionType, category));
-    }
-
-    @PostMapping("/api/v1/accounts/{accountId}/verify/send")
-    public ApiResponse<Void> sendVerification(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long accountId
-    ) {
-        accountService.sendVerification(principal.userId(), accountId);
-        return ApiResponse.success(null, "인증 코드가 발송되었습니다.");
-    }
-
-    @PostMapping("/api/v1/accounts/{accountId}/verify/confirm")
-    public ApiResponse<Void> confirmVerification(
-            @AuthenticationPrincipal UserPrincipal principal,
-            @PathVariable Long accountId,
-            @Valid @RequestBody VerifyConfirmRequest request
-    ) {
-        accountService.confirmVerification(principal.userId(), accountId, request);
-        return ApiResponse.success(null, "계좌 인증에 성공했습니다.");
     }
 
     @PostMapping("/api/v1/accounts/{accountId}/transfer")

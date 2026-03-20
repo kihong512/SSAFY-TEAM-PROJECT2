@@ -76,6 +76,7 @@ public class MeetingService {
         List<MemberSummary> members = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
                 .stream()
                 .map(member -> new MemberSummary(
+                        member.getMeetingMemberId(),
                         member.getUser().getUserId(),
                         member.getUser().getName(),
                         member.getUser().getProfileImg(),
@@ -115,6 +116,7 @@ public class MeetingService {
         return meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
                 .stream()
                 .map(member -> new MemberSummary(
+                        member.getMeetingMemberId(),
                         member.getUser().getUserId(),
                         member.getUser().getName(),
                         member.getUser().getProfileImg(),
@@ -152,9 +154,6 @@ public class MeetingService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
         if (!account.getUser().getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_OWNED);
-        }
-        if (!account.isVerified()) {
-            throw new BusinessException(ErrorCode.ACCOUNT_NOT_VERIFIED);
         }
         return account;
     }

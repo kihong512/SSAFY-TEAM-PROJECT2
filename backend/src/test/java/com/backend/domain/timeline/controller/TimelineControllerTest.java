@@ -64,13 +64,19 @@ class TimelineControllerTest {
         // 준비: 게시글 목록 조회 결과에 상태값이 포함되도록 서비스 응답을 구성한다.
         PostItem post = new PostItem(
                 200L,
+                1L,
+                "김싸피",
                 "봄 소풍 기록",
                 "PUBLISHED",
                 LocalDateTime.of(2026, 3, 16, 9, 30),
+                LocalDateTime.of(2026, 3, 16, 9, 30),
                 List.of("#봄", "#피크닉"),
                 "서울시 강남구",
+                "서울시 강남구 역삼동",
                 "함께 도시락을 먹었습니다.",
                 18_000L,
+                37.501,
+                127.039,
                 List.of("/images/1.jpg"),
                 List.of()
         );

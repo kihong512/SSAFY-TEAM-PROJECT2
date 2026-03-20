@@ -1,15 +1,29 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, MoreHorizontal, Heart, Sparkles, Scale, Shuffle, LifeBuoy, Trophy, Bomb, Check, Edit3, Loader2, X, Share2, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2 } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import './SplitExpensePage.css';
-import { createBillingCharge } from '../data/billingMockData';
+import { createSettlement } from '../api/fees';
+import { getMeetingDetail, getMeetingMembers } from '../api/meetings';
 
 // Assets
 import characterSitting from '../assets/character-sitting.png';
 import charRouletteBlue from '../assets/char-roulette-blue.png';
 import charRoulettePink from '../assets/char-roulette-pink.png';
+
+const MEMBER_COLORS = ['#FFD1B3', '#FFDFCC', '#FFEBE0', '#FFF8F5', '#FFC4A3', '#FCD5CE'];
+const MEMBER_AVATARS = ['😀', '😎', '🥳', '🤓', '🦁', '🐰', '🐻', '🐱'];
+
+function decorateMembers(rawMembers) {
+    return rawMembers.map((member, index) => ({
+        id: Number(member.meetingMemberId ?? member.userId),
+        name: member.userName || member.name || `멤버 ${index + 1}`,
+        avatar: MEMBER_AVATARS[index % MEMBER_AVATARS.length],
+        color: MEMBER_COLORS[index % MEMBER_COLORS.length],
+        amount: 0,
+    }));
+}
 
 const MEMBERS = [
     { id: 1, name: '김민수', avatar: '👨‍💼', color: '#FFD1B3', amount: 18000, desc: '성공할 종결!' },
@@ -22,11 +36,11 @@ const MEMBERS = [
 const SplitExpensePage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    
-    // Page Specifc Actions for Context Menu
     const extraActions = [];
     const amountInputRef = useRef(null);
-    const members = MEMBERS;
+    const [meetingName, setMeetingName] = useState('모임');
+    const [members, setMembers] = useState([]);
+    const [errorMessage, setErrorMessage] = useState('');
 
     // Core State
     const [splitMode, setSplitMode] = useState('RANDOM'); // 'EQUAL', 'RANDOM', 'RESCUE'
@@ -69,12 +83,50 @@ const SplitExpensePage = () => {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadMeetingData() {
+            try {
+                const [detailResponse, membersResponse] = await Promise.all([
+                    getMeetingDetail(id),
+                    getMeetingMembers(id),
+                ]);
+
+                if (!isMounted) {
+                    return;
+                }
+
+                const decoratedMembers = decorateMembers(
+                    Array.isArray(membersResponse) ? membersResponse : [],
+                );
+
+                setMeetingName(detailResponse?.title || '모임');
+                setMembers(decoratedMembers);
+                setExemptMembers([]);
+                setRandomSplits([]);
+            } catch (error) {
+                if (isMounted) {
+                    setErrorMessage(error.message || '정산할 멤버를 불러오지 못했습니다.');
+                }
+            }
+        }
+
+        loadMeetingData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [id]);
+
 
 
     // Global Pricing Logic
+    const memberIds = useMemo(() => members.map((member) => member.id), [members]);
+
     const getMemberDisplayAmount = (m) => {
         if (splitMode === 'EQUAL') {
-            return Math.floor(amount / members.length);
+            return members.length > 0 ? Math.floor(amount / members.length) : 0;
         }
         if (splitMode === 'RESCUE') {
             const payingCount = members.length - exemptMembers.length;
@@ -148,9 +200,17 @@ const SplitExpensePage = () => {
             // Automatic Save to Billing Status
             try {
                 setIsSaving(true);
-                await createBillingCharge(Number(id), {
+                await createSettlement(Number(id), {
+                    totalAmount: Number(amount),
+                    description: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
+                    type: 'RANDOM',
                     title: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
-                    members: finalResults
+                    targetMemberIds: memberIds,
+                    memberAmounts: finalResults.map((member) => ({
+                        memberId: member.id,
+                        amount: member.amount,
+                    })),
+                    rescueMemberIds: null
                 });
                 setSaveStatus('success');
                 if (isMobile) {
@@ -158,6 +218,7 @@ const SplitExpensePage = () => {
                 }
             } catch (err) {
                 setSaveStatus('error');
+                window.alert(err?.message || '랜덤 정산 요청을 저장하지 못했습니다.');
             } finally {
                 setIsSaving(false);
             }
@@ -165,7 +226,7 @@ const SplitExpensePage = () => {
     };
 
     const handleSendRequest = async () => {
-        if (isSaving || saveStatus === 'success') return;
+        if (isSaving || saveStatus === 'success' || members.length === 0 || amount <= 0) return;
         try {
             setIsSaving(true);
             const results = members.map(m => ({
@@ -175,14 +236,26 @@ const SplitExpensePage = () => {
                 amount: getMemberDisplayAmount(m)
             }));
 
-            await createBillingCharge(Number(id), {
+            await createSettlement(Number(id), {
+                totalAmount: Number(amount),
+                description: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
+                type: splitMode,
+                targetMemberIds: memberIds,
                 title: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
-                members: results
+                memberAmounts:
+                    splitMode === 'RANDOM'
+                        ? results.map((member) => ({
+                            memberId: member.id,
+                            amount: member.amount,
+                        }))
+                        : null,
+                rescueMemberIds: splitMode === 'RESCUE' ? exemptMembers : null
             });
             setSaveStatus('success');
             if (isMobile) setMobileActiveView('RESULTS');
         } catch (err) {
             setSaveStatus('error');
+            window.alert(err?.message || '정산 요청을 저장하지 못했습니다.');
         } finally {
             setIsSaving(false);
         }

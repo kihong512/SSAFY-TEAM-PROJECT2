@@ -1,14 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CalendarDays, MapPin, RotateCcw, Search } from 'lucide-react';
-import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { getTimelinePosts } from '../api/timeline';
+import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
+import { formatMoney } from '../lib/formatters';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
-import { useTimelineData } from '../timeline/TimelineDataContext';
+import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import {
     filterTimelineEntries,
     getShortTimelineAddress,
     getUniqueTimelineHashtags,
     sortTimelineEntriesChronologically,
-} from '../timeline/timelineUtils';
+    toTimelineCardItems,
+} from '../lib/timelineUiModel';
 import './TimelineMapPage.css';
 
 const DEFAULT_CENTER = {
@@ -365,11 +369,15 @@ function getSheetSnapForHeight(height, snapHeights) {
 
 const TimelineMapPage = () => {
     const navigate = useNavigate();
-    const [searchParams, setSearchParams] = useSearchParams();
     const location = useLocation();
-    const { timelineData } = useTimelineData();
-
-    const entries = useMemo(() => (Array.isArray(timelineData) ? timelineData : []), [timelineData]);
+    const {
+        searchParams,
+        setSearchParams,
+        selectedMeetingId,
+    } = useMeetingQueryParam('groupId');
+    const [entries, setEntries] = useState([]);
+    const [isEntriesLoading, setIsEntriesLoading] = useState(true);
+    const [entriesErrorMessage, setEntriesErrorMessage] = useState('');
 
     const topbarRef = useRef(null);
     const toolbarStackRef = useRef(null);
@@ -411,6 +419,51 @@ const TimelineMapPage = () => {
         const rawTags = searchParams.get('tags');
         return rawTags ? rawTags.split(',').filter(Boolean) : [];
     }, [searchParams]);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        async function loadEntries() {
+            if (!selectedMeetingId) {
+                if (isMounted) {
+                    setEntries([]);
+                    setIsEntriesLoading(false);
+                    setEntriesErrorMessage('');
+                }
+                return;
+            }
+
+            setIsEntriesLoading(true);
+            setEntriesErrorMessage('');
+
+            try {
+                const response = await getTimelinePosts(selectedMeetingId);
+                if (!isMounted) {
+                    return;
+                }
+
+                const normalizedPosts = normalizeTimelinePosts(response);
+                setEntries(
+                    toTimelineCardItems(normalizedPosts, { formatMoney }),
+                );
+            } catch (error) {
+                if (isMounted) {
+                    setEntries([]);
+                    setEntriesErrorMessage(error.message || '타임라인 지도를 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setIsEntriesLoading(false);
+                }
+            }
+        }
+
+        loadEntries();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [selectedMeetingId]);
 
     const startDate = searchParams.get('startDate') ?? '';
     const endDate = searchParams.get('endDate') ?? '';

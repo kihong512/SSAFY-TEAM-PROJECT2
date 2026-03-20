@@ -8,6 +8,7 @@ import com.backend.global.config.FrontendProperties;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
@@ -31,11 +33,13 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
+        String registrationId = "unknown";
         try {
             OAuth2AuthenticationToken oauthToken = (OAuth2AuthenticationToken) authentication;
+            registrationId = oauthToken.getAuthorizedClientRegistrationId();
             OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
             User user = socialAuthService.processOAuthLogin(
-                    oauthToken.getAuthorizedClientRegistrationId(),
+                    registrationId,
                     oAuth2User.getAttributes()
             );
 
@@ -43,15 +47,19 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
 
             String trustedDeviceToken = cookieUtils.getCookieValue(request, CookieNames.TRUSTED_DEVICE).orElse(null);
             if (mfaService.requiresChallenge(user, trustedDeviceToken)) {
-                authCookieService.writeMfaChallenge(response, mfaService.createChallenge(user));
+                String challengeId = mfaService.createChallenge(user);
+                log.debug("MFA 챌린지를 발급했습니다. userId={}, provider={}", user.getUserId(), user.getProvider());
+                authCookieService.writeMfaChallenge(response, challengeId);
             } else {
                 AuthSessionService.TokenBundle tokenBundle = authSessionService.issueSession(user);
+                log.debug("소셜 로그인 세션을 브라우저에 전달합니다. userId={}, provider={}, sessionId={}", user.getUserId(), user.getProvider(), tokenBundle.sessionId());
                 authCookieService.writeAccessToken(response, tokenBundle.accessToken());
                 authCookieService.writeRefreshToken(response, tokenBundle.refreshToken());
             }
 
             response.sendRedirect(frontendProperties.baseUrl() + "/auth/callback");
         } catch (Exception e) {
+            log.error("소셜 로그인 처리 중 오류가 발생했습니다. registrationId={}, error={}", registrationId, e.getMessage(), e);
             response.sendRedirect(frontendProperties.baseUrl() + "/login?error=social_auth");
         }
     }

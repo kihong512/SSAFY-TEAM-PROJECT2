@@ -1,21 +1,17 @@
+import {
+    ApiClientError,
+    apiRequest,
+    apiRequestWithRefresh,
+    buildApiUrl,
+    refreshSessionRequest,
+} from '../lib/apiClient';
+
 const MFA_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MOCK_OTP_CODE = '123456';
 const MOCK_RECOVERY_CODE_COUNT = 10;
-const AUTH_REQUEST_TIMEOUT_MS = Number(import.meta.env.VITE_AUTH_REQUEST_TIMEOUT_MS ?? 4000);
-const CSRF_BOOTSTRAP_TIMEOUT_MS = AUTH_REQUEST_TIMEOUT_MS;
-const CSRF_BOOTSTRAP_ERROR_MESSAGE =
-    '보안 토큰을 준비하지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.';
-const CSRF_BOOTSTRAP_TIMEOUT_MESSAGE =
-    '보안 토큰을 준비하는 데 시간이 너무 오래 걸리고 있습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.';
-
-const defaultApiBaseUrl =
-    typeof window !== 'undefined' && window.location.hostname === 'localhost'
-        ? 'http://localhost:8080'
-        : '';
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? defaultApiBaseUrl).replace(/\/$/, '');
 const authDevBypassEnv = import.meta.env.VITE_ENABLE_AUTH_DEV_BYPASS;
+
 export const isAuthDevBypassEnabled =
     authDevBypassEnv === 'true' || (import.meta.env.DEV && authDevBypassEnv !== 'false');
 
@@ -28,214 +24,42 @@ export class AuthApiError extends Error {
     }
 }
 
-function buildUrl(path) {
-    if (/^https?:\/\//.test(path)) {
-        return path;
+function toAuthError(error) {
+    if (error instanceof AuthApiError) {
+        return error;
     }
 
-    return `${API_BASE_URL}${path}`;
-}
-
-function getCookieValue(name) {
-    if (typeof document === 'undefined') {
-        return '';
-    }
-
-    const cookie = document.cookie
-        .split('; ')
-        .find((entry) => entry.startsWith(`${name}=`));
-
-    return cookie ? decodeURIComponent(cookie.split('=').slice(1).join('=')) : '';
-}
-
-function isMutatingMethod(method) {
-    return ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase());
-}
-
-function unwrapApiResponse(payload) {
-    if (payload && typeof payload === 'object' && Object.prototype.hasOwnProperty.call(payload, 'success')) {
-        if (!payload.success) {
-            throw new AuthApiError(
-                payload.error?.message || payload.error?.details || 'The request failed.',
-                {
-                    status: 400,
-                    data: payload,
-                },
-            );
-        }
-
-        return payload.data;
-    }
-
-    return payload;
-}
-
-function extractErrorMessage(data) {
-    if (typeof data === 'string' && data.trim()) {
-        return data;
-    }
-
-    if (data && typeof data === 'object') {
-        if (data.error?.message) {
-            return data.error.message;
-        }
-
-        if (data.message) {
-            return data.message;
-        }
-    }
-
-    return 'The request failed.';
-}
-
-let csrfTokenPromise = null;
-
-async function ensureCsrfToken({ forceRefresh = false } = {}) {
-    if (!forceRefresh && getCookieValue('XSRF-TOKEN')) {
-        return;
-    }
-
-    if (csrfTokenPromise) {
-        return csrfTokenPromise;
-    }
-
-    csrfTokenPromise = (async () => {
-        const controller = new AbortController();
-        const timeoutId = window.setTimeout(() => controller.abort(), CSRF_BOOTSTRAP_TIMEOUT_MS);
-        let response;
-
-        try {
-            response = await fetch(buildUrl('/api/v1/auth/csrf'), {
-                method: 'GET',
-                credentials: 'include',
-                headers: {
-                    Accept: 'application/json',
-                },
-                signal: controller.signal,
-            });
-        } catch (error) {
-            if (error.name === 'AbortError') {
-                throw new AuthApiError(CSRF_BOOTSTRAP_TIMEOUT_MESSAGE, { status: 408 });
-            }
-
-            throw new AuthApiError(CSRF_BOOTSTRAP_ERROR_MESSAGE, { status: 503 });
-        } finally {
-            window.clearTimeout(timeoutId);
-        }
-
-        if (!response.ok) {
-            const rawText = await response.text();
-            let parsed = null;
-
-            if (rawText) {
-                try {
-                    parsed = JSON.parse(rawText);
-                } catch {
-                    parsed = rawText;
-                }
-            }
-
-            throw new AuthApiError(extractErrorMessage(parsed) || CSRF_BOOTSTRAP_ERROR_MESSAGE, {
-                status: response.status,
-                data: parsed,
-            });
-        }
-
-        if (!getCookieValue('XSRF-TOKEN')) {
-            throw new AuthApiError(CSRF_BOOTSTRAP_ERROR_MESSAGE, { status: 403 });
-        }
-    })();
-
-    try {
-        await csrfTokenPromise;
-    } finally {
-        csrfTokenPromise = null;
-    }
-}
-
-async function requestJson(path, { method = 'GET', body, headers = {}, retryOnCsrf = true } = {}) {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), AUTH_REQUEST_TIMEOUT_MS);
-    let response;
-
-    try {
-        const nextHeaders = {
-            Accept: 'application/json',
-            ...(body ? { 'Content-Type': 'application/json' } : {}),
-            ...headers,
-        };
-
-        if (isMutatingMethod(method)) {
-            await ensureCsrfToken();
-            const csrfToken = getCookieValue('XSRF-TOKEN');
-            if (csrfToken) {
-                nextHeaders['X-CSRF-TOKEN'] = csrfToken;
-            }
-        }
-
-        response = await fetch(buildUrl(path), {
-            method,
-            credentials: 'include',
-            headers: nextHeaders,
-            body: body ? JSON.stringify(body) : undefined,
-            signal: controller.signal,
+    if (error instanceof ApiClientError) {
+        return new AuthApiError(error.message, {
+            status: error.status,
+            data: error.data,
         });
+    }
+
+    return error;
+}
+
+async function requestJson(path, options) {
+    try {
+        return await apiRequest(path, options);
     } catch (error) {
-        if (error instanceof AuthApiError) {
-            throw error;
-        }
-
-        if (error.name === 'AbortError') {
-            throw new AuthApiError('The auth server took too long to respond.', { status: 408 });
-        }
-
-        throw new AuthApiError('The auth server is unavailable.', { status: 503 });
-    } finally {
-        window.clearTimeout(timeoutId);
+        throw toAuthError(error);
     }
-
-    const rawText = await response.text();
-    let parsed = null;
-
-    if (rawText) {
-        try {
-            parsed = JSON.parse(rawText);
-        } catch {
-            parsed = rawText;
-        }
-    }
-
-    if (!response.ok) {
-        if (retryOnCsrf && response.status === 403 && isMutatingMethod(method)) {
-            await ensureCsrfToken({ forceRefresh: true });
-            return requestJson(path, { method, body, headers, retryOnCsrf: false });
-        }
-
-        throw new AuthApiError(extractErrorMessage(parsed), {
-            status: response.status,
-            data: parsed,
-        });
-    }
-
-    return unwrapApiResponse(parsed);
 }
 
 async function refreshSession() {
-    return requestJson('/api/v1/auth/refresh', {
-        method: 'POST',
-    });
+    try {
+        return await refreshSessionRequest();
+    } catch (error) {
+        throw toAuthError(error);
+    }
 }
 
 async function requestJsonWithRefresh(path, options) {
     try {
-        return await requestJson(path, options);
+        return await apiRequestWithRefresh(path, options, refreshSession);
     } catch (error) {
-        if (!(error instanceof AuthApiError) || error.status !== 401) {
-            throw error;
-        }
-
-        await refreshSession();
-        return requestJson(path, options);
+        throw toAuthError(error);
     }
 }
 
@@ -418,20 +242,11 @@ function createMockSetup() {
 
 const realAuthApi = {
     async getCurrentUser() {
-        try {
-            return await requestJson('/api/v1/auth/me');
-        } catch (error) {
-            if (!(error instanceof AuthApiError) || error.status !== 401) {
-                throw error;
-            }
-
-            await refreshSession();
-            return requestJson('/api/v1/auth/me');
-        }
+        return requestJson('/api/v1/auth/me');
     },
 
     startSocialLogin(provider) {
-        window.location.assign(buildUrl(`/oauth2/authorization/${provider}`));
+        window.location.assign(buildApiUrl(`/oauth2/authorization/${provider}`));
     },
 
     async getMfaChallenge() {

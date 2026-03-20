@@ -6,11 +6,13 @@ import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthFacadeService {
@@ -39,6 +41,7 @@ public class AuthFacadeService {
 
     public AuthSessionService.TokenBundle refreshSession(String refreshToken) {
         if (!StringUtils.hasText(refreshToken)) {
+            log.debug("리프레시 토큰 쿠키가 없어 세션을 갱신하지 않습니다.");
             throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
         return authSessionService.refreshSession(refreshToken);
