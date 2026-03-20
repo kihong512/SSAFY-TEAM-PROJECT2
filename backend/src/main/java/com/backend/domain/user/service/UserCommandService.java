@@ -43,7 +43,10 @@ public class UserCommandService {
                 socialUserInfo.providerId()
         );
 
-        User savedUser = userRepository.save(user);
+        User savedUser = userRepository.saveAndFlush(user);
+        if (savedUser.getUserId() == null) {
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "사용자 식별자 생성에 실패했습니다.");
+        }
         eventPublisher.publishEvent(new UserRegisteredEvent(savedUser.getUserId(), savedUser.getUserKey()));
 
         return savedUser;
