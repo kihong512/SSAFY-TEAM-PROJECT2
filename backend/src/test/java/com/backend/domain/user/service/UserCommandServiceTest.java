@@ -44,14 +44,14 @@ class UserCommandServiceTest {
         User savedUser = DomainFixtures.user(1L);
 
         when(userRepository.findByProviderAndProviderId("google", "provider-123")).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).thenReturn(savedUser);
+        when(userRepository.saveAndFlush(any(User.class))).thenReturn(savedUser);
 
         // when
         User result = userCommandService.upsertSocialUser(socialUserInfo, "user-key-1");
 
         // then
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(userCaptor.capture());
+        verify(userRepository).saveAndFlush(userCaptor.capture());
         verify(eventPublisher).publishEvent(any(UserRegisteredEvent.class));
 
         assertThat(userCaptor.getValue().getEmail()).isEqualTo("new-user@test.com");
