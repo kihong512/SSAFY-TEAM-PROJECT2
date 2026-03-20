@@ -33,11 +33,13 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
+        String registrationId = "unknown";
         try {
             OAuth2AuthenticationToken oauthToken = (OAuth2AuthenticationToken) authentication;
+            registrationId = oauthToken.getAuthorizedClientRegistrationId();
             OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
             User user = socialAuthService.processOAuthLogin(
-                    oauthToken.getAuthorizedClientRegistrationId(),
+                    registrationId,
                     oAuth2User.getAttributes()
             );
 
@@ -57,7 +59,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
 
             response.sendRedirect(frontendProperties.baseUrl() + "/auth/callback");
         } catch (Exception e) {
-            log.error("소셜 로그인 후 세션 복원에 실패했습니다.", e);
+            log.error("소셜 로그인 처리 중 오류가 발생했습니다. registrationId={}, error={}", registrationId, e.getMessage(), e);
             response.sendRedirect(frontendProperties.baseUrl() + "/login?error=social_auth");
         }
     }
