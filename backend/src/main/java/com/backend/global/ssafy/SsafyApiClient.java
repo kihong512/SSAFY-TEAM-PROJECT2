@@ -41,7 +41,7 @@ public class SsafyApiClient {
     }
 
     public AccountAuthSendResponse sendAccountAuth(String userKey, String bankCode, String accountNo, String authText) {
-        JsonNode root = postForNode("/edu/accountAuth/openAccountAuth", withHeader(userKey, Map.of(
+        JsonNode root = postForNode("/edu/accountAuth/openAccountAuth", withHeader("openAccountAuth", userKey, Map.of(
                 "bankCode", bankCode,
                 "accountNo", accountNo,
                 "authText", authText
@@ -53,7 +53,7 @@ public class SsafyApiClient {
     }
 
     public void confirmAccountAuth(String userKey, String bankCode, String accountNo, String authCode, String authText) {
-        postForNode("/edu/accountAuth/checkAuthCode", withHeader(userKey, Map.of(
+        postForNode("/edu/accountAuth/checkAuthCode", withHeader("checkAuthCode", userKey, Map.of(
                 "bankCode", bankCode,
                 "accountNo", accountNo,
                 "authCode", authCode,
@@ -62,7 +62,7 @@ public class SsafyApiClient {
     }
 
     public TransferResult transfer(String userKey, String withdrawalAccountNo, String depositBankCode, String depositAccountNo, Long amount, String transactionSummary) {
-        JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader(userKey, Map.of(
+        JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader("updateDemandDepositAccountTransfer", userKey, Map.of(
                 "withdrawalAccountNo", withdrawalAccountNo,
                 "depositBankCode", depositBankCode,
                 "depositAccountNo", depositAccountNo,
@@ -80,7 +80,7 @@ public class SsafyApiClient {
     }
 
     public CardRegistrationResult registerCard(String userKey, String cardNo, String cvc, String withdrawalAccountNo) {
-        JsonNode root = postForNode("/createCard", withHeader(userKey, Map.of(
+        JsonNode root = postForNode("/createCard", withHeader("createCard", userKey, Map.of(
                 "cardNo", cardNo,
                 "cvc", cvc,
                 "withdrawalAccountNo", withdrawalAccountNo
@@ -94,7 +94,7 @@ public class SsafyApiClient {
     }
 
     public CardPaymentResult payCard(String userKey, String cardNo, Long amount, String merchantName) {
-        JsonNode root = postForNode("/createCardPayment", withHeader(userKey, Map.of(
+        JsonNode root = postForNode("/createCardPayment", withHeader("createCardPayment", userKey, Map.of(
                 "cardNo", cardNo,
                 "paymentBalance", amount,
                 "merchantName", merchantName
@@ -112,11 +112,11 @@ public class SsafyApiClient {
     }
 
     public void cancelCardPayment(String userKey, String paymentUniqueNo) {
-        postForNode("/cancelCardPayment", withHeader(userKey, Map.of("paymentUniqueNo", paymentUniqueNo)));
+        postForNode("/cancelCardPayment", withHeader("cancelCardPayment", userKey, Map.of("paymentUniqueNo", paymentUniqueNo)));
     }
 
     public Long fetchBalance(String userKey, String accountNo) {
-        JsonNode root = postForNode("/edu/demandDeposit/inquireDemandDepositAccountBalance", withHeader(userKey, Map.of(
+        JsonNode root = postForNode("/edu/demandDeposit/inquireDemandDepositAccountBalance", withHeader("inquireDemandDepositAccountBalance", userKey, Map.of(
                 "accountNo", accountNo
         )));
         return firstLong(root, "REC.accountBalance", "accountBalance");
@@ -130,7 +130,7 @@ public class SsafyApiClient {
             String transactionType,
             String orderByType
     ) {
-        JsonNode root = postForNode("/edu/demandDeposit/inquireTransactionHistoryList", withHeader(userKey, Map.of(
+        JsonNode root = postForNode("/edu/demandDeposit/inquireTransactionHistoryList", withHeader("inquireTransactionHistoryList", userKey, Map.of(
                 "accountNo", accountNo,
                 "startDate", startDate,
                 "endDate", endDate,
@@ -156,8 +156,12 @@ public class SsafyApiClient {
     }
 
     public List<DemandDepositAccountItem> inquireDemandDepositAccountList(String userKey) {
-        JsonNode root = postForNode("/edu/demandDeposit/inquireDemandDepositAccountList", withHeader(userKey, Map.of()));
+        JsonNode root = postForNode("/edu/demandDeposit/inquireDemandDepositAccountList", withHeader("inquireDemandDepositAccountList", userKey, Map.of()));
+        log.info("inquireDemandDepositAccountList response: {}", root);
         JsonNode listNode = read(root, "REC.list");
+        if (listNode == null || !listNode.isArray()) {
+            listNode = read(root, "REC"); // REC 자체가 배열인 경우 대비
+        }
         if (listNode == null || !listNode.isArray()) {
             return List.of();
         }
@@ -174,9 +178,10 @@ public class SsafyApiClient {
     }
 
     public void createDemandDepositAccount(String userKey, String accountTypeId) {
-        postForNode("/edu/demandDeposit/createDemandDepositAccount", withHeader(userKey, Map.of(
-                "accountTypeId", accountTypeId
+        JsonNode root = postForNode("/edu/demandDeposit/createDemandDepositAccount", withHeader("createDemandDepositAccount", userKey, Map.of(
+                "accountTypeUniqueNo", accountTypeId
         )));
+        log.info("createDemandDepositAccount response: {}", root);
     }
 
     private <T> T postForObject(String path, Object body, Class<T> responseType) {
@@ -237,19 +242,25 @@ public class SsafyApiClient {
         return root;
     }
 
-    private Map<String, Object> withHeader(String userKey, Map<String, Object> body) {
+    private Map<String, Object> withHeader(String apiName, String userKey, Map<String, Object> body) {
+        LocalDateTime now = LocalDateTime.now();
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("Header", Map.of(
+                "apiName", apiName,
+                "transmissionDate", now.format(DATE_FORMAT),
+                "transmissionTime", now.format(TIME_FORMAT),
+                "institutionCode", "00100",
+                "fintechAppNo", "001",
+                "apiServiceCode", apiName,
+                "institutionTransactionUniqueNo", generateInstitutionTransactionUniqueNo(now),
                 "apiKey", ssafyProperties.apiKey(),
-                "userKey", userKey,
-                "institutionTransactionUniqueNo", generateInstitutionTransactionUniqueNo()
+                "userKey", userKey
         ));
         payload.putAll(body);
         return payload;
     }
 
-    private String generateInstitutionTransactionUniqueNo() {
-        LocalDateTime now = LocalDateTime.now();
+    private String generateInstitutionTransactionUniqueNo(LocalDateTime now) {
         return now.format(DATE_FORMAT)
                 + now.format(TIME_FORMAT)
                 + String.format("%06d", ThreadLocalRandom.current().nextInt(0, 1_000_000));
