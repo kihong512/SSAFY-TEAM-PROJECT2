@@ -19,6 +19,8 @@ import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.SsafyApiClient;
+import com.backend.global.ssafy.SsafyProperties;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,12 +35,30 @@ public class MeetingService {
     private final MeetingMemberRepository meetingMemberRepository;
     private final AccountRepository accountRepository;
     private final UserQueryService userQueryService;
+    private final SsafyApiClient ssafyApiClient;
+    private final SsafyProperties ssafyProperties;
 
     @Transactional
     public CreateResponse createMeeting(Long userId, CreateRequest request) {
         User user = userQueryService.getByIdOrThrow(userId);
-        Account meetingAccount = getOwnedAccount(userId, request.meetingAccountId());
-        validateMeetingAccountLink(meetingAccount.getAccountId(), null);
+
+        String newAccountNo = ssafyApiClient.createDemandDepositAccount(user.getUserKey(), ssafyProperties.defaultAccountTypeId());
+        SsafyApiClient.DemandDepositAccountItem item = ssafyApiClient.inquireDemandDepositAccountList(user.getUserKey())
+                .stream()
+                .filter(a -> a.accountNo().equals(newAccountNo))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
+        Account meetingAccount = accountRepository.save(Account.create(
+                user,
+                item.accountNo(),
+                item.bankCode(),
+                item.bankName(),
+                item.accountName(),
+                item.accountBalance(),
+                null,
+                null,
+                item.accountExpiryDate()
+        ));
 
         Meeting meeting = meetingRepository.save(Meeting.create(
                 request.title(),
