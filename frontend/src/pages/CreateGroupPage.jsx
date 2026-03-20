@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Card from '../components/ui/Card';
-import Button from '../components/ui/Button';
-import PageShell from '../components/layout/PageShell';
+import { ChevronLeft } from 'lucide-react';
+import NotificationDropdown from '../components/ui/NotificationDropdown';
+import GroupContextMenu from '../components/ui/GroupContextMenu';
 import { getMyAccounts } from '../api/accounts';
 import { createMeeting } from '../api/meetings';
 import { formatMoney } from '../lib/formatters';
+import './CreateGroupPage.css';
 
 const emptyAccounts = [];
 
@@ -39,8 +40,7 @@ const CreateGroupPage = () => {
                     setAccounts(nextAccounts);
                     setFormData((prev) => ({
                         ...prev,
-                        meetingAccountId:
-                            prev.meetingAccountId || String(nextAccounts[0]?.accountId ?? ''),
+                        meetingAccountId: prev.meetingAccountId || String(nextAccounts[0]?.accountId ?? ''),
                     }));
                 }
             } catch (error) {
@@ -63,10 +63,7 @@ const CreateGroupPage = () => {
 
     const handleChange = (event) => {
         const { name, value } = event.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+        setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleSubmit = async (event) => {
@@ -75,7 +72,7 @@ const CreateGroupPage = () => {
         setErrorMessage('');
 
         try {
-            const payload = {
+            const response = await createMeeting({
                 title: formData.title.trim(),
                 description: formData.description.trim() || null,
                 coverImg: null,
@@ -83,9 +80,8 @@ const CreateGroupPage = () => {
                 duesDay: formData.duesDay ? Number(formData.duesDay) : null,
                 lateInterestRate: formData.lateInterestRate ? Number(formData.lateInterestRate) : null,
                 meetingAccountId: Number(formData.meetingAccountId),
-            };
+            });
 
-            const response = await createMeeting(payload);
             navigate(`/groups/${response.meetingId}`);
         } catch (error) {
             setErrorMessage(error.message || '모임을 생성하지 못했습니다.');
@@ -94,142 +90,148 @@ const CreateGroupPage = () => {
         }
     };
 
-    const isSubmitDisabled =
-        isLoadingAccounts
-        || isSubmitting
-        || !formData.title.trim()
-        || !formData.meetingAccountId;
-
     return (
-        <PageShell title="모임 만들기" backTo="/groups">
-            <div className="integration-stack">
-                <Card className="integration-card">
-                    <div className="integration-card__header">
-                        <div>
-                            <h2 className="integration-card__title">공용 계좌와 회비 규칙을 한 번에 설정하세요.</h2>
-                            <p className="integration-card__description">
-                                이번 브랜치에서는 백엔드 스펙에 맞춰 모임 기본 정보와 연결 계좌를 바로 저장합니다.
-                            </p>
-                        </div>
-                    </div>
-                </Card>
+        <div className="create-group-container">
+            <header className="detail-header desktop-only-flex">
+                <div className="tr-header-back" onClick={() => navigate(-1)}>
+                    <ChevronLeft size={20} />
+                    <span>뒤로</span>
+                </div>
+                <div className="header-actions">
+                    <NotificationDropdown />
+                    <GroupContextMenu />
+                </div>
+            </header>
 
-                {errorMessage && <div className="integration-error">{errorMessage}</div>}
+            <header className="main-sticky-header mobile-only-flex" style={{ padding: '12px 20px' }}>
+                <div className="tr-header-back" onClick={() => navigate(-1)}>
+                    <ChevronLeft size={20} />
+                </div>
+                <div className="header-actions">
+                    <NotificationDropdown />
+                    <GroupContextMenu />
+                </div>
+            </header>
 
-                <Card className="integration-card">
-                    <form className="integration-form" onSubmit={handleSubmit}>
-                        <div className="integration-field">
-                            <label htmlFor="title">모임 이름</label>
+            <div className="transfer-content">
+                <h2 className="content-title">새 모임 만들기</h2>
+                {errorMessage && <p className="create-group-error">{errorMessage}</p>}
+
+                <form className="create-group-form" onSubmit={handleSubmit}>
+                    <div className="transfer-form-layout">
+                        <section className="form-section">
+                            <label className="section-label">모임 이름</label>
                             <input
-                                id="title"
+                                className="styled-input w-full"
+                                type="text"
                                 name="title"
-                                placeholder="예: 봄소풍 정산 모임"
+                                placeholder="예: 강남 풋살 모임, 주말 맛집 탐방 등"
                                 value={formData.title}
                                 onChange={handleChange}
                                 required
                             />
-                        </div>
+                        </section>
 
-                        <div className="integration-field">
-                            <label htmlFor="description">모임 설명</label>
+                        <section className="form-section">
+                            <label className="section-label">모임 설명 (선택)</label>
                             <textarea
-                                id="description"
+                                className="styled-input w-full"
                                 name="description"
-                                placeholder="모임 소개나 운영 규칙을 적어 주세요."
+                                placeholder="어떤 모임인지 간단히 설명해주세요."
+                                rows="3"
                                 value={formData.description}
                                 onChange={handleChange}
-                            />
-                        </div>
+                            ></textarea>
+                        </section>
 
-                        <div className="integration-form__row">
-                            <div className="integration-field">
-                                <label htmlFor="duesAmount">기본 회비</label>
+                        <section className="form-section">
+                            <label className="section-label">공용 계좌</label>
+                            <select
+                                className="styled-input w-full"
+                                name="meetingAccountId"
+                                value={formData.meetingAccountId}
+                                onChange={handleChange}
+                                disabled={isLoadingAccounts || accounts.length === 0}
+                                required
+                            >
+                                <option value="">계좌를 선택해주세요</option>
+                                {accounts.map((account) => (
+                                    <option key={account.accountId} value={account.accountId}>
+                                        {`${account.bankName} ${account.accountNo} · ${formatMoney(account.accountBalance)}`}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="form-feedback">
+                                {isLoadingAccounts
+                                    ? '계좌 목록을 불러오는 중입니다.'
+                                    : '모임 통장으로 사용할 계좌를 선택해주세요.'}
+                            </p>
+                        </section>
+
+                        <section className="form-section">
+                            <label className="section-label">기본 회비 (선택)</label>
+                            <div className="amount-input-wrapper w-full">
                                 <input
-                                    id="duesAmount"
-                                    name="duesAmount"
                                     type="number"
-                                    min="0"
-                                    placeholder="예: 30000"
+                                    className="amount-input w-full"
+                                    name="duesAmount"
+                                    placeholder="0"
                                     value={formData.duesAmount}
                                     onChange={handleChange}
                                 />
-                                <span className="integration-field__helper">
-                                    비워두면 회비 규칙 없이 모임만 먼저 생성합니다.
-                                </span>
+                                <span className="currency-unit">원</span>
                             </div>
+                            <p className="form-feedback">나중에 변경할 수 있습니다.</p>
+                        </section>
 
-                            <div className="integration-field">
-                                <label htmlFor="duesDay">회비 납부일</label>
+                        <section className="form-section">
+                            <label className="section-label">회비 납부일 (선택)</label>
+                            <input
+                                className="styled-input w-full"
+                                type="number"
+                                min="1"
+                                max="31"
+                                name="duesDay"
+                                placeholder="매월 몇 일인지 입력해주세요"
+                                value={formData.duesDay}
+                                onChange={handleChange}
+                            />
+                        </section>
+
+                        <section className="form-section">
+                            <label className="section-label">연체 이자율 (선택)</label>
+                            <div className="amount-input-wrapper w-full">
                                 <input
-                                    id="duesDay"
-                                    name="duesDay"
                                     type="number"
-                                    min="1"
-                                    max="31"
-                                    placeholder="매월 며칠인지 입력"
-                                    value={formData.duesDay}
-                                    onChange={handleChange}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="integration-form__row">
-                            <div className="integration-field">
-                                <label htmlFor="lateInterestRate">연체 이자율</label>
-                                <input
-                                    id="lateInterestRate"
+                                    className="amount-input w-full"
                                     name="lateInterestRate"
-                                    type="number"
-                                    min="0"
+                                    placeholder="0"
                                     step="0.1"
-                                    placeholder="예: 3.5"
                                     value={formData.lateInterestRate}
                                     onChange={handleChange}
                                 />
+                                <span className="currency-unit">%</span>
                             </div>
+                        </section>
+                    </div>
 
-                            <div className="integration-field">
-                                <label htmlFor="meetingAccountId">공용 계좌</label>
-                                <select
-                                    id="meetingAccountId"
-                                    name="meetingAccountId"
-                                    value={formData.meetingAccountId}
-                                    onChange={handleChange}
-                                    disabled={isLoadingAccounts || accounts.length === 0}
-                                    required
-                                >
-                                    <option value="">계좌를 선택해 주세요</option>
-                                    {accounts.map((account) => (
-                                        <option key={account.accountId} value={account.accountId}>
-                                            {`${account.bankName} ${account.accountNo} · ${formatMoney(account.accountBalance)}`}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        </div>
-
-                        {isLoadingAccounts && (
-                            <div className="integration-note">계좌 목록을 불러오는 중입니다.</div>
-                        )}
-
-                        {!isLoadingAccounts && accounts.length === 0 && (
-                            <div className="integration-note">
-                                연결할 개인 계좌가 없습니다. 계좌가 없는 상태에서는 모임을 생성할 수 없으니 먼저 계좌를 준비해 주세요.
-                            </div>
-                        )}
-
-                        <div className="integration-actions">
-                            <Button type="submit" disabled={isSubmitDisabled}>
-                                {isSubmitting ? '모임 생성 중...' : '모임 생성'}
-                            </Button>
-                            <Button type="button" variant="ghost" onClick={() => navigate('/groups')}>
-                                취소
-                            </Button>
-                        </div>
-                    </form>
-                </Card>
+                    <div className="transfer-footer">
+                        <button
+                            className="main-transfer-btn"
+                            type="submit"
+                            disabled={
+                                !formData.title.trim()
+                                || !formData.meetingAccountId
+                                || isSubmitting
+                                || isLoadingAccounts
+                            }
+                        >
+                            {isSubmitting ? '모임 생성 중...' : '모임 만들기'}
+                        </button>
+                    </div>
+                </form>
             </div>
-        </PageShell>
+        </div>
     );
 };
 

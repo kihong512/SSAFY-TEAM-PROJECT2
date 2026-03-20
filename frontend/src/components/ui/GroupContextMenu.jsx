@@ -1,16 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-    Bell,
-    CreditCard,
-    HelpCircle,
-    Info,
-    LogOut,
     Menu,
     Settings,
-    Share2,
     UserPlus,
+    CreditCard,
+    Bell,
+    HelpCircle,
+    LogOut,
     ChevronRight,
+    Info,
+    Share2,
 } from 'lucide-react';
 import { useAuth } from '../../auth/useAuth';
 import './GroupContextMenu.css';
@@ -73,7 +73,7 @@ const GroupContextMenu = ({
         {
             label: '멤버 초대',
             icon: <UserPlus size={18} />,
-            onClick: () => handleNotReady('초대 코드는 모임 상세 화면에서 복사해 사용할 수 있습니다.'),
+            onClick: () => handleNotReady('초대 코드는 모임 상세 화면에서 복사해서 사용할 수 있습니다.'),
         },
         {
             label: '자동이체 설정',
@@ -89,7 +89,7 @@ const GroupContextMenu = ({
             label: '모임 탈퇴',
             icon: <LogOut size={18} />,
             isDanger: true,
-            onClick: () => handleNotReady('모임 탈퇴 API는 아직 연결하지 않았습니다.'),
+            onClick: () => handleNotReady('모임 탈퇴 API는 아직 연결되지 않았습니다.'),
         },
     ];
 

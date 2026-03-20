@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Bell, Check, CheckCheck } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Bell, X, Check, CheckCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
     getNotifications,
@@ -13,12 +13,12 @@ import './NotificationDropdown.css';
 const emptyList = [];
 
 const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' }) => {
-    const navigate = useNavigate();
-    const dropdownRef = useRef(null);
     const [isOpen, setIsOpen] = useState(false);
     const [notifications, setNotifications] = useState(emptyList);
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+    const dropdownRef = useRef(null);
+    const navigate = useNavigate();
 
     const unreadCount = notifications.filter((notification) => !notification.isRead).length;
 
@@ -45,12 +45,14 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
             }
         }
 
-        loadNotifications();
+        if (isOpen) {
+            loadNotifications();
+        }
 
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [isOpen]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -78,11 +80,11 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
 
         const previousNotifications = notifications;
         setNotifications((prev) =>
-            prev.map((notification) =>
+            prev.map((notification) => (
                 notification.notificationId === notificationId
                     ? { ...notification, isRead: true }
-                    : notification,
-            ),
+                    : notification
+            )),
         );
 
         try {
@@ -103,6 +105,13 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
             setNotifications(previousNotifications);
             setErrorMessage(error.message || '알림을 읽음 처리하지 못했습니다.');
         }
+    };
+
+    const handleDeleteNotification = (notificationId, event) => {
+        event.stopPropagation();
+        setNotifications((prev) =>
+            prev.filter((notification) => notification.notificationId !== notificationId),
+        );
     };
 
     const handleNotificationClick = async (notification) => {
@@ -135,9 +144,10 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
                     <div className="notif-panel-header">
                         <span className="notif-panel-title">
                             알림
-                            {unreadCount > 0 && <span className="notif-unread-pill">{unreadCount}</span>}
+                            {unreadCount > 0 && (
+                                <span className="notif-unread-pill">{unreadCount}</span>
+                            )}
                         </span>
-
                         {unreadCount > 0 && (
                             <button className="notif-mark-all" onClick={handleMarkAllAsRead} type="button">
                                 <CheckCheck size={14} />
@@ -161,7 +171,7 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
 
                         {!isLoading && !errorMessage && notifications.length === 0 && (
                             <div className="notif-empty">
-                                <p>새로운 알림이 없습니다.</p>
+                                <p>새로운 알림이 없어요</p>
                             </div>
                         )}
 
@@ -187,8 +197,8 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
                                         <p className="notif-body">{notification.body}</p>
                                     </div>
 
-                                    {!notification.isRead && (
-                                        <div className="notif-actions">
+                                    <div className="notif-actions">
+                                        {!notification.isRead && (
                                             <button
                                                 className="notif-read-btn"
                                                 onClick={(event) => handleMarkAsRead(notification.notificationId, event)}
@@ -197,8 +207,16 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
                                             >
                                                 <Check size={12} />
                                             </button>
-                                        </div>
-                                    )}
+                                        )}
+                                        <button
+                                            className="notif-delete-btn"
+                                            onClick={(event) => handleDeleteNotification(notification.notificationId, event)}
+                                            title="삭제"
+                                            type="button"
+                                        >
+                                            <X size={12} />
+                                        </button>
+                                    </div>
 
                                     {!notification.isRead && (
                                         <span className="notif-dot" style={{ background: meta.color }} />

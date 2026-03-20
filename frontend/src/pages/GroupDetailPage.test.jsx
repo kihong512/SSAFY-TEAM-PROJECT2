@@ -88,7 +88,7 @@ describe('GroupDetailPage', () => {
 
         expect(screen.getAllByText('김싸피').length).toBeGreaterThan(0);
         expect(screen.getAllByText('이싸피').length).toBeGreaterThan(0);
-        expect(screen.getByText('회비 상태 요약')).toBeInTheDocument();
-        expect(screen.getByText('초대 코드 JOIN777로 멤버를 초대할 수 있습니다.')).toBeInTheDocument();
+        expect(screen.getByText('이번 달 납부 현황')).toBeInTheDocument();
+        expect(screen.getByText(/초대 코드 JOIN777/)).toBeInTheDocument();
     });
 });

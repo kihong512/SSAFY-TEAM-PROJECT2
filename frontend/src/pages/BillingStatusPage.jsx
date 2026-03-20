@@ -1,49 +1,44 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import PageShell from '../components/layout/PageShell';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import characterStanding from '../assets/character-standing.png';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingFees } from '../api/fees';
 import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
-import { formatMoney } from '../lib/formatters';
+import { formatMoney, formatNumber } from '../lib/formatters';
+import './BillingStatusPage.css';
 
-function getFeeStatusLabel(status) {
+function getStatusLabel(status) {
     switch (status) {
     case 'COMPLETED':
         return '납부 완료';
     case 'PROCESSING':
         return '처리 중';
-    case 'PENDING':
-        return '납부 대기';
     default:
-        return status || '상태 없음';
+        return '미납';
     }
 }
 
-function getFeeStatusClassName(status) {
-    switch (status) {
-    case 'COMPLETED':
-        return 'integration-chip';
-    case 'PROCESSING':
-        return 'integration-chip integration-chip--warning';
-    default:
-        return 'integration-chip integration-chip--muted';
-    }
+function getStatusChipClass(status) {
+    return status === 'COMPLETED' ? 'status-chip paid' : 'status-chip unpaid';
 }
 
 const BillingStatusPage = () => {
     const navigate = useNavigate();
     const {
-        errorMessage: meetingError,
-        isLoading: isLoadingMeetings,
         meetings,
+        isLoading: isLoadingMeetings,
+        errorMessage: meetingError,
         selectedMeeting,
         selectedMeetingId,
         setSelectedMeetingId,
-    } = useMeetingQueryParam();
+    } = useMeetingQueryParam('groupId');
+    const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
+    const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth() + 1);
     const [dashboard, setDashboard] = useState(null);
     const [fees, setFees] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -68,10 +63,12 @@ const BillingStatusPage = () => {
                     getMeetingFees(selectedMeetingId),
                 ]);
 
-                if (isMounted) {
-                    setDashboard(dashboardResponse ?? null);
-                    setFees(Array.isArray(feesResponse) ? feesResponse : []);
+                if (!isMounted) {
+                    return;
                 }
+
+                setDashboard(dashboardResponse ?? null);
+                setFees(Array.isArray(feesResponse) ? feesResponse : []);
             } catch (error) {
                 if (isMounted) {
                     setErrorMessage(error.message || '납부 현황을 불러오지 못했습니다.');
@@ -88,133 +85,201 @@ const BillingStatusPage = () => {
         return () => {
             isMounted = false;
         };
-    }, [selectedMeetingId]);
+    }, [currentMonth, currentYear, selectedMeetingId]);
 
-    const paidCount = dashboard?.feeStatus?.paidMemberCount ?? 0;
-    const totalCount = dashboard?.feeStatus?.totalMemberCount ?? fees.length;
-    const pendingCount = Math.max(totalCount - paidCount, 0);
+    const totalMemberCount = dashboard?.feeStatus?.totalMemberCount ?? fees.length;
+    const paidMemberCount = dashboard?.feeStatus?.paidMemberCount ?? fees.filter((fee) => fee.status === 'COMPLETED').length;
+    const unpaidMemberCount = Math.max(totalMemberCount - paidMemberCount, 0);
     const totalFeeAmount = useMemo(
-        () => fees.reduce((sum, item) => sum + Number(item.amount || 0), 0),
+        () => fees.reduce((sum, fee) => sum + Number(fee.amount || 0), 0),
         [fees],
     );
+    const progressRate = totalMemberCount > 0
+        ? Math.round((paidMemberCount / totalMemberCount) * 100)
+        : 0;
+    const monthYearTitle = `${currentYear}년 ${currentMonth}월`;
+
+    const shiftMonth = (offset) => {
+        const nextDate = new Date(currentYear, currentMonth - 1 + offset, 1);
+        setCurrentYear(nextDate.getFullYear());
+        setCurrentMonth(nextDate.getMonth() + 1);
+    };
 
     return (
-        <PageShell
-            title="납부 현황"
-            actions={(
-                <>
-                    <NotificationDropdown />
-                    <GroupContextMenu groupId={selectedMeetingId} groupName={selectedMeeting?.title || ''} />
-                </>
-            )}
-            hideBack
-        >
-            <div className="integration-stack">
-                {(meetingError || errorMessage) && (
-                    <div className="integration-error">{meetingError || errorMessage}</div>
-                )}
-
-                <Card className="integration-card">
-                    <div className="integration-card__header">
-                        <div>
-                            <h2 className="integration-card__title">조회 모임</h2>
-                            <p className="integration-card__description">
-                                `groupId` 쿼리스트링을 기준으로 모임을 고르고, 값이 없으면 첫 번째 모임으로 자동 보정합니다.
-                            </p>
-                        </div>
-                    </div>
-
-                    {isLoadingMeetings && <div className="integration-note">모임 목록을 불러오는 중입니다.</div>}
-
-                    {!isLoadingMeetings && meetings.length === 0 && (
-                        <div className="integration-empty">조회할 모임이 없습니다.</div>
-                    )}
-
-                    {!isLoadingMeetings && meetings.length > 0 && (
-                        <div className="integration-field">
-                            <label htmlFor="billingMeeting">모임 선택</label>
-                            <select
-                                id="billingMeeting"
-                                value={selectedMeetingId || ''}
-                                onChange={(event) => setSelectedMeetingId(event.target.value)}
-                            >
-                                {meetings.map((meeting) => (
-                                    <option key={meeting.meetingId} value={meeting.meetingId}>
-                                        {meeting.title}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                </Card>
-
-                {selectedMeetingId && (
-                    <>
-                        <Card className="integration-card">
-                            <div className="integration-card__header">
-                                <div>
-                                    <h2 className="integration-card__title">{selectedMeeting?.title || '선택한 모임'}</h2>
-                                    <p className="integration-card__description">
-                                        대시보드의 `feeStatus`와 `/fees` 응답을 조합해 상단 요약과 멤버 목록을 구성합니다.
-                                    </p>
-                                </div>
-                                <Button type="button" onClick={() => navigate(`/groups/${selectedMeetingId}/split`)}>
-                                    정산 만들기
-                                </Button>
-                            </div>
-
-                            <div className="integration-stats">
-                                <div className="integration-stat">
-                                    <span className="integration-stat__label">모임 잔액</span>
-                                    <strong className="integration-stat__value">
-                                        {formatMoney(dashboard?.meetingSummary?.balance)}
-                                    </strong>
-                                </div>
-                                <div className="integration-stat">
-                                    <span className="integration-stat__label">납부 완료</span>
-                                    <strong className="integration-stat__value">{paidCount}명</strong>
-                                </div>
-                                <div className="integration-stat">
-                                    <span className="integration-stat__label">미납 인원</span>
-                                    <strong className="integration-stat__value">{pendingCount}명</strong>
-                                </div>
-                                <div className="integration-stat">
-                                    <span className="integration-stat__label">총 청구 금액</span>
-                                    <strong className="integration-stat__value">{formatMoney(totalFeeAmount)}</strong>
-                                </div>
-                            </div>
-                        </Card>
-
-                        <Card className="integration-card">
-                            <h3 className="integration-card__title">멤버별 납부 상태</h3>
-                            {isLoading && <div className="integration-note">납부 현황을 불러오는 중입니다.</div>}
-
-                            {!isLoading && fees.length === 0 && (
-                                <div className="integration-empty">현재 표시할 납부 항목이 없습니다.</div>
-                            )}
-
-                            {!isLoading && fees.length > 0 && (
-                                <div className="integration-list">
-                                    {fees.map((fee, index) => (
-                                        <div key={`${fee.userName}-${index}`} className="integration-list-item">
-                                            <div className="integration-list-item__content">
-                                                <strong className="integration-list-item__title">{fee.userName}</strong>
-                                                <span className="integration-list-item__meta">
-                                                    청구 금액 {formatMoney(fee.amount)}
-                                                </span>
-                                            </div>
-                                            <span className={getFeeStatusClassName(fee.status)}>
-                                                {getFeeStatusLabel(fee.status)}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </Card>
-                    </>
-                )}
+        <div className="billing-status-page">
+            <div className="billing-dynamic-sticky-header">
+                <div className="billing-sticky-title">
+                    {selectedMeeting?.title || '모임 미선택'}
+                    <ChevronDown size={20} />
+                </div>
+                <div className="billing-sticky-actions">
+                    <NotificationDropdown iconColor="white" />
+                    <GroupContextMenu
+                        groupId={selectedMeetingId}
+                        groupName={selectedMeeting?.title || ''}
+                    />
+                </div>
             </div>
-        </PageShell>
+
+            <div className="billing-page-actions billing-desktop-only-flex">
+                <NotificationDropdown />
+                <GroupContextMenu
+                    groupId={selectedMeetingId}
+                    groupName={selectedMeeting?.title || ''}
+                />
+            </div>
+
+            {(meetingError || errorMessage) && (
+                <Card className="billing-status-inline-message" role="alert">
+                    {meetingError || errorMessage}
+                </Card>
+            )}
+
+            {isLoadingMeetings ? (
+                <Card className="billing-status-inline-message">모임 목록을 불러오는 중입니다.</Card>
+            ) : meetings.length === 0 ? (
+                <Card className="billing-empty-card">
+                    <h2>조회할 수 있는 모임이 없습니다.</h2>
+                    <p>먼저 모임에 가입하거나 새 모임을 만들어 주세요.</p>
+                </Card>
+            ) : (
+                <div className="billing-content-wrapper">
+                    <section className="dashboard-main-card">
+                        <div className="billing-hero-top">
+                            <div className="billing-top-title">
+                                <div className="billing-hero-group-select-wrap">
+                                    <select
+                                        value={selectedMeetingId || ''}
+                                        onChange={(event) => setSelectedMeetingId(event.target.value)}
+                                        className="billing-group-title-select"
+                                    >
+                                        {meetings.map((meeting) => (
+                                            <option key={meeting.meetingId} value={meeting.meetingId}>
+                                                {meeting.title}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <span className="billing-hero-caret" aria-hidden="true">
+                                        <ChevronDown size={14} />
+                                    </span>
+                                </div>
+
+                                <div className="billing-month-switch">
+                                    <button className="billing-month-btn" type="button" onClick={() => shiftMonth(-1)}>
+                                        <ChevronLeft size={16} />
+                                    </button>
+                                    <span className="billing-month-label">{monthYearTitle}</span>
+                                    <button className="billing-month-btn" type="button" onClick={() => shiftMonth(1)}>
+                                        <ChevronRight size={16} />
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="balance-info">
+                            <div className="balance-label">이번 달 회비 현황</div>
+                            <div className="balance-amount">{formatNumber(totalFeeAmount)}</div>
+                            <div className="billing-monthly-summary-row">
+                                <div className="monthly-fee">
+                                    납부 {paidMemberCount}명 · 미납 {unpaidMemberCount}명
+                                </div>
+                                <p className="billing-hero-progress-text">
+                                    {progressRate}% 완료
+                                </p>
+                            </div>
+                            <div className="billing-progress-track">
+                                <div className="billing-progress-fill" style={{ width: `${progressRate}%` }} />
+                            </div>
+                        </div>
+
+                        <div className="card-illustration" aria-hidden="true">
+                            <img className="character-standing" src={characterStanding} alt="" />
+                        </div>
+                    </section>
+
+                    <div className="billing-scrollable-widgets-wrapper">
+                        <section className="billing-charges-list">
+                            <Card className="billing-charge-card">
+                                <div className="billing-charge-top-row">
+                                    <span className="billing-type-badge billing-type-regular">회비</span>
+                                    <h3>멤버별 납부 현황</h3>
+                                    <span className="billing-charge-due">
+                                        모임 잔액 {formatMoney(dashboard?.meetingSummary?.balance)}
+                                    </span>
+                                </div>
+
+                                <div className="billing-charge-stats">
+                                    <div className="billing-stat-item">
+                                        <p>전체 인원</p>
+                                        <strong>{totalMemberCount}명</strong>
+                                    </div>
+                                    <div className="billing-stat-item">
+                                        <p>납부 완료</p>
+                                        <strong>{paidMemberCount}명</strong>
+                                    </div>
+                                    <div className="billing-stat-item">
+                                        <p>미납 인원</p>
+                                        <strong>{unpaidMemberCount}명</strong>
+                                    </div>
+                                    <div className="billing-stat-item">
+                                        <p>총 회비 금액</p>
+                                        <strong>{formatMoney(totalFeeAmount)}</strong>
+                                    </div>
+                                </div>
+
+                                <div className="billing-charge-progress-wrap">
+                                    <div className="billing-charge-progress-head">
+                                        <span>납부율</span>
+                                        <span>{progressRate}%</span>
+                                    </div>
+                                    <div className="billing-charge-progress-track">
+                                        <div
+                                            className="billing-charge-progress-fill"
+                                            style={{ width: `${progressRate}%` }}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="billing-inline-actions">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => navigate(`/groups/${selectedMeetingId}/split`)}
+                                        disabled={!selectedMeetingId}
+                                    >
+                                        정산 만들기
+                                    </Button>
+                                </div>
+
+                                {isLoading ? (
+                                    <div className="billing-empty-inline-item">납부 현황을 불러오는 중입니다.</div>
+                                ) : fees.length === 0 ? (
+                                    <div className="billing-empty-inline-item">등록된 회비 현황이 없습니다.</div>
+                                ) : (
+                                    <ul className="billing-charge-members">
+                                        {fees.map((fee, index) => (
+                                            <li key={`${fee.userName}-${index}`} className="billing-charge-member-item">
+                                                <div className="billing-charge-member-main">
+                                                    <p className="billing-charge-member-name">{fee.userName}</p>
+                                                    <p className="billing-charge-member-status">
+                                                        청구 금액 {formatMoney(fee.amount)}
+                                                    </p>
+                                                </div>
+                                                <div className="billing-charge-member-actions">
+                                                    <span className={getStatusChipClass(fee.status)}>
+                                                        {getStatusLabel(fee.status)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </Card>
+                        </section>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 };
 
