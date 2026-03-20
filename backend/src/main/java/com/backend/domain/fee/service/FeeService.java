@@ -1,5 +1,7 @@
 package com.backend.domain.fee.service;
 
+import com.backend.domain.account.entity.Account;
+import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.fee.dto.request.SettlementRequest;
 import com.backend.domain.fee.dto.response.FeeStatusItem;
 import com.backend.domain.fee.dto.response.MemberAmount;
@@ -18,15 +20,18 @@ import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.SsafyApiClient;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -37,6 +42,9 @@ public class FeeService {
     private final MeetingMemberRepository meetingMemberRepository;
     private final MeetingService meetingService;
     private final NotificationService notificationService;
+    private final SsafyApiClient ssafyApiClient;
+    private final AccountRepository accountRepository;
+    private final FeeTransactionService feeTransactionService;
 
     public List<FeeStatusItem> getFees(Long userId, Long meetingId) {
         meetingService.ensureActiveMember(userId, meetingId);
@@ -98,20 +106,63 @@ public class FeeService {
         );
     }
 
-    @Transactional
+    /**
+     * 특정 멤버의 정산을 완료 처리합니다. (실제 계좌 이체 수행)
+     */
     public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId) {
+        log.info("정산 멤버 완료 처리 시작: meetingId={}, feeEventId={}, memberId={}", meetingId, feeEventId, memberId);
+
+        // 1. 권한 및 대상 확인
         MeetingMember owner = meetingService.getMembership(userId, meetingId);
         if (owner.getRole() != MeetingRole.OWNER) {
             throw new BusinessException(ErrorCode.NOT_MEETING_OWNER);
         }
+
         MemberFee memberFee = memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_FEE_NOT_FOUND));
+
+        // 2. 계좌 정보 조회 (출금: 멤버의 개인 계좌, 입금: 모임 전용 계좌)
+        Account withdrawalAccount = accountRepository.findPersonalAccounts(memberId, "ACTIVE").stream()
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "정산 대상 멤버의 활성 계좌가 없습니다."));
+
+        Account depositAccount = owner.getMeeting().getMeetingAccount();
+        if (depositAccount == null) {
+            throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "모임에 연결된 공용 계좌가 없습니다.");
+        }
+
+        // 3. 중복 처리 방지를 위한 상태 선점 (PENDING -> PROCESSING)
         int updated = memberFeeRepository.markAsProcessing(memberFee.getMemberFeeId());
         if (updated == 0) {
             throw new BusinessException(ErrorCode.FEE_ALREADY_PROCESSING);
         }
-        memberFee.markAsPaid("MANUAL-" + System.currentTimeMillis());
-        notificationService.send(owner.getUser().getUserId(), "DUES_PAID", "회비 납부 완료", memberFee.getMeetingMember().getUser().getName() + "님이 회비를 납부했습니다.", "/meeting/" + meetingId + "/dues");
+
+        // 4. SSAFY API 이체 호출 (트랜잭션 밖에서 수행)
+        SsafyApiClient.TransferResult transferResult;
+        try {
+            transferResult = ssafyApiClient.transfer(
+                    memberFee.getMeetingMember().getUser().getUserKey(),
+                    withdrawalAccount.getAccountNo(),
+                    depositAccount.getBankCode(),
+                    depositAccount.getAccountNo(),
+                    memberFee.getAmount() + memberFee.getInterestAmount(),
+                    "정산 납부: " + owner.getMeeting().getTitle()
+            );
+            log.info("SSAFY 이체 성공: transactionUniqueNo={}", transferResult.transactionUniqueNo());
+        } catch (Exception e) {
+            log.error("SSAFY 이체 실패: {}", e.getMessage());
+            feeTransactionService.rollbackStatus(memberFee.getMemberFeeId());
+            throw e;
+        }
+
+        // 5. 로컬 DB 상태 반영 (별도 트랜잭션)
+        try {
+            feeTransactionService.saveMemberPaidStatus(memberFee.getMemberFeeId(), transferResult.transactionUniqueNo(), owner.getUser().getUserId(), meetingId);
+        } catch (Exception e) {
+            log.error("로컬 DB 저장 실패(SSAFY 이체는 성공): {}", e.getMessage());
+            feeTransactionService.saveFailedTransaction(memberFee, transferResult, e.getMessage());
+            throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "이체는 성공했으나 상태 반영에 실패했습니다. 곧 자동 복구됩니다.");
+        }
     }
 
     @Transactional

@@ -40,4 +40,13 @@ public interface MemberFeeRepository extends JpaRepository<MemberFee, Long> {
               and mf.status = PENDING
             """)
     int markAsProcessing(Long memberFeeId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update MemberFee mf
+            set mf.status = PENDING
+            where mf.memberFeeId = :memberFeeId
+              and mf.status = PROCESSING
+            """)
+    void markAsPending(Long memberFeeId);
 }
