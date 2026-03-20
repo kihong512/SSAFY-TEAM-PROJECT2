@@ -60,7 +60,7 @@ class MeetingControllerTest {
     @Test
     void 모임_생성은_success_data_message를_함께_반환한다() throws Exception {
         // 준비: 모임 생성 요청과 서비스 응답을 구성한다.
-        CreateRequest request = new CreateRequest("봄 소풍", "설명", null, 30_000L, 15, 3.5, 10L);
+        CreateRequest request = new CreateRequest("봄 소풍", "설명", null, 30_000L, 15, 3.5);
         when(meetingService.createMeeting(1L, request)).thenReturn(new CreateResponse(100L, "ABCDEFGH"));
 
         // 실행: 인증된 사용자가 모임 생성을 요청한다.

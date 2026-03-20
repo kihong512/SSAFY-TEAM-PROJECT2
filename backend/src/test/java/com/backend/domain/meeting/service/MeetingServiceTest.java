@@ -27,6 +27,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import com.backend.global.ssafy.SsafyApiClient;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -45,6 +49,12 @@ class MeetingServiceTest {
     @Mock
     private UserQueryService userQueryService;
 
+    @Mock
+    private SsafyApiClient ssafyApiClient;
+
+    @Mock
+    private com.backend.global.ssafy.SsafyProperties ssafyProperties;
+
     @InjectMocks
     private MeetingService meetingService;
 
@@ -54,11 +64,17 @@ class MeetingServiceTest {
         User owner = DomainFixtures.user(1L);
         Account meetingAccount = DomainFixtures.account(10L, owner);
         Meeting savedMeeting = DomainFixtures.meeting(100L, meetingAccount);
-        CreateRequest request = new CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
+        CreateRequest request = new CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5);
 
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(owner);
-        when(accountRepository.findByAccountIdAndStatus(10L, "ACTIVE")).thenReturn(Optional.of(meetingAccount));
-        when(meetingRepository.existsByMeetingAccountAccountIdAndStatus(10L, "ACTIVE")).thenReturn(false);
+        when(ssafyProperties.defaultAccountTypeId()).thenReturn("001");
+        when(ssafyApiClient.createDemandDepositAccount(any(), any())).thenReturn(meetingAccount.getAccountNo());
+        when(ssafyApiClient.inquireDemandDepositAccountList(any())).thenReturn(List.of(
+                new SsafyApiClient.DemandDepositAccountItem(
+                        meetingAccount.getAccountNo(), "004", "국민은행", "테스트 계좌",  1_000_000L, "20991231"
+                )
+        ));
+        when(accountRepository.save(any())).thenReturn(meetingAccount);
         when(meetingRepository.save(any(Meeting.class))).thenReturn(savedMeeting);
 
         // 실행: 모임 생성 서비스를 호출한다.
@@ -74,21 +90,20 @@ class MeetingServiceTest {
     }
 
     @Test
-    void 이미_다른_활성모임에_연결된_계좌는_공용계좌로_사용할수없다() {
-        // 준비: 이미 다른 모임에 연결된 계좌라고 가정한다.
+    void 계좌목록조회_결과에_생성한_계좌가_없으면_예외가_발생한다() {
+        // 준비: 계좌는 생성되었으나 목록 조회 시 나타나지 않는 시나리오
         User owner = DomainFixtures.user(1L);
-        Account meetingAccount = DomainFixtures.account(10L, owner);
-        CreateRequest request = new CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5, 10L);
+        CreateRequest request = new CreateRequest("봄 모임", "설명", null, 30_000L, 15, 3.5);
 
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(owner);
-        when(accountRepository.findByAccountIdAndStatus(10L, "ACTIVE")).thenReturn(Optional.of(meetingAccount));
-        when(meetingRepository.existsByMeetingAccountAccountIdAndStatus(10L, "ACTIVE")).thenReturn(true);
+        when(ssafyProperties.defaultAccountTypeId()).thenReturn("001");
+        when(ssafyApiClient.createDemandDepositAccount(any(), any())).thenReturn("999900001111");
+        when(ssafyApiClient.inquireDemandDepositAccountList(any())).thenReturn(List.of());
 
-        // 실행 + 검증: 계좌 중복 연결 예외가 발생해야 한다.
+        // 실행 + 검증: ACCOUNT_NOT_FOUND 예외 발생 확인
         assertThatThrownBy(() -> meetingService.createMeeting(1L, request))
                 .isInstanceOf(BusinessException.class)
-                .extracting(exception -> ((BusinessException) exception).getErrorCode())
-                .isEqualTo(ErrorCode.ACCOUNT_ALREADY_LINKED);
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ACCOUNT_NOT_FOUND);
     }
 
     @Test

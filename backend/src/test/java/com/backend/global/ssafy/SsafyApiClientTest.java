@@ -27,7 +27,7 @@ class SsafyApiClientTest {
         ssafyApiClient = new SsafyApiClient(
                 builder.build(),
                 new ObjectMapper(),
-                new SsafyProperties("https://ssafy.test", "test-api-key")
+                new SsafyProperties("https://ssafy.test", "test-api-key", "001")
         );
     }
 
