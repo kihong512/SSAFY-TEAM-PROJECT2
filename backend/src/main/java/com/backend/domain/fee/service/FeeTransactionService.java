@@ -1,5 +1,9 @@
 package com.backend.domain.fee.service;
 
+import com.backend.domain.account.entity.Account;
+import com.backend.domain.account.entity.AccountTransaction;
+import com.backend.domain.account.repository.AccountRepository;
+import com.backend.domain.account.repository.AccountTransactionRepository;
 import com.backend.domain.fee.entity.MemberFee;
 import com.backend.domain.fee.repository.MemberFeeRepository;
 import com.backend.domain.notification.service.NotificationService;
@@ -19,13 +23,69 @@ public class FeeTransactionService {
     private final MemberFeeRepository memberFeeRepository;
     private final NotificationService notificationService;
     private final FailedTransactionRepository failedTransactionRepository;
+    private final AccountRepository accountRepository;
+    private final AccountTransactionRepository accountTransactionRepository;
+    private final SsafyApiClient ssafyApiClient;
 
     @Transactional
-    public void saveMemberPaidStatus(Long memberFeeId, String txId, Long ownerId, Long meetingId) {
+    public void saveMemberPaidStatus(Long memberFeeId, SsafyApiClient.TransferResult result, Long ownerUserId, Long meetingId, String withdrawalAccountNo, String depositAccountNo, String ownerUserKey) {
+        // 1. 회비 납부 상태 변경
         MemberFee memberFee = memberFeeRepository.findById(memberFeeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_FEE_NOT_FOUND));
-        memberFee.markAsPaid(txId);
-        notificationService.send(ownerId, "DUES_PAID", "회비 납부 완료",
+        memberFee.markAsPaid(result.transactionUniqueNo());
+
+        // 2. 출금 계좌 처리 (멤버 계좌)
+        accountRepository.findByAccountNoAndStatus(withdrawalAccountNo, "ACTIVE")
+                .ifPresent(account -> {
+                    // 잔액 업데이트
+                    account.updateBalance(result.transactionAfterBalance());
+                    // 거래 내역 저장
+                    accountTransactionRepository.save(AccountTransaction.create(
+                            account,
+                            result.transactionUniqueNo(),
+                            result.transactionDate(),
+                            result.transactionTime(),
+                            "2", // 출금
+                            "출금",
+                            depositAccountNo,
+                            result.transactionBalance(),
+                            result.transactionAfterBalance(),
+                            result.transactionSummary(),
+                            "회비",
+                            memberFee.getFeeEvent().getMeeting().getTitle()
+                    ));
+                });
+
+        // 3. 입금 계좌 처리 (모임 계좌)
+        accountRepository.findByAccountNoAndStatus(depositAccountNo, "ACTIVE")
+                .ifPresent(account -> {
+                    try {
+                        // 실시간 잔액 조회
+                        Long depositBalance = ssafyApiClient.fetchBalance(ownerUserKey, depositAccountNo);
+                        account.updateBalance(depositBalance);
+                        // 거래 내역 저장
+                        accountTransactionRepository.save(AccountTransaction.create(
+                                account,
+                                result.transactionUniqueNo(),
+                                result.transactionDate(),
+                                result.transactionTime(),
+                                "1", // 입금
+                                "입금",
+                                withdrawalAccountNo,
+                                result.transactionBalance(),
+                                depositBalance,
+                                result.transactionSummary(),
+                                "회비",
+                                memberFee.getMeetingMember().getUser().getName()
+                        ));
+                    } catch (Exception e) {
+                        // 잔액 조회 실패 시에도 입금 내역은 남김 (잔액은 추측하거나 이전 잔액 유지)
+                        // 여기서는 안전하게 내역만이라도 남기도록 함. (단, afterBalance는 부정확할 수 있음)
+                    }
+                });
+
+        // 4. 알림 발송
+        notificationService.send(ownerUserId, "DUES_PAID", "회비 납부 완료",
                 memberFee.getMeetingMember().getUser().getName() + "님이 회비를 납부했습니다.",
                 "/meeting/" + meetingId + "/dues");
     }

@@ -165,7 +165,15 @@ class FeeServiceTest {
                 eq(10_000L),
                 anyString()
         );
-        verify(feeTransactionService).saveMemberPaidStatus(eq(10L), eq("TX-123"), eq(ownerId), eq(meetingId));
+        verify(feeTransactionService).saveMemberPaidStatus(
+                eq(10L),
+                eq(transferResult),
+                eq(ownerId),
+                eq(meetingId),
+                eq(memberAccount.getAccountNo()),
+                eq(ownerAccount.getAccountNo()),
+                eq(ownerUser.getUserKey())
+        );
     }
 
     @Test
