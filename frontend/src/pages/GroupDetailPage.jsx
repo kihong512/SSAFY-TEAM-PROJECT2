@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { ChevronDown, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
@@ -7,7 +8,7 @@ import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Avatar from '../components/ui/Avatar';
 import { getMeetingDashboard } from '../api/dashboard';
-import { getMeetingDetail, getMeetingMembers } from '../api/meetings';
+import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 import { formatMoney, formatRelativeTime } from '../lib/formatters';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import './GroupDetailPage.css';
@@ -40,7 +41,12 @@ const GroupDetailPage = () => {
     const [meeting, setMeeting] = useState(null);
     const [members, setMembers] = useState([]);
     const [dashboard, setDashboard] = useState(null);
+    const [myMeetings, setMyMeetings] = useState([]);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
     const [isLoading, setIsLoading] = useState(true);
+    const titleRefMobile = useRef(null);
+    const titleRefDesktop = useRef(null);
     const [errorMessage, setErrorMessage] = useState('');
 
     useEffect(() => {
@@ -51,10 +57,11 @@ const GroupDetailPage = () => {
             setErrorMessage('');
 
             try {
-                const [detailResult, memberResult, dashboardResult] = await Promise.allSettled([
+                const [detailResult, memberResult, dashboardResult, meetingsResult] = await Promise.allSettled([
                     getMeetingDetail(id),
                     getMeetingMembers(id),
                     getMeetingDashboard(id),
+                    getMeetings(),
                 ]);
 
                 if (detailResult.status !== 'fulfilled') {
@@ -72,6 +79,7 @@ const GroupDetailPage = () => {
                         : detailResult.value.members ?? [],
                 );
                 setDashboard(dashboardResult.status === 'fulfilled' ? dashboardResult.value : null);
+                setMyMeetings(meetingsResult.status === 'fulfilled' && Array.isArray(meetingsResult.value) ? meetingsResult.value : []);
             } catch (error) {
                 if (isMounted) {
                     setErrorMessage(error.message || '모임 상세 정보를 불러오지 못했습니다.');
@@ -123,6 +131,31 @@ const GroupDetailPage = () => {
         };
     }, []);
 
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (!event.target.closest('.header-title-dropdown')) {
+                setIsDropdownOpen(false);
+            }
+        };
+
+        const handleCloseDropdown = () => {
+            if (isDropdownOpen) {
+                setIsDropdownOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        if (isDropdownOpen) {
+            window.addEventListener('scroll', handleCloseDropdown, { passive: true });
+            window.addEventListener('resize', handleCloseDropdown, { passive: true });
+        }
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            window.removeEventListener('scroll', handleCloseDropdown);
+            window.removeEventListener('resize', handleCloseDropdown);
+        };
+    }, [isDropdownOpen]);
+
     const feeStatusByUserId = useMemo(() => {
         const items = dashboard?.feeStatus?.members ?? [];
         return items.reduce((accumulator, item) => {
@@ -142,10 +175,30 @@ const GroupDetailPage = () => {
     const recentTimelines = dashboard?.timelines?.slice(0, 2) ?? [];
     const duesAmount = dashboard?.meetingSummary?.duesAmount;
 
+    const renderTitleContent = (chevronSize) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {meeting?.title || '모임'} <ChevronDown size={chevronSize} color="white" />
+        </div>
+    );
+
+    const handleDropdownToggle = (e, ref) => {
+        e.stopPropagation();
+        if (!isDropdownOpen && ref.current) {
+            const rect = ref.current.getBoundingClientRect();
+            setDropdownPos({
+                top: rect.bottom + window.scrollY,
+                left: rect.left + window.scrollX
+            });
+            setIsDropdownOpen(true);
+        } else {
+            setIsDropdownOpen(false);
+        }
+    };
+
     const renderStickyHeader = () => (
         <div className="dynamic-sticky-header visible">
-            <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white' }}>
-                {meeting?.title || '모임'} <ChevronDown size={20} color="white" />
+            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', position: 'relative' }} onClick={(e) => handleDropdownToggle(e, titleRefMobile)}>
+                {renderTitleContent(20)}
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
@@ -204,8 +257,8 @@ const GroupDetailPage = () => {
                 <section className="dashboard-main-card">
                     <div className="card-top-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div className="card-title-area">
-                            <div className="header-title desktop-only" style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-                                {meeting?.title || '모임'} <ChevronDown size={24} color="white" />
+                            <div ref={titleRefDesktop} className="header-title header-title-dropdown desktop-only" style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)', cursor: 'pointer', position: 'relative' }} onClick={(e) => handleDropdownToggle(e, titleRefDesktop)}>
+                                {renderTitleContent(24)}
                             </div>
                             <div className="group-account-number">
                                 {meeting?.inviteCode ? `초대 코드 ${meeting.inviteCode}` : '초대 코드를 확인할 수 없습니다'}
@@ -431,6 +484,58 @@ const GroupDetailPage = () => {
                     </div>
                 </div>
             </div>
+
+            {isDropdownOpen && createPortal(
+                <div className="meeting-dropdown animate-fade-in header-title-dropdown" style={{
+                    position: 'absolute',
+                    top: dropdownPos.top + 12,
+                    left: dropdownPos.left,
+                    backgroundColor: 'white',
+                    borderRadius: '12px',
+                    boxShadow: '0 8px 32px rgba(0,0,0,0.2)',
+                    zIndex: 99999,
+                    minWidth: '220px',
+                    color: '#333',
+                    textShadow: 'none',
+                    overflow: 'hidden',
+                    padding: '8px 0'
+                }}>
+                    <div style={{
+                        maxHeight: '260px',
+                        overflowY: 'auto',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        fontWeight: 'normal',
+                    }}>
+                        {myMeetings.length === 0 ? (
+                            <div style={{ padding: '12px 20px', fontSize: '0.875rem', color: '#999', textAlign: 'center' }}>모임이 없습니다.</div>
+                        ) : myMeetings.map((m, idx) => (
+                            <div 
+                                key={m.meetingId} 
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsDropdownOpen(false);
+                                    navigate(`/groups/${m.meetingId}`);
+                                }}
+                                style={{
+                                    padding: '14px 20px',
+                                    fontSize: '1rem',
+                                    borderBottom: idx === myMeetings.length - 1 ? 'none' : '1px solid #f0f0f0',
+                                    cursor: 'pointer',
+                                    fontWeight: m.meetingId === Number(id) ? '800' : '500',
+                                    color: m.meetingId === Number(id) ? '#2A8C57' : '#333',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    transition: 'background-color 0.2s',
+                                }}
+                            >
+                                {m.title}
+                            </div>
+                        ))}
+                    </div>
+                </div>,
+                document.body
+            )}
         </div>
     );
 };
