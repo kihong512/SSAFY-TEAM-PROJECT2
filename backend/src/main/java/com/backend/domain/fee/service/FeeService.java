@@ -164,7 +164,8 @@ public class FeeService {
                     meetingId,
                     withdrawalAccount.getAccountNo(),
                     depositAccount.getAccountNo(),
-                    owner.getUser().getUserKey()
+                    owner.getUser().getUserKey(),
+                    memberFee.getMeetingMember().getUser().getUserKey()
             );
         } catch (Exception e) {
             log.error("로컬 DB 저장 실패(SSAFY 이체는 성공): {}", e.getMessage());

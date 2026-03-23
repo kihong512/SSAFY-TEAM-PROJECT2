@@ -28,7 +28,7 @@ public class FeeTransactionService {
     private final SsafyApiClient ssafyApiClient;
 
     @Transactional
-    public void saveMemberPaidStatus(Long memberFeeId, SsafyApiClient.TransferResult result, Long ownerUserId, Long meetingId, String withdrawalAccountNo, String depositAccountNo, String ownerUserKey) {
+    public void saveMemberPaidStatus(Long memberFeeId, SsafyApiClient.TransferResult result, Long ownerUserId, Long meetingId, String withdrawalAccountNo, String depositAccountNo, String ownerUserKey, String memberUserKey) {
         // 1. 회비 납부 상태 변경
         MemberFee memberFee = memberFeeRepository.findById(memberFeeId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_FEE_NOT_FOUND));
@@ -37,23 +37,42 @@ public class FeeTransactionService {
         // 2. 출금 계좌 처리 (멤버 계좌)
         accountRepository.findByAccountNoAndStatus(withdrawalAccountNo, "ACTIVE")
                 .ifPresent(account -> {
-                    // 잔액 업데이트
-                    account.updateBalance(result.transactionAfterBalance());
-                    // 거래 내역 저장
-                    accountTransactionRepository.save(AccountTransaction.create(
-                            account,
-                            result.transactionUniqueNo(),
-                            result.transactionDate(),
-                            result.transactionTime(),
-                            "2", // 출금
-                            "출금",
-                            depositAccountNo,
-                            result.transactionBalance(),
-                            result.transactionAfterBalance(),
-                            result.transactionSummary(),
-                            "회비",
-                            memberFee.getFeeEvent().getMeeting().getTitle()
-                    ));
+                    try {
+                        // 실시간 잔액 조회 (불확실한 result.transactionAfterBalance 대신 명시적 조회)
+                        Long currentBalance = ssafyApiClient.fetchBalance(memberUserKey, withdrawalAccountNo);
+                        account.updateBalance(currentBalance);
+                        // 거래 내역 저장
+                        accountTransactionRepository.save(AccountTransaction.create(
+                                account,
+                                result.transactionUniqueNo(),
+                                result.transactionDate(),
+                                result.transactionTime(),
+                                "2", // 출금
+                                "출금",
+                                depositAccountNo,
+                                result.transactionBalance(),
+                                currentBalance,
+                                result.transactionSummary(),
+                                "회비",
+                                memberFee.getFeeEvent().getMeeting().getTitle()
+                        ));
+                    } catch (Exception e) {
+                        // 잔액 조회 오류 시 기존 balance 사용 (최소한 0으로 덮어씌워지는 것 방지)
+                        accountTransactionRepository.save(AccountTransaction.create(
+                                account,
+                                result.transactionUniqueNo(),
+                                result.transactionDate(),
+                                result.transactionTime(),
+                                "2",
+                                "출금",
+                                depositAccountNo,
+                                result.transactionBalance(),
+                                account.getAccountBalance(), // 기존 잔액 유지
+                                result.transactionSummary(),
+                                "회비",
+                                memberFee.getFeeEvent().getMeeting().getTitle()
+                        ));
+                    }
                 });
 
         // 3. 입금 계좌 처리 (모임 계좌)

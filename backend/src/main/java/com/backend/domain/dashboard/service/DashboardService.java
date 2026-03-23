@@ -37,7 +37,8 @@ public class DashboardService {
                 meeting.getTitle(),
                 meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountBalance() : 0L,
                 meeting.getDuesAmount() != null && meeting.getDuesAmount() > 0 ? "REGULAR" : "IRREGULAR",
-                meeting.getDuesAmount() != null && meeting.getDuesAmount() > 0 ? meeting.getDuesAmount() : null
+                meeting.getDuesAmount() != null && meeting.getDuesAmount() > 0 ? meeting.getDuesAmount() : null,
+                meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountNo() : null
         );
         List<ExpenseItem> expenses = cardPaymentRepository.findTop2ByMeetingMeetingIdAndStatusOrderByCreatedAtDesc(meetingId, "APPROVED")
                 .stream()

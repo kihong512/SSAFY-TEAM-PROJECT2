@@ -60,7 +60,7 @@ class DashboardControllerTest {
     void 대시보드_조회는_집계데이터를_반환한다() throws Exception {
         // 준비: 모임 요약, 최근 소비, 최근 타임라인, 회비 현황을 포함한 응답을 구성한다.
         DashboardResponse response = new DashboardResponse(
-                new MeetingSummary("봄소풍", 320_000L, "MONTHLY", 30_000L),
+                new MeetingSummary("봄소풍", 320_000L, "MONTHLY", 30_000L, "123-456-789"),
                 List.of(new ExpenseItem("2026-03-16", "식비", "브런치카페", 18_000L)),
                 List.of(new TimelineItem(200L, "봄 소풍 기록", "2026-03-16T09:30:00", "/images/1.jpg")),
                 new FeeStatus(
@@ -78,6 +78,7 @@ class DashboardControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.meetingSummary.meetingName").value("봄소풍"))
+                .andExpect(jsonPath("$.data.meetingSummary.accountNo").value("123-456-789"))
                 .andExpect(jsonPath("$.data.expenses[0].merchantName").value("브런치카페"))
                 .andExpect(jsonPath("$.data.timelines[0].postId").value(200L))
                 .andExpect(jsonPath("$.data.feeStatus.paidMemberCount").value(3));

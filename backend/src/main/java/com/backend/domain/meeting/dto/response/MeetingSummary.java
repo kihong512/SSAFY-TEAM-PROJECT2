@@ -8,6 +8,7 @@ public record MeetingSummary(
         Long balance,
         List<MemberPreview> members,
         Integer remainingMemberCount,
-        String role
+        String role,
+        String accountNo
 ) {
 }
