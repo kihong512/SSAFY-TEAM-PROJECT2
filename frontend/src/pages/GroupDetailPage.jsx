@@ -235,96 +235,106 @@ const GroupDetailPage = () => {
                     <Card className="dashboard-widget payment-widget">
                         <div className="widget-header payment-widget-header">
                             <h3>이번 달 납부 현황</h3>
-                            <Link to={`/billing?groupId=${id}`} className="text-btn">
-                                납부 현황 보기 <ArrowRight size={16} />
-                            </Link>
+                            {!!duesAmount && (
+                                <Link to={`/billing?groupId=${id}`} className="text-btn">
+                                    납부 현황 보기 <ArrowRight size={16} />
+                                </Link>
+                            )}
                         </div>
 
-                        <div className="circular-progress-container desktop-only">
-                            <svg className="circular-chart" viewBox="0 0 36 36">
-                                <path
-                                    className="circle-bg"
-                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                />
-                                <path
-                                    className="circle"
-                                    strokeDasharray={`${paymentPercent}, 100`}
-                                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                />
-                            </svg>
-                            <div className="circular-progress-text">
-                                <strong>{paidMemberCount}/{totalMemberCount || 0}</strong>
-                                <span>납부완료</span>
+                        {!duesAmount ? (
+                            <div style={{ padding: '40px 0', textAlign: 'center', color: 'var(--color-text-sub)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                이번 달 회비가 아직 설정되지 않았습니다
                             </div>
-                        </div>
-
-                        <div className="mobile-payment-widget mobile-only">
-                            <div className="bar-progress-container">
-                                <div className="bar-progress-track">
-                                    <div className="bar-progress-fill" style={{ width: `${paymentPercent}%` }}></div>
-                                </div>
-                                <div className="bar-progress-stats">
-                                    <span className="paid-count"><strong>{paidMemberCount}/{totalMemberCount || 0}</strong>명 납부완료</span>
-                                    <span className="paid-percentage">{paymentPercent}%</span>
-                                </div>
-                            </div>
-                            <div className="horizontal-member-list">
-                                {displayedMembers.map((member) => {
-                                    const status = feeStatusByUserId[member.userId]?.status;
-                                    const paid = isPaidStatus(status);
-
-                                    return (
-                                        <div key={member.userId} className="horizontal-member-item">
-                                            <Avatar
-                                                size="md"
-                                                name={member.userName}
-                                                src={member.profileImg}
-                                                className={paid ? '' : 'unpaid-avatar'}
-                                            />
-                                            <span className={paid ? '' : 'unpaid-name'}>{member.userName}</span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        <div className="vertical-member-list desktop-only-flex">
-                            {displayedMembers.map((member) => {
-                                const status = feeStatusByUserId[member.userId]?.status;
-                                const paid = isPaidStatus(status);
-
-                                return (
-                                    <div key={member.userId} className="vertical-member-item">
-                                        <div className="payment-member-info">
-                                            <Avatar
-                                                size="sm"
-                                                name={member.userName}
-                                                src={member.profileImg}
-                                                className={paid ? '' : 'unpaid-avatar'}
-                                            />
-                                            <span className="member-name-ellipsis">
-                                                {member.userName}
-                                            </span>
-                                        </div>
-                                        <span className={`status-pill ${paid ? 'status-success' : 'status-danger'}`}>
-                                            {paid ? '완료' : '미납'}
-                                            {!paid && <ArrowRight size={12} />}
-                                        </span>
+                        ) : (
+                            <>
+                                <div className="circular-progress-container desktop-only">
+                                    <svg className="circular-chart" viewBox="0 0 36 36">
+                                        <path
+                                            className="circle-bg"
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                        />
+                                        <path
+                                            className="circle"
+                                            strokeDasharray={`${paymentPercent}, 100`}
+                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                        />
+                                    </svg>
+                                    <div className="circular-progress-text">
+                                        <strong>{paidMemberCount}/{totalMemberCount || 0}</strong>
+                                        <span>납부완료</span>
                                     </div>
-                                );
-                            })}
-                        </div>
+                                </div>
 
-                        <div className="payment-footer-action desktop-only" style={{ marginTop: 'auto', paddingTop: '16px' }}>
-                            <Button
-                                variant="outline"
-                                fullWidth
-                                className="btn-view-all"
-                                onClick={() => navigate(`/billing?groupId=${id}`)}
-                            >
-                                전체 보기
-                            </Button>
-                        </div>
+                                <div className="mobile-payment-widget mobile-only">
+                                    <div className="bar-progress-container">
+                                        <div className="bar-progress-track">
+                                            <div className="bar-progress-fill" style={{ width: `${paymentPercent}%` }}></div>
+                                        </div>
+                                        <div className="bar-progress-stats">
+                                            <span className="paid-count"><strong>{paidMemberCount}/{totalMemberCount || 0}</strong>명 납부완료</span>
+                                            <span className="paid-percentage">{paymentPercent}%</span>
+                                        </div>
+                                    </div>
+                                    <div className="horizontal-member-list">
+                                        {displayedMembers.map((member) => {
+                                            const status = feeStatusByUserId[member.userId]?.status;
+                                            const paid = isPaidStatus(status);
+
+                                            return (
+                                                <div key={member.userId} className="horizontal-member-item">
+                                                    <Avatar
+                                                        size="md"
+                                                        name={member.userName}
+                                                        src={member.profileImg}
+                                                        className={paid ? '' : 'unpaid-avatar'}
+                                                    />
+                                                    <span className={paid ? '' : 'unpaid-name'}>{member.userName}</span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div className="vertical-member-list desktop-only-flex">
+                                    {displayedMembers.map((member) => {
+                                        const status = feeStatusByUserId[member.userId]?.status;
+                                        const paid = isPaidStatus(status);
+
+                                        return (
+                                            <div key={member.userId} className="vertical-member-item">
+                                                <div className="payment-member-info">
+                                                    <Avatar
+                                                        size="sm"
+                                                        name={member.userName}
+                                                        src={member.profileImg}
+                                                        className={paid ? '' : 'unpaid-avatar'}
+                                                    />
+                                                    <span className="member-name-ellipsis">
+                                                        {member.userName}
+                                                    </span>
+                                                </div>
+                                                <span className={`status-pill ${paid ? 'status-success' : 'status-danger'}`}>
+                                                    {paid ? '완료' : '미납'}
+                                                    {!paid && <ArrowRight size={12} />}
+                                                </span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="payment-footer-action desktop-only" style={{ marginTop: 'auto', paddingTop: '16px' }}>
+                                    <Button
+                                        variant="outline"
+                                        fullWidth
+                                        className="btn-view-all"
+                                        onClick={() => navigate(`/billing?groupId=${id}`)}
+                                    >
+                                        전체 보기
+                                    </Button>
+                                </div>
+                            </>
+                        )}
                     </Card>
 
                     <div className="mobile-only">
