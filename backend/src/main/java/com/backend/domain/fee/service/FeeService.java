@@ -18,6 +18,7 @@ import com.backend.domain.meeting.entity.MeetingRole;
 import com.backend.domain.meeting.repository.MeetingMemberRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
+import com.backend.domain.user.entity.User;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.SsafyApiClient;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -109,27 +111,34 @@ public class FeeService {
     /**
      * 특정 멤버의 정산을 완료 처리합니다. (실제 계좌 이체 수행)
      */
-    public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId) {
-        log.info("정산 멤버 완료 처리 시작: meetingId={}, feeEventId={}, memberId={}", meetingId, feeEventId, memberId);
+    public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId, String withdrawalAccountNo) {
+        log.info("정산 멤버 완료 처리 시작: meetingId={}, feeEventId={}, memberId={}, accountNo={}", meetingId, feeEventId, memberId, withdrawalAccountNo);
 
         // 1. 권한 및 대상 확인
-        MeetingMember owner = meetingService.getMembership(userId, meetingId);
-        if (owner.getRole() != MeetingRole.OWNER) {
-            throw new BusinessException(ErrorCode.NOT_MEETING_OWNER);
+        MeetingMember caller = meetingService.getMembership(userId, meetingId);
+        
+        // 권한 체크: 모임장이거나, 납부 대상 본인이어야 함
+        if (caller.getRole() != MeetingRole.OWNER && !userId.equals(memberId)) {
+            throw new BusinessException(ErrorCode.NOT_MEETING_OWNER, "모임장이거나 본인만 납부할 수 있습니다.");
         }
 
         MemberFee memberFee = memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_FEE_NOT_FOUND));
 
         // 2. 계좌 정보 조회 (출금: 멤버의 개인 계좌, 입금: 모임 전용 계좌)
-        Account withdrawalAccount = accountRepository.findPersonalAccounts(memberId, "ACTIVE").stream()
-                .findFirst()
-                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "정산 대상 멤버의 활성 계좌가 없습니다."));
+        Account withdrawalAccount = accountRepository.findByAccountNoAndStatus(withdrawalAccountNo, "ACTIVE")
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "활성화된 출금 계좌를 찾을 수 없습니다."));
 
-        Account depositAccount = owner.getMeeting().getMeetingAccount();
+        // 출금 계좌 소유주 확인
+        if (!withdrawalAccount.getUser().getUserId().equals(memberId)) {
+            throw new BusinessException(ErrorCode.ACCOUNT_NOT_OWNED, "출금 계좌의 소유주가 일치하지 않습니다.");
+        }
+
+        Account depositAccount = memberFee.getFeeEvent().getMeeting().getMeetingAccount();
         if (depositAccount == null) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "모임에 연결된 공용 계좌가 없습니다.");
         }
+        User ownerUser = depositAccount.getUser();
 
         // 3. 중복 처리 방지를 위한 상태 선점 (PENDING -> PROCESSING)
         int updated = memberFeeRepository.markAsProcessing(memberFee.getMemberFeeId());
@@ -146,7 +155,7 @@ public class FeeService {
                     depositAccount.getBankCode(),
                     depositAccount.getAccountNo(),
                     memberFee.getAmount() + memberFee.getInterestAmount(),
-                    "정산 납부: " + owner.getMeeting().getTitle()
+                    "정산 납부: " + caller.getMeeting().getTitle()
             );
             log.info("SSAFY 이체 성공: transactionUniqueNo={}", transferResult.transactionUniqueNo());
         } catch (Exception e) {
@@ -160,11 +169,11 @@ public class FeeService {
             feeTransactionService.saveMemberPaidStatus(
                     memberFee.getMemberFeeId(),
                     transferResult,
-                    owner.getUser().getUserId(),
+                    ownerUser.getUserId(),
                     meetingId,
                     withdrawalAccount.getAccountNo(),
                     depositAccount.getAccountNo(),
-                    owner.getUser().getUserKey(),
+                    ownerUser.getUserKey(),
                     memberFee.getMeetingMember().getUser().getUserKey()
             );
         } catch (Exception e) {
