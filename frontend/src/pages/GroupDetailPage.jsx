@@ -9,13 +9,14 @@ import Card from '../components/ui/Card';
 import Avatar from '../components/ui/Avatar';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
+import { getTimelinePosts } from '../api/timeline';
+import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import { formatMoney, formatRelativeTime } from '../lib/formatters';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import './GroupDetailPage.css';
 import characterSitting from '../assets/character-sitting.png';
 import characterStanding from '../assets/character-standing.png';
 import landscape5 from '../assets/풍경5.jpg';
-import landscape2 from '../assets/풍경2.jpg';
 
 
 function isPaidStatus(status) {
@@ -42,6 +43,7 @@ const GroupDetailPage = () => {
     const [members, setMembers] = useState([]);
     const [dashboard, setDashboard] = useState(null);
     const [myMeetings, setMyMeetings] = useState([]);
+    const [timelinePhotos, setTimelinePhotos] = useState([]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
     const [isLoading, setIsLoading] = useState(true);
@@ -57,11 +59,12 @@ const GroupDetailPage = () => {
             setErrorMessage('');
 
             try {
-                const [detailResult, memberResult, dashboardResult, meetingsResult] = await Promise.allSettled([
+                const [detailResult, memberResult, dashboardResult, meetingsResult, timelineResult] = await Promise.allSettled([
                     getMeetingDetail(id),
                     getMeetingMembers(id),
                     getMeetingDashboard(id),
                     getMeetings(),
+                    getTimelinePosts(id, { size: 10 }),
                 ]);
 
                 if (detailResult.status !== 'fulfilled') {
@@ -80,6 +83,28 @@ const GroupDetailPage = () => {
                 );
                 setDashboard(dashboardResult.status === 'fulfilled' ? dashboardResult.value : null);
                 setMyMeetings(meetingsResult.status === 'fulfilled' && Array.isArray(meetingsResult.value) ? meetingsResult.value : []);
+
+                if (timelineResult.status === 'fulfilled') {
+                    const normalized = normalizeTimelinePosts(timelineResult.value);
+                    const photos = [];
+                    for (const post of normalized) {
+                        if (post.images && post.images.length > 0) {
+                            for (const imgUrl of post.images) {
+                                photos.push({
+                                    postId: post.postId,
+                                    title: post.title,
+                                    createdAt: post.createdAt,
+                                    imageUrl: imgUrl
+                                });
+                                if (photos.length >= 3) break;
+                            }
+                        }
+                        if (photos.length >= 3) break;
+                    }
+                    setTimelinePhotos(photos);
+                } else {
+                    setTimelinePhotos([]);
+                }
             } catch (error) {
                 if (isMounted) {
                     setErrorMessage(error.message || '모임 상세 정보를 불러오지 못했습니다.');
@@ -450,34 +475,34 @@ const GroupDetailPage = () => {
                             <h3>타임라인</h3>
                             <button className="text-btn" onClick={() => navigate(`/timeline?groupId=${id}`)}>더 보기 <ArrowRight size={16} /></button>
                         </div>
-                        <div className="timeline-horizontal-scroll">
-                            {recentTimelines.length === 0 && (
-                                <div className="timeline-card" onClick={() => navigate(`/timeline?groupId=${id}`)}>
-                                    <img src={landscape5} alt="timeline" className="timeline-card-img" />
-                                    <div className="timeline-card-content">
-                                        <div className="timeline-date">지금</div>
-                                        <div className="timeline-title">아직 등록된 타임라인이 없어요</div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {recentTimelines.map((timeline, index) => (
-                                <div key={timeline.postId} className="timeline-card" onClick={() => navigate(`/timeline?groupId=${id}`)}>
-                                    <img
-                                        src={timeline.imageUrl || (index % 2 === 0 ? landscape5 : landscape2)}
-                                        alt="timeline"
-                                        className="timeline-card-img"
-                                    />
-                                    <div className="timeline-card-content">
-                                        <div className="timeline-date">{formatRelativeTime(timeline.createdAt)}</div>
-                                        <div className="timeline-title">
-                                            {timeline.title}
-                                            <MapPin size={14} className="pin-icon" />
+                        {timelinePhotos.length === 0 ? (
+                            <div
+                                className="map-placeholder"
+                                style={{ flexGrow: 1, cursor: 'pointer' }}
+                                onClick={() => navigate(`/timeline?groupId=${id}`)}
+                            >
+                                아직 등록된 타임라인이 없습니다
+                            </div>
+                        ) : (
+                            <div className="timeline-horizontal-scroll">
+                                {timelinePhotos.map((photo, index) => (
+                                    <div key={`${photo.postId}-${index}`} className="timeline-card" onClick={() => navigate(`/timeline?groupId=${id}`)}>
+                                        <img
+                                            src={photo.imageUrl}
+                                            alt="timeline"
+                                            className="timeline-card-img"
+                                        />
+                                        <div className="timeline-card-content">
+                                            <div className="timeline-date">{formatRelativeTime(photo.createdAt)}</div>
+                                            <div className="timeline-title">
+                                                {photo.title}
+                                                <MapPin size={14} className="pin-icon" />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        )}
                     </Card>
 
                     <div className="split-action-widget" onClick={() => navigate(`/groups/${id}/split`)} style={{ cursor: 'pointer' }}>
@@ -520,8 +545,8 @@ const GroupDetailPage = () => {
                         {myMeetings.length === 0 ? (
                             <div style={{ padding: '12px 20px', fontSize: '0.875rem', color: '#999', textAlign: 'center' }}>모임이 없습니다.</div>
                         ) : myMeetings.map((m, idx) => (
-                            <div 
-                                key={m.meetingId} 
+                            <div
+                                key={m.meetingId}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDropdownOpen(false);

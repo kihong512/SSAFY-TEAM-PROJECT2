@@ -637,13 +637,25 @@
     margin-top: var(--spacing-md);
 }
 
+/* Timeline Widget Overrides for Alignment */
+.timeline-widget {
+    padding: var(--spacing-md) var(--spacing-lg) 10px var(--spacing-lg) !important;
+    display: flex;
+    flex-direction: column;
+}
+
+.timeline-widget .widget-header {
+    margin-bottom: var(--spacing-md);
+}
+
 /* Timeline Horizontal Scroll */
 .timeline-horizontal-scroll {
+    flex-grow: 1;
     display: flex;
     gap: var(--spacing-md);
     overflow-x: auto;
-    padding-bottom: var(--spacing-sm);
-    margin-top: var(--spacing-sm);
+    padding-bottom: 0;
+    margin-top: 0;
     scrollbar-width: none;
     /* Firefox */
 }
@@ -654,31 +666,32 @@
 }
 
 .timeline-card {
-    min-width: 130px;
-    width: 130px;
+    min-width: 180px;
+    width: 180px;
+    height: auto;
     background-color: var(--color-surface);
     border-radius: var(--radius-xl);
     overflow: hidden;
     position: relative;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
 }
 
 .timeline-card-img {
     width: 100%;
-    height: 110px;
+    height: 100px;
+    flex-shrink: 0;
     object-fit: cover;
 }
 
 .timeline-card-content {
     background-color: white;
-    padding: var(--spacing-md);
-    border-radius: var(--radius-lg);
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    margin: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    flex-grow: 1;
 }
 
 .timeline-date {
@@ -709,12 +722,13 @@
     color: white;
     display: flex;
     flex-direction: column;
-    position: relative;
-    box-shadow: 0 12px 32px rgba(227, 149, 95, 0.4);
     cursor: pointer;
     transition: transform 0.2s;
     overflow: hidden;
     text-align: left;
+    justify-content: space-between;
+    position: relative;
+    box-shadow: 0 12px 32px rgba(227, 149, 95, 0.4);
 }
 
 /* .split-action-widget:hover {
@@ -740,18 +754,18 @@
 }
 
 .split-image-righted {
-    margin-top: -10px;
+    margin-top: -15px;
     margin-right: -5px;
     display: flex;
     justify-content: right;
     align-items: flex-end;
-    margin-bottom: -30px;
+    margin-bottom: -25px;
     /* 버튼과 살짝 겹치도록 조정 */
     z-index: 1;
 }
 
 .split-image-righted img {
-    height: 90px;
+    height: 110px;
     object-fit: contain;
 }
 
