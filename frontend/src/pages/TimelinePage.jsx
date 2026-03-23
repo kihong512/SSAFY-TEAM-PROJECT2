@@ -86,8 +86,8 @@ function createEditorState(item = null) {
         latitude: item?.location?.lat == null ? '' : String(item.location.lat),
         longitude: item?.location?.lng == null ? '' : String(item.location.lng),
         hashtagsText: Array.isArray(item?.hashtags) ? item.hashtags.join(', ') : '',
-        images: [],
-        existingImages: Array.isArray(item?.images) ? item.images : [],
+        images: Array.isArray(item?.images) ? item.images : [],
+        existingImages: [],
     };
 }
 
@@ -143,6 +143,8 @@ const TimelinePage = () => {
     const [postToDelete, setPostToDelete] = useState(null);
     const [expandedAddressId, setExpandedAddressId] = useState(null);
     const [expandedDescriptions, setExpandedDescriptions] = useState({});
+    const [draggedIndex, setDraggedIndex] = useState(null);
+    const [dragOverIndex, setDragOverIndex] = useState(null);
     const modalScrollRef = useRef(null);
     const groupPickerRef = useRef(null);
     const imageInputRef = useRef(null);
@@ -228,13 +230,20 @@ const TimelinePage = () => {
     }, [selectedMeetingId]);
 
     const previewImageUrls = useMemo(
-        () => editorState.images.map((file) => URL.createObjectURL(file)),
+        () => editorState.images.map((item) => {
+            if (typeof item === 'string') return item;
+            return URL.createObjectURL(item);
+        }),
         [editorState.images],
     );
 
     useEffect(
         () => () => {
-            previewImageUrls.forEach((url) => URL.revokeObjectURL(url));
+            previewImageUrls.forEach((url) => {
+                if (url.startsWith('blob:')) {
+                    URL.revokeObjectURL(url);
+                }
+            });
         },
         [previewImageUrls],
     );
@@ -600,7 +609,7 @@ const TimelinePage = () => {
     const handleImageChange = (event) => {
         const selectedFiles = Array.from(event.target.files || []);
         setEditorState((prev) => {
-            const currentTotal = prev.existingImages.length + prev.images.length;
+            const currentTotal = prev.images.length;
             const availableSlots = 10 - currentTotal;
             const nextImages = [...prev.images, ...selectedFiles.slice(0, availableSlots)];
             return {
@@ -609,6 +618,51 @@ const TimelinePage = () => {
             };
         });
         event.target.value = '';
+    };
+
+    const handleDragStart = (e, index) => {
+        e.dataTransfer.setData('imageIndex', index.toString());
+        setTimeout(() => setDraggedIndex(index), 0);
+    };
+
+    const handleDragEnd = () => {
+        setDraggedIndex(null);
+        setDragOverIndex(null);
+    };
+
+    const handleDrop = (e, dropIndex) => {
+        e.preventDefault();
+        setDraggedIndex(null);
+        setDragOverIndex(null);
+        
+        const dragIndexStr = e.dataTransfer.getData('imageIndex');
+        if (!dragIndexStr) return;
+        
+        const dragIndex = parseInt(dragIndexStr, 10);
+        if (dragIndex === dropIndex || isNaN(dragIndex)) return;
+
+        setEditorState((prev) => {
+            const newImages = [...prev.images];
+            const [draggedItem] = newImages.splice(dragIndex, 1);
+            newImages.splice(dropIndex, 0, draggedItem);
+            return {
+                ...prev,
+                images: newImages,
+            };
+        });
+    };
+
+    const handleDragOver = (e, index) => {
+        e.preventDefault();
+        if (dragOverIndex !== index) {
+            setDragOverIndex(index);
+        }
+    };
+
+    const handleDragLeave = (e, index) => {
+        if (dragOverIndex === index) {
+            setDragOverIndex(null);
+        }
     };
 
     const handleQuickImageUpload = (event, item) => {
@@ -626,10 +680,13 @@ const TimelinePage = () => {
             }
 
             const formState = createEditorState(item);
-            const existingFiles = await Promise.all(
-                formState.existingImages.map((url) => urlToFile(url))
+            const processedImages = await Promise.all(
+                formState.images.map(async (img) => {
+                    if (typeof img === 'string') return await urlToFile(img);
+                    return img;
+                })
             );
-            const validExistingFiles = existingFiles.filter(Boolean);
+            const validExistingFiles = processedImages.filter(Boolean);
 
             formState.images = [...validExistingFiles, ...files];
             formState.existingImages = [];
@@ -646,17 +703,10 @@ const TimelinePage = () => {
         input.click();
     };
 
-    const removePreviewImage = (index) => {
+    const removeImage = (index) => {
         setEditorState((prev) => ({
             ...prev,
             images: prev.images.filter((_, imageIndex) => imageIndex !== index),
-        }));
-    };
-
-    const removeExistingImage = (index) => {
-        setEditorState((prev) => ({
-            ...prev,
-            existingImages: prev.existingImages.filter((_, imageIndex) => imageIndex !== index),
         }));
     };
 
@@ -696,21 +746,26 @@ const TimelinePage = () => {
         let payloadFormState = editorState;
 
         if (editorMode === 'edit') {
-            if (editorState.existingImages.length > 0) {
-                const existingFiles = await Promise.all(
-                    editorState.existingImages.map((url) => urlToFile(url))
-                );
-                const validExistingFiles = existingFiles.filter(Boolean);
+            const processedImages = await Promise.all(
+                editorState.images.map(async (item) => {
+                    if (typeof item === 'string') {
+                        return await urlToFile(item);
+                    }
+                    return item;
+                })
+            );
+            const validImages = processedImages.filter(Boolean);
 
-                payloadFormState = {
-                    ...editorState,
-                    images: [...validExistingFiles, ...editorState.images],
-                    existingImages: [],
-                };
-            } else if (editorState.images.length === 0) {
+            if (validImages.length === 0) {
                 payloadFormState = {
                     ...editorState,
                     images: [new File([], 'empty.txt', { type: 'text/plain' })],
+                    existingImages: [],
+                };
+            } else {
+                payloadFormState = {
+                    ...editorState,
+                    images: validImages,
                     existingImages: [],
                 };
             }
@@ -914,7 +969,7 @@ const TimelinePage = () => {
         </div>
     );
 
-    const displayImagesCount = editorState.existingImages.length + previewImageUrls.length;
+    const displayImagesCount = editorState.images.length;
     const timelineMapQuery = buildTimelineMapQuery(searchParams, selectedMeetingId);
 
     return (
@@ -1472,24 +1527,22 @@ const TimelinePage = () => {
                                     사진 관리 ({displayImagesCount}/10)
                                 </label>
                                 <div className="edit-image-list">
-                                    {editorState.existingImages.map((imageUrl, index) => (
-                                        <div key={`existing-${imageUrl}-${index}`} className="edit-image-item">
-                                            <img src={imageUrl} alt="" />
-                                            <button
-                                                className="remove-image-btn"
-                                                onClick={() => removeExistingImage(index)}
-                                            >
-                                                <X size={14} color="#FFF" />
-                                            </button>
-                                        </div>
-                                    ))}
-
                                     {previewImageUrls.map((imageUrl, index) => (
-                                        <div key={`new-${imageUrl}-${index}`} className="edit-image-item">
+                                        <div 
+                                            key={`img-${imageUrl}-${index}`} 
+                                            className={`edit-image-item ${draggedIndex === index ? 'dragging' : ''} ${dragOverIndex === index ? 'drag-over' : ''}`}
+                                            draggable
+                                            onDragStart={(e) => handleDragStart(e, index)}
+                                            onDragEnd={handleDragEnd}
+                                            onDragOver={(e) => handleDragOver(e, index)}
+                                            onDragLeave={(e) => handleDragLeave(e, index)}
+                                            onDrop={(e) => handleDrop(e, index)}
+                                        >
                                             <img src={imageUrl} alt="" />
+                                            <div className="drag-handle-indicator" />
                                             <button
                                                 className="remove-image-btn"
-                                                onClick={() => removePreviewImage(index)}
+                                                onClick={() => removeImage(index)}
                                             >
                                                 <X size={14} color="#FFF" />
                                             </button>
