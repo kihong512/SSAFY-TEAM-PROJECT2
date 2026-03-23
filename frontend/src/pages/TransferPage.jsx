@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, Search, CheckCircle2, ChevronDown, Wallet } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
@@ -9,6 +9,8 @@ import {
     sendAccountVerification,
     transferAccount,
 } from '../api/accounts';
+import { completeSettlementPayment } from '../api/fees';
+import { getMeetingDetail } from '../api/meetings';
 import { BANK_OPTIONS } from '../lib/banks';
 import { formatMoney } from '../lib/formatters';
 import './TransferPage.css';
@@ -18,11 +20,17 @@ const emptyAccounts = [];
 
 const TransferPage = () => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const settlementInfo = location.state?.settlementInfo;
+    const meetingId = location.state?.meetingId;
+    const meetingAccountNo = location.state?.meetingAccountNo || location.state?.accountNo;
+    const meetingTitle = location.state?.meetingTitle;
+
     const [accounts, setAccounts] = useState(emptyAccounts);
     const [selectedAccountId, setSelectedAccountId] = useState('');
-    const [depositBankCode, setDepositBankCode] = useState(BANK_OPTIONS[0]?.code ?? '');
-    const [depositAccountNo, setDepositAccountNo] = useState('');
-    const [amount, setAmount] = useState('');
+    const [depositBankCode, setDepositBankCode] = useState(location.state?.bankCode || (settlementInfo ? '088' : (BANK_OPTIONS[0]?.code ?? '')));
+    const [depositAccountNo, setDepositAccountNo] = useState(meetingAccountNo || '');
+    const [amount, setAmount] = useState(location.state?.amount || (settlementInfo ? String(settlementInfo.amount) : ''));
     const [showBankList, setShowBankList] = useState(false);
     const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,7 +70,24 @@ const TransferPage = () => {
             }
         }
 
+        async function fetchMissingMeetingData() {
+            if (settlementInfo && meetingId && !depositAccountNo) {
+                try {
+                    const detail = await getMeetingDetail(meetingId);
+                    if (isMounted && detail?.accountNo) {
+                        setDepositAccountNo(detail.accountNo);
+                        setDepositBankCode('088');
+                    } else if (isMounted) {
+                        setErrorMessage('안내: 백엔드 상세 조회 API에서도 모임 계좌(accountNo) 값이 비어(NULL) 있습니다. DB를 확인해주세요.');
+                    }
+                } catch (error) {
+                    console.error('Failed to load meeting details for account info', error);
+                }
+            }
+        }
+
         loadAccounts();
+        fetchMissingMeetingData();
 
         return () => {
             isMounted = false;
@@ -85,7 +110,9 @@ const TransferPage = () => {
     const numericAmount = Number(amount || 0);
     const remainingBalance = Number(selectedAccount?.accountBalance || 0) - numericAmount;
     const isBalanceNegative = remainingBalance < 0;
-    const recipientName = depositAccountNo.length >= 10 ? `${selectedBank?.shortName || '선택한'} 계좌` : '';
+    const recipientName = settlementInfo && meetingTitle 
+        ? `${meetingTitle} 모임 통장` 
+        : (depositAccountNo.length >= 10 ? `${selectedBank?.shortName || '선택한'} 계좌` : '');
 
     const quickAmounts = useMemo(() => [10000, 50000, 100000], []);
 
@@ -152,7 +179,27 @@ const TransferPage = () => {
             return;
         }
 
-        await submitTransfer(buildTransferPayload());
+        if (settlementInfo && meetingId) {
+            setIsSubmitting(true);
+            setErrorMessage('');
+            try {
+                await completeSettlementPayment(meetingId, settlementInfo.feeEventId, settlementInfo.memberId, {
+                    withdrawalAccountNo: selectedAccount?.accountNo || ''
+                });
+                window.alert(`${numericAmount.toLocaleString('ko-KR')}원 정산 납부를 완료했습니다.`);
+                navigate(-1);
+            } catch (error) {
+                if (error.data?.error?.code === 'ACCOUNT_003') {
+                    await startVerificationFlow({});
+                    return;
+                }
+                setErrorMessage(error.message || '정산 납부에 실패했습니다.');
+            } finally {
+                setIsSubmitting(false);
+            }
+        } else {
+            await submitTransfer(buildTransferPayload());
+        }
     };
 
     const handleConfirmVerification = async () => {
@@ -168,9 +215,17 @@ const TransferPage = () => {
                 authCode: verification.authCode.trim(),
                 authText: ACCOUNT_VERIFICATION_AUTH_TEXT,
             });
-            await transferAccount(selectedAccountId, verification.pendingPayload);
-            window.alert(`${numericAmount.toLocaleString('ko-KR')}원 송금을 완료했습니다.`);
-            navigate('/profile/history');
+            if (settlementInfo && meetingId) {
+                await completeSettlementPayment(meetingId, settlementInfo.feeEventId, settlementInfo.memberId, {
+                    withdrawalAccountNo: selectedAccount?.accountNo || ''
+                });
+                window.alert(`${numericAmount.toLocaleString('ko-KR')}원 정산 납부를 완료했습니다.`);
+                navigate(-1);
+            } else {
+                await transferAccount(selectedAccountId, verification.pendingPayload);
+                window.alert(`${numericAmount.toLocaleString('ko-KR')}원 송금을 완료했습니다.`);
+                navigate('/profile/history');
+            }
         } catch (error) {
             setErrorMessage(error.message || '계좌 인증 또는 이체에 실패했습니다.');
         } finally {
@@ -194,6 +249,13 @@ const TransferPage = () => {
             <div className="transfer-content">
                 <h2 className="content-title">이체하기</h2>
                 {errorMessage && <p className="transfer-error-message">{errorMessage}</p>}
+                
+                <div style={{ padding: '10px', backgroundColor: '#fee', borderRadius: '4px', marginBottom: '16px', fontSize: '12px' }}>
+                    <strong>시스템 디버깅용 메시지 (유저님 확인용)</strong><br />
+                    - 전달받은 meetingId: {meetingId || '없음'}<br />
+                    - 전달받은 meetingAccountNo: {meetingAccountNo || '없음'}<br />
+                    - 현재 state(depositAccountNo): {depositAccountNo || '비어있음'}
+                </div>
 
                 <div className="transfer-form-layout">
                     <section className="form-section">
@@ -211,9 +273,7 @@ const TransferPage = () => {
                                 </option>
                             ))}
                         </select>
-                    </section>
-
-                    <section className="form-section">
+                    </section>                    <section className="form-section">
                         <label className="section-label">은행 선택</label>
                         <div className={`bank-selector ${selectedBank ? 'selected' : ''}`} onClick={() => setShowBankList((prev) => !prev)}>
                             {selectedBank ? (
@@ -262,6 +322,8 @@ const TransferPage = () => {
                             </div>
                         )}
                     </section>
+
+
 
                     <section className="form-section">
                         <label className="section-label">보낼 금액</label>

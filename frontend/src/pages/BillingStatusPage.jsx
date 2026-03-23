@@ -266,9 +266,26 @@ const BillingStatusPage = () => {
                                                     </p>
                                                 </div>
                                                 <div className="billing-charge-member-actions">
-                                                    <span className={getStatusChipClass(fee.status)}>
-                                                        {getStatusLabel(fee.status)}
-                                                    </span>
+                                                    {fee.status !== 'COMPLETED' ? (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            onClick={() => navigate('/profile/transfer', { 
+                                                                state: { 
+                                                                    settlementInfo: fee, 
+                                                                    meetingId: selectedMeetingId,
+                                                                    meetingAccountNo: dashboard?.meetingSummary?.accountNo || selectedMeeting?.accountNo,
+                                                                    meetingTitle: dashboard?.meetingSummary?.title || selectedMeeting?.title
+                                                                } 
+                                                            })}
+                                                        >
+                                                            납부
+                                                        </Button>
+                                                    ) : (
+                                                        <span className={getStatusChipClass(fee.status)}>
+                                                            {getStatusLabel(fee.status)}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </li>
                                         ))}

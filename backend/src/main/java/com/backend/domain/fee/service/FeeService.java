@@ -111,6 +111,7 @@ public class FeeService {
     /**
      * 특정 멤버의 정산을 완료 처리합니다. (실제 계좌 이체 수행)
      */
+    @Transactional
     public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId, String withdrawalAccountNo) {
         log.info("정산 멤버 완료 처리 시작: meetingId={}, feeEventId={}, memberId={}, accountNo={}", meetingId, feeEventId, memberId, withdrawalAccountNo);
 
