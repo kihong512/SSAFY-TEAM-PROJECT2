@@ -82,7 +82,7 @@ public class SsafyApiClient {
                 firstTextOrDefault(root, DATE_FORMAT.format(LocalDateTime.now()), "REC.transactionDate", "transactionDate"),
                 firstTextOrDefault(root, TIME_FORMAT.format(LocalDateTime.now()), "REC.transactionTime", "transactionTime"),
                 amount,
-                firstLong(root, "REC.transactionAfterBalance", "transactionAfterBalance"),
+                firstLong(root, "REC.withdrawalAccountAfterBalance", "REC.transactionAfterBalance", "transactionAfterBalance"),
                 transactionSummary
         );
     }

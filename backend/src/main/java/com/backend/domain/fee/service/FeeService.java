@@ -157,7 +157,15 @@ public class FeeService {
 
         // 5. 로컬 DB 상태 반영 (별도 트랜잭션)
         try {
-            feeTransactionService.saveMemberPaidStatus(memberFee.getMemberFeeId(), transferResult.transactionUniqueNo(), owner.getUser().getUserId(), meetingId);
+            feeTransactionService.saveMemberPaidStatus(
+                    memberFee.getMemberFeeId(),
+                    transferResult,
+                    owner.getUser().getUserId(),
+                    meetingId,
+                    withdrawalAccount.getAccountNo(),
+                    depositAccount.getAccountNo(),
+                    owner.getUser().getUserKey()
+            );
         } catch (Exception e) {
             log.error("로컬 DB 저장 실패(SSAFY 이체는 성공): {}", e.getMessage());
             feeTransactionService.saveFailedTransaction(memberFee, transferResult, e.getMessage());
