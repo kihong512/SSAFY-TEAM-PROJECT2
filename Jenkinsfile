@@ -1,6 +1,16 @@
 pipeline {
     agent any
 
+    triggers {
+        gitlab(
+            triggerOnPush: true,
+            triggerOnMergeRequest: true,
+            branchFilterType: 'NameBasedFilter',
+            includeBranchesSpec: 'master',
+            secretToken: "${env.GITLAB_WEBHOOK_SECRET}"
+        )
+    }
+
     environment {
         DOCKER_HUB_CREDENTIALS = credentials('docker-hub-credentials')
         EC2_HOST = 'J14b107.p.ssafy.io'

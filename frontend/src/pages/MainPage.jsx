@@ -50,7 +50,7 @@ const MainPage = () => {
     }, []);
 
     const displayedMeetings = useMemo(
-        () => (isExpanded ? meetings : meetings.slice(0, 3)),
+        () => (isExpanded ? meetings : meetings.slice(0, 6)),
         [isExpanded, meetings],
     );
 
@@ -161,7 +161,7 @@ const MainPage = () => {
                         ))}
                     </div>
 
-                    {!isLoading && !errorMessage && meetings.length > 3 && (
+                    {!isLoading && !errorMessage && meetings.length > 6 && (
                         <div className="show-more-container">
                             <button className="show-more-btn" type="button" onClick={() => setIsExpanded((prev) => !prev)}>
                                 {isExpanded ? (
