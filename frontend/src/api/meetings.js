@@ -18,3 +18,10 @@ export function createMeeting(payload) {
         body: payload,
     });
 }
+
+export function joinMeeting(inviteCode) {
+    return apiRequestWithRefresh('/api/v1/meetings/join', {
+        method: 'POST',
+        body: { inviteCode },
+    });
+}

@@ -21,8 +21,11 @@ const GroupContextMenu = ({
     groupId = null,
     groupName = '',
     extraActions = [],
+    inviteCode = null,
 }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+    const [copied, setCopied] = useState(false);
     const menuRef = useRef(null);
     const navigate = useNavigate();
     const { logout } = useAuth();
@@ -60,6 +63,18 @@ const GroupContextMenu = ({
         closeMenu();
     };
 
+    const inviteLink = inviteCode
+        ? `${window.location.origin}/join/${inviteCode}`
+        : null;
+
+    const handleCopyInviteCode = () => {
+        if (!inviteLink) return;
+        navigator.clipboard.writeText(inviteLink).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        });
+    };
+
     const handleLogout = async () => {
         try {
             await logout();
@@ -73,7 +88,10 @@ const GroupContextMenu = ({
         {
             label: '멤버 초대',
             icon: <UserPlus size={18} />,
-            onClick: () => handleNotReady('초대 코드는 모임 상세 화면에서 복사해서 사용할 수 있습니다.'),
+            onClick: () => {
+                setIsInviteModalOpen(true);
+                closeMenu();
+            },
         },
         {
             label: '자동이체 설정',
@@ -125,6 +143,29 @@ const GroupContextMenu = ({
     );
 
     return (
+        <>
+        {isInviteModalOpen && (
+            <div className="invite-modal-overlay" onClick={() => setIsInviteModalOpen(false)}>
+                <div className="invite-modal" onClick={(e) => e.stopPropagation()}>
+                    <div className="invite-modal-header">
+                        <span className="invite-modal-title">멤버 초대</span>
+                        <button className="invite-modal-close" onClick={() => setIsInviteModalOpen(false)}>✕</button>
+                    </div>
+                    <p className="invite-modal-group-name">{groupName}</p>
+                    <p className="invite-modal-desc">아래 링크를 공유해서 멤버를 초대하세요.</p>
+                    <div className="invite-code-box">
+                        <span className="invite-code-text">{inviteLink || '초대 링크 없음'}</span>
+                        <button
+                            className={`invite-copy-btn ${copied ? 'copied' : ''}`}
+                            onClick={handleCopyInviteCode}
+                            disabled={!inviteLink}
+                        >
+                            {copied ? '복사됨!' : '복사'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        )}
         <div className="group-context-menu-container" ref={menuRef}>
             <button
                 className={`icon-btn-sm context-menu-trigger ${isOpen ? 'active' : ''}`}
@@ -213,6 +254,7 @@ const GroupContextMenu = ({
                 </div>
             )}
         </div>
+        </>
     );
 };
 

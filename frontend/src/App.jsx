@@ -30,6 +30,7 @@ import MfaVerifyPage from './pages/MfaVerifyPage';
 import PushNotificationPage from './pages/PushNotificationPage';
 import MfaIntroPage from './pages/MfaIntroPage';
 import MfaSetupPage from './pages/MfaSetupPage';
+import JoinGroupPage from './pages/JoinGroupPage';
 import './styles/integration.css';
 
 function App() {
@@ -56,6 +57,7 @@ function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="timeline/map" element={<TimelineMapPage />} />
+            <Route path="join/:inviteCode" element={<JoinGroupPage />} />
             <Route path="/" element={<Layout />}>
               <Route index element={<Navigate to="/groups" replace />} />
               <Route path="groups" element={<MainPage />} />
