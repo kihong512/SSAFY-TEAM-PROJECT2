@@ -1,4 +1,5 @@
 export const BANK_OPTIONS = [
+    { code: '001', name: '한국은행', shortName: '한국', color: '#013e9a' },
     { code: '088', name: '신한은행', shortName: '신한', color: '#0046ff' },
     { code: '004', name: '국민은행', shortName: '국민', color: '#ffbc00' },
     { code: '090', name: '카카오뱅크', shortName: '카카오', color: '#fee500' },
