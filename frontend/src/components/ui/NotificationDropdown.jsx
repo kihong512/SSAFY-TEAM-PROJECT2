@@ -22,6 +22,8 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
 
     const unreadCount = notifications.filter((notification) => !notification.isRead).length;
 
+    const hasFetchedRef = useRef(false);
+
     useEffect(() => {
         let isMounted = true;
 
@@ -33,6 +35,7 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
                 const response = await getNotifications();
                 if (isMounted) {
                     setNotifications(Array.isArray(response) ? response : emptyList);
+                    hasFetchedRef.current = true;
                 }
             } catch (error) {
                 if (isMounted) {
@@ -45,7 +48,7 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
             }
         }
 
-        if (isOpen) {
+        if (isOpen || !hasFetchedRef.current) {
             loadNotifications();
         }
 

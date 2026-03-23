@@ -302,9 +302,8 @@ const GroupDetailPage = () => {
                                                 src={member.profileImg}
                                                 className={paid ? '' : 'unpaid-avatar'}
                                             />
-                                            <span>
+                                            <span className="member-name-ellipsis">
                                                 {member.userName}
-                                                {!paid && <span className="unpaid-dots">.....</span>}
                                             </span>
                                         </div>
                                         <span className={`status-pill ${paid ? 'status-success' : 'status-danger'}`}>
