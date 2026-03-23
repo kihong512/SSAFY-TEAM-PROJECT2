@@ -202,7 +202,7 @@ const GroupDetailPage = () => {
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
-                <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} />
+                <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
             </div>
         </div>
     );
@@ -247,7 +247,7 @@ const GroupDetailPage = () => {
                 <div className="header-actions">
                     <NotificationDropdown />
 
-                    <GroupContextMenu groupId={id} groupName={meeting?.title || '모임'} />
+                    <GroupContextMenu groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
                 </div>
             </header>
 
