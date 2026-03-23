@@ -393,7 +393,7 @@ public void syncAccountBalances() {
 **실시간 정확성이 필요한 경우**:
 - 모임 해산 (잔액 0원 확인)
 - 대시보드 (실시간 새로고침 버튼)
-  → SSAFY API 직접 호출
+→ SSAFY API 직접 호출
 
 ---
 

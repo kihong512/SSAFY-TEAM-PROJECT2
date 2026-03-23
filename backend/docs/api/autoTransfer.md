@@ -1,71 +1,223 @@
-# 자동이체 API
+# 자동이체(Auto-Transfer) API
+
+---
 
 ## 개요
 
 | 항목 | 내용 |
 |------|------|
 | Base URL | `/api/v1/auto-transfers` |
-| 인증 | 필요 |
+| 인증 방식 | JWT Bearer Token |
 | Content-Type | `application/json` |
 
-## 구현 규칙
+---
 
-- 목적지는 `meetingId` 기반 또는 직접 입력 방식 중 하나를 사용한다.
-- 출금 계좌는 사용자의 최신 활성 인증 계좌를 자동 사용한다.
-- 매일 `00:05`에 해당 일자 자동이체를 실행한다.
+## API 목록
 
-## 엔드포인트 목록
+| No | Method | URI | 설명 | 인증 필요 |
+|----|--------|-----|------|-----------|
+| 1 | GET | `/api/v1/auto-transfers` | 내 자동이체 목록 조회 | Y |
+| 2 | POST | `/api/v1/auto-transfers` | 자동이체 설정 | Y |
+| 3 | DELETE | `/api/v1/auto-transfers/{autoTransferId}` | 자동이체 취소 | Y |
 
-| Method | URI | 설명 |
-|--------|-----|------|
-| GET | `/api/v1/auto-transfers` | 내 자동이체 목록 |
-| POST | `/api/v1/auto-transfers` | 자동이체 생성 |
-| DELETE | `/api/v1/auto-transfers/{autoTransferId}` | 자동이체 해제 |
+---
 
-## 생성 요청
+## API 상세
 
-| 필드 | 타입 | 필수 | 설명 |
-|------|------|------|------|
-| meetingId | Long | N | 모임 공용 계좌를 목적지로 사용할 때 |
-| depositBankCode | String | N | 직접 입력 목적지 은행 코드 |
-| depositAccountNo | String | N | 직접 입력 목적지 계좌번호 |
-| amount | Long | Y | 이체 금액 |
-| transferDay | Integer | Y | 실행 일자, 1~31 |
+---
 
-## 응답 규격
+### 1. 내 자동이체 목록 조회
 
-### 목록 항목
+**설명:** 현재 로그인한 사용자가 등록한 모든 자동이체 목록을 조회합니다.
+**인증 필요:** Y
+
+**비즈니스 로직**
+- `auto_transfer` 테이블에서 현재 사용자의 `ACTIVE` 상태 자동이체 목록을 조회합니다.
+- 모임 계좌로 설정된 건은 해당 모임 이름을 함께 반환합니다.
+- 직접 입력 계좌로 설정된 건은 `meetingName`이 `null`입니다.
+
+#### 요청 (Request)
+
+- **Method:** `GET`
+- **URI:** `/api/v1/auto-transfers`
+
+**Headers**
+
+| Key | Value | 필수 |
+|-----|-------|:----:|
+| Authorization | `Bearer {accessToken}` | O |
+
+---
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
 
 | 필드 | 타입 | 설명 |
-|------|------|------|
-| autoTransferId | Long | 자동이체 ID |
-| meetingName | String | 모임명, 직접 입력이면 `null` |
-| depositAccount | String | 입금 계좌번호 |
-| depositBankName | String | 입금 은행명 |
-| withdrawalAccount | String | 출금 계좌번호 |
-| amount | Long | 금액 |
-| transferDay | Integer | 실행 일자 |
-| nextTransferDate | String | 다음 실행일 |
-| status | String | `ACTIVE`, `INACTIVE` |
+|-----|------|------|
+| `success` | Boolean | 요청 성공 여부 (`true`) |
+| `data` | List&lt;Object&gt; | 자동이체 목록 |
+| `data[].autoTransferId` | Long | 자동이체 ID |
+| `data[].meetingName` | String | 모임 이름 (모임 계좌인 경우, 직접 입력 시 `null`) |
+| `data[].depositAccount` | String | 입금 계좌 번호 |
+| `data[].depositBankName` | String | 입금 은행 이름 |
+| `data[].withdrawalAccount` | String | 출금 계좌 번호 |
+| `data[].amount` | Long | 이체 금액 |
+| `data[].transferDay` | Integer | 이체일 (1~31) |
+| `data[].nextTransferDate` | String | 다음 이체 예정일 (YYYY-MM-DD) |
+| `data[].status` | String | 상태 (`ACTIVE`/`INACTIVE`) |
 
-### 생성 응답
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "autoTransferId": 1,
+      "meetingName": "한강 나들이 모임",
+      "depositAccount": "3333-01-5399731",
+      "depositBankName": "SSAFY 은행",
+      "withdrawalAccount": "123-444-555",
+      "amount": 50000,
+      "transferDay": 5,
+      "nextTransferDate": "2024-05-05",
+      "status": "ACTIVE"
+    },
+    {
+      "autoTransferId": 2,
+      "meetingName": null,
+      "depositAccount": "9999-01-1234567",
+      "depositBankName": "국민은행",
+      "withdrawalAccount": "123-444-555",
+      "amount": 100000,
+      "transferDay": 15,
+      "nextTransferDate": "2024-04-15",
+      "status": "ACTIVE"
+    }
+  ],
+  "message": null
+}
+```
+
+---
+
+### 2. 자동이체 설정
+
+**설명:** 자동이체를 새로 설정합니다. 모임 계좌 또는 직접 입력 계좌 모두 가능합니다.
+**인증 필요:** Y
+
+**비즈니스 로직**
+- **모임 선택 방식:** `meetingId`를 전달하면 해당 모임의 공용 계좌를 입금 계좌로 자동 설정합니다.
+- **직접 입력 방식:** `meetingId` 없이 `depositBankCode`, `depositAccountNo`를 직접 입력합니다.
+- 동일 입금 계좌에 대한 중복 설정을 확인합니다.
+
+#### 요청 (Request)
+
+- **Method:** `POST`
+- **URI:** `/api/v1/auto-transfers`
+
+**Headers**
+
+| Key | Value | 필수 |
+|-----|-------|:----:|
+| Authorization | `Bearer {accessToken}` | O |
+| Content-Type | `application/json` | O |
+
+**Request Body**
+
+| 필드 | 타입 | 필수 | 설명 |
+|-----|------|:----:|------|
+| `meetingId` | Long | X | 모임 ID (모임 선택 시, 입금 계좌 자동 설정) |
+| `depositBankCode` | String | X | 입금 은행 코드 (직접 입력 시 필수) |
+| `depositAccountNo` | String | X | 입금 계좌 번호 (직접 입력 시 필수) |
+| `amount` | Long | O | 이체 금액 |
+| `transferDay` | Integer | O | 이체일 (1~31) |
+
+> `meetingId`와 `depositBankCode`+`depositAccountNo`는 택 1입니다. 둘 다 없으면 에러가 발생합니다.
+
+**모임 선택 방식 예시**
+
+```json
+{
+  "meetingId": 1,
+  "amount": 50000,
+  "transferDay": 5
+}
+```
+
+**직접 입력 방식 예시**
+
+```json
+{
+  "depositBankCode": "004",
+  "depositAccountNo": "9999-01-1234567",
+  "amount": 100000,
+  "transferDay": 15
+}
+```
+
+---
+
+#### 응답 (Response)
+
+**성공 응답** `201 Created`
 
 ```json
 {
   "success": true,
   "data": {
-    "autoTransferId": 1
+    "autoTransferId": 5
   },
   "message": "자동 이체 설정이 완료되었습니다."
 }
 ```
 
-## 주요 오류 코드
+---
 
-| 코드 | 설명 |
-|------|------|
-| `AUTO_001` | 자동이체 설정을 찾을 수 없음 |
-| `AUTO_003` | 중복된 자동이체 설정 |
-| `AUTO_004` | 입금 계좌 정보 필요 |
-| `ACCOUNT_001` | 사용할 계좌를 찾을 수 없음 |
-| `MEETING_007` | 모임 공용 계좌가 없음 |
+### 3. 자동이체 취소
+
+**설명:** 등록된 자동이체를 취소(비활성화)합니다.
+**인증 필요:** Y
+
+**비즈니스 로직**
+- 해당 자동이체의 소유자인지 확인합니다.
+- `auto_transfer` 레코드의 `status`를 `INACTIVE`로 변경합니다.
+
+#### 요청 (Request)
+
+- **Method:** `DELETE`
+- **URI:** `/api/v1/auto-transfers/{autoTransferId}`
+
+**Path Variables**
+
+| 파라미터 | 타입 | 필수 | 설명 |
+|---------|------|:----:|------|
+| `autoTransferId` | Long | O | 취소할 자동이체 ID |
+
+---
+
+#### 응답 (Response)
+
+**성공 응답** `200 OK`
+
+```json
+{
+  "success": true,
+  "data": null,
+  "message": "자동 이체가 해제되었습니다."
+}
+```
+
+---
+
+## 4. 비즈니스 로직 및 구현 상세
+1. **정기 작업(Batch)**: 매일 특정 시간에 당일이 `transferDay`인 `ACTIVE` 상태의 자동 이체 건을 수집하여 이체 API 호출.
+2. **테이블 설계**: `auto_transfer` 테이블이 `user_id`와 직접 관계를 맺으며, `meetingId`는 optional로 모임 자동이체와 직접 입력 자동이체를 구분.
+3. **배치 효율성**: 배치 작업 시 한 번의 쿼리로 SSAFY 이체 API(`updateDemandDepositAccountTransfer`) 호출에 필요한 모든 필수값(`withdrawalAccountNo`, `depositAccountNo`, `transactionBalance`)을 확보함.
+
+## 5. 예외 및 에러 처리
+| 에러 코드 | HTTP 상태 | 메시지 | 발생 상황 |
+| :--- | :--- | :--- | :--- |
+| AUTO_001 | 404 | 자동 이체 설정을 찾을 수 없습니다. | 존재하지 않는 autoTransferId |
+| AUTO_002 | 400 | 잘못된 이체 일자입니다. | 1~31 범위를 벗어남 |
+| AUTO_003 | 400 | 중복된 설정이 존재합니다. | 이미 해당 계좌에 자동 이체 설정됨 |
+| AUTO_004 | 400 | 입금 계좌 정보가 필요합니다. | meetingId, depositAccountNo 모두 미입력 |
