@@ -1,5 +1,6 @@
 package com.backend.domain.fee.controller;
 
+import com.backend.domain.fee.dto.request.PayRequest;
 import com.backend.domain.fee.dto.request.SettlementRequest;
 import com.backend.domain.fee.dto.response.FeeStatusItem;
 import com.backend.domain.fee.dto.response.SettlementResponse;
@@ -57,9 +58,10 @@ public class FeeController {
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
             @PathVariable Long feeEventId,
-            @PathVariable Long memberId
+            @PathVariable Long memberId,
+            @Valid @RequestBody PayRequest request
     ) {
-        feeService.completeMember(principal.userId(), meetingId, feeEventId, memberId);
+        feeService.completeMember(principal.userId(), meetingId, feeEventId, memberId, request.getWithdrawalAccountNo());
         return ApiResponse.success(null, "해당 멤버의 정산이 완료 처리되었습니다.");
     }
 }

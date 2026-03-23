@@ -36,11 +36,11 @@ import org.mockito.ArgumentCaptor;
 
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -146,7 +146,7 @@ class FeeServiceTest {
 
         when(meetingService.getMembership(ownerId, meetingId)).thenReturn(owner);
         when(memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)).thenReturn(Optional.of(memberFee));
-        when(accountRepository.findPersonalAccounts(memberId, "ACTIVE")).thenReturn(List.of(memberAccount));
+        when(accountRepository.findByAccountNoAndStatus(eq(memberAccount.getAccountNo()), eq("ACTIVE"))).thenReturn(Optional.of(memberAccount));
         when(memberFeeRepository.markAsProcessing(10L)).thenReturn(1);
         
         SsafyApiClient.TransferResult transferResult = new SsafyApiClient.TransferResult("TX-123", "20240320", "150000", 10000L, 90000L, "테스트");
@@ -154,7 +154,7 @@ class FeeServiceTest {
                 .thenReturn(transferResult);
 
         // 실행: 대상 멤버 정산을 완료 처리한다.
-        feeService.completeMember(ownerId, meetingId, feeEventId, memberId);
+        feeService.completeMember(ownerId, meetingId, feeEventId, memberId, memberAccount.getAccountNo());
 
         // 검증: SSAFY 이체가 호출되고 상태 업데이트 서비스가 호출되어야 한다.
         verify(ssafyApiClient).transfer(
@@ -172,7 +172,53 @@ class FeeServiceTest {
                 eq(meetingId),
                 eq(memberAccount.getAccountNo()),
                 eq(ownerAccount.getAccountNo()),
-                eq(ownerUser.getUserKey())
+                eq(ownerUser.getUserKey()),
+                eq(memberUser.getUserKey())
+        );
+    }
+
+    @Test
+    @DisplayName("멤버 본인이 자신의 회비를 직접 납부할 수 있다.")
+    void 멤버_본인_납부_테스트() {
+        // 준비
+        Long meetingId = 1L;
+        Long feeEventId = 100L;
+        Long memberId = 2L;
+        User memberUser = DomainFixtures.user(memberId);
+        Meeting meeting = DomainFixtures.meeting(meetingId, null);
+        Account memberAccount = DomainFixtures.account(10L, memberUser);
+        Account meetingAccount = DomainFixtures.account(20L, DomainFixtures.user(1L));
+        ReflectionTestUtils.setField(meeting, "meetingAccount", meetingAccount);
+        
+        MeetingMember memberMembership = DomainFixtures.meetingMember(20L, meeting, memberUser, MeetingRole.MEMBER);
+        MemberFee memberFee = DomainFixtures.memberFee(10L, DomainFixtures.feeEvent(feeEventId, meeting, FeeType.EQUAL), memberMembership, 10_000L);
+
+        when(meetingService.getMembership(memberId, meetingId)).thenReturn(memberMembership);
+        when(memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId))
+                .thenReturn(Optional.of(memberFee));
+        when(accountRepository.findByAccountNoAndStatus(eq(memberAccount.getAccountNo()), eq("ACTIVE")))
+                .thenReturn(Optional.of(memberAccount));
+        when(memberFeeRepository.markAsProcessing(10L)).thenReturn(1);
+        
+        SsafyApiClient.TransferResult transferResult = new SsafyApiClient.TransferResult("TX-123", "20240320", "150000", 10000L, 90000L, "테스트");
+        when(ssafyApiClient.transfer(anyString(), anyString(), anyString(), anyString(), anyLong(), anyString()))
+                .thenReturn(transferResult);
+
+        // 실행
+        feeService.completeMember(memberId, meetingId, feeEventId, memberId, memberAccount.getAccountNo());
+
+        // 검증
+        verify(ssafyApiClient).transfer(eq(memberUser.getUserKey()), eq(memberAccount.getAccountNo()), anyString(), anyString(), anyLong(), anyString());
+        verify(memberFeeRepository).markAsProcessing(10L);
+        verify(feeTransactionService).saveMemberPaidStatus(
+                eq(10L),
+                eq(transferResult),
+                eq(1L), // 알림을 받을 모임장 ID
+                eq(meetingId),
+                eq(memberAccount.getAccountNo()),
+                eq(meetingAccount.getAccountNo()),
+                anyString(), // 모임장 UserKey
+                eq(memberUser.getUserKey()) // 납부 멤버 UserKey
         );
     }
 
@@ -203,11 +249,11 @@ class FeeServiceTest {
 
         when(meetingService.getMembership(1L, 100L)).thenReturn(owner);
         when(memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(anyLong(), anyLong()))
-                .thenReturn(Optional.of(DomainFixtures.memberFee(10L, null, owner, 10000L)));
-        when(accountRepository.findPersonalAccounts(anyLong(), eq("ACTIVE"))).thenReturn(List.of());
+                .thenReturn(Optional.of(DomainFixtures.memberFee(10L, DomainFixtures.feeEvent(1L, meeting, FeeType.EQUAL), owner, 10000L)));
+        when(accountRepository.findByAccountNoAndStatus(eq("INVALID-ACC"), eq("ACTIVE"))).thenReturn(Optional.empty());
 
         // 실행 + 검증: ACCOUNT_NOT_FOUND 예외 확인
-        assertThatThrownBy(() -> feeService.completeMember(1L, 100L, 1L, 2L))
+        assertThatThrownBy(() -> feeService.completeMember(1L, 100L, 1L, 1L, "INVALID-ACC"))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ACCOUNT_NOT_FOUND);
     }
