@@ -1035,8 +1035,8 @@ const TimelinePage = () => {
                         filteredData.length === 0 &&
                         renderEmptyState(
                             '선택한 기간에 해당하는 타임라인이 없습니다.',
-                            '전체 보기',
-                            resetFilter,
+                            '게시글 작성하기',
+                            openCreateModal,
                         )}
 
                     {!isMeetingLoading &&
