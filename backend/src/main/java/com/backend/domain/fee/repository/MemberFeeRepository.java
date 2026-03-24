@@ -45,18 +45,18 @@ public interface MemberFeeRepository extends JpaRepository<MemberFee, Long> {
     @Modifying(flushAutomatically = true)
     @Query("""
             update MemberFee mf
-            set mf.status = PROCESSING
+            set mf.status = com.backend.domain.fee.entity.FeeStatus.PROCESSING
             where mf.memberFeeId = :memberFeeId
-              and mf.status = PENDING
+              and mf.status = com.backend.domain.fee.entity.FeeStatus.PENDING
             """)
     int markAsProcessing(Long memberFeeId);
 
     @Modifying(flushAutomatically = true)
     @Query("""
             update MemberFee mf
-            set mf.status = PENDING
+            set mf.status = com.backend.domain.fee.entity.FeeStatus.PENDING
             where mf.memberFeeId = :memberFeeId
-              and mf.status = PROCESSING
+              and mf.status = com.backend.domain.fee.entity.FeeStatus.PROCESSING
             """)
     void markAsPending(Long memberFeeId);
     boolean existsByFeeEventFeeEventIdAndStatus(Long feeEventId, FeeStatus status);
