@@ -4,7 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import GroupDetailPage from './GroupDetailPage';
 import { getMeetingDashboard } from '../api/dashboard';
-import { getMeetingDetail, getMeetingMembers } from '../api/meetings';
+import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
+import { getTimelinePosts } from '../api/timeline';
+import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 
 vi.mock('../api/dashboard', () => ({
     getMeetingDashboard: vi.fn(),
@@ -13,6 +15,15 @@ vi.mock('../api/dashboard', () => ({
 vi.mock('../api/meetings', () => ({
     getMeetingDetail: vi.fn(),
     getMeetingMembers: vi.fn(),
+    getMeetings: vi.fn(),
+}));
+
+vi.mock('../api/timeline', () => ({
+    getTimelinePosts: vi.fn(),
+}));
+
+vi.mock('../lib/kakaoMaps', () => ({
+    loadKakaoMapsSdk: vi.fn(),
 }));
 
 vi.mock('../components/ui/NotificationDropdown', () => ({
@@ -20,8 +31,55 @@ vi.mock('../components/ui/NotificationDropdown', () => ({
 }));
 
 vi.mock('../components/ui/GroupContextMenu', () => ({
-    default: () => <div>메뉴</div>,
+    default: ({ inviteCode }) => <div>{inviteCode ? `초대 코드 ${inviteCode}` : '메뉴'}</div>,
 }));
+
+function createMockKakao() {
+    const mapInstance = {
+        setDraggable: vi.fn(),
+        setZoomable: vi.fn(),
+        setKeyboardShortcuts: vi.fn(),
+        relayout: vi.fn(),
+        setCenter: vi.fn(),
+        setLevel: vi.fn(),
+        setBounds: vi.fn(),
+        getLevel: vi.fn(() => 5),
+        getProjection: vi.fn(() => ({
+            containerPointFromCoords: (latlng) => ({
+                x: latlng.lng * 100,
+                y: latlng.lat * 100,
+            }),
+        })),
+    };
+
+    function LatLng(lat, lng) {
+        this.lat = lat;
+        this.lng = lng;
+    }
+
+    function LatLngBounds() {
+        this.extend = vi.fn();
+    }
+
+    function CustomOverlay() {
+        this.setMap = vi.fn();
+    }
+
+    return {
+        maps: {
+            Map: vi.fn(function MockMap() {
+                return mapInstance;
+            }),
+            LatLng,
+            LatLngBounds,
+            CustomOverlay,
+            event: {
+                addListener: vi.fn(),
+                removeListener: vi.fn(),
+            },
+        },
+    };
+}
 
 describe('GroupDetailPage', () => {
     afterEach(() => {
@@ -37,8 +95,12 @@ describe('GroupDetailPage', () => {
         });
 
         getMeetingMembers.mockResolvedValueOnce([
-            { meetingMemberId: 11, userId: 1, userName: '김싸피', profileImg: '', role: 'OWNER' },
-            { meetingMemberId: 12, userId: 2, userName: '이싸피', profileImg: '', role: 'MEMBER' },
+            { meetingMemberId: 11, userId: 1, userName: '김커피', profileImg: '', role: 'OWNER' },
+            { meetingMemberId: 12, userId: 2, userName: '이디저트', profileImg: '', role: 'MEMBER' },
+        ]);
+
+        getMeetings.mockResolvedValueOnce([
+            { meetingId: 7, title: '백엔드 연동 모임' },
         ]);
 
         getMeetingDashboard.mockResolvedValueOnce({
@@ -66,11 +128,29 @@ describe('GroupDetailPage', () => {
                 totalMemberCount: 2,
                 paidMemberCount: 1,
                 members: [
-                    { userId: 1, userName: '김싸피', profileImg: '', status: 'COMPLETED' },
-                    { userId: 2, userName: '이싸피', profileImg: '', status: 'PENDING' },
+                    { userId: 1, userName: '김커피', profileImg: '', status: 'COMPLETED' },
+                    { userId: 2, userName: '이디저트', profileImg: '', status: 'PENDING' },
                 ],
             },
         });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 99,
+                title: '벚꽃 산책',
+                createdAt: '2026-03-18T12:30:00',
+                postDate: '2026-03-18T12:30:00',
+                latitude: 37.5665,
+                longitude: 126.978,
+                roadAddress: '서울특별시 중구 세종대로 110',
+                address: '서울특별시 중구 세종대로 110',
+                hashtags: ['봄'],
+                images: ['/uploads/timeline-99.jpg'],
+                comments: [],
+            },
+        ]);
+
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
 
         render(
             <MemoryRouter initialEntries={['/groups/7']}>
@@ -86,9 +166,10 @@ describe('GroupDetailPage', () => {
             expect(screen.getByText('벚꽃 산책')).toBeInTheDocument();
         });
 
-        expect(screen.getAllByText('김싸피').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('이싸피').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('김커피').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('이디저트').length).toBeGreaterThan(0);
         expect(screen.getByText('이번 달 납부 현황')).toBeInTheDocument();
-        expect(screen.getByText(/초대 코드 JOIN777/)).toBeInTheDocument();
+        expect(screen.getAllByText(/초대 코드 JOIN777/).length).toBeGreaterThan(0);
+        expect(screen.getByText('지도')).toBeInTheDocument();
     });
 });

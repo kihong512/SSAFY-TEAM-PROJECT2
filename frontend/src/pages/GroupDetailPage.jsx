@@ -7,16 +7,15 @@ import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Avatar from '../components/ui/Avatar';
+import TimelineMapPreview from '../components/timeline/TimelineMapPreview';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 import { getTimelinePosts } from '../api/timeline';
 import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import { formatMoney, formatRelativeTime } from '../lib/formatters';
-import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import './GroupDetailPage.css';
 import characterSitting from '../assets/character-sitting.png';
 import characterStanding from '../assets/character-standing.png';
-import landscape5 from '../assets/풍경5.jpg';
 
 
 function isPaidStatus(status) {
@@ -38,12 +37,12 @@ function getExpenseIcon(categoryName) {
 const GroupDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const mapRef = useRef(null);
     const [meeting, setMeeting] = useState(null);
     const [members, setMembers] = useState([]);
     const [dashboard, setDashboard] = useState(null);
     const [myMeetings, setMyMeetings] = useState([]);
     const [timelinePhotos, setTimelinePhotos] = useState([]);
+    const [timelineEntries, setTimelineEntries] = useState([]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
     const [isLoading, setIsLoading] = useState(true);
@@ -92,6 +91,7 @@ const GroupDetailPage = () => {
 
                 if (timelineResult.status === 'fulfilled') {
                     const normalized = normalizeTimelinePosts(timelineResult.value);
+                    setTimelineEntries(normalized);
                     const photos = [];
                     for (const post of normalized) {
                         if (post.images && post.images.length > 0) {
@@ -109,6 +109,7 @@ const GroupDetailPage = () => {
                     }
                     setTimelinePhotos(photos);
                 } else {
+                    setTimelineEntries([]);
                     setTimelinePhotos([]);
                 }
             } catch (error) {
@@ -128,43 +129,6 @@ const GroupDetailPage = () => {
             isMounted = false;
         };
     }, [id]);
-
-    useEffect(() => {
-        if (isLoading || !mapRef.current) {
-            return;
-        }
-
-        let map = null;
-        let marker = null;
-
-        loadKakaoMapsSdk()
-            .then(() => {
-                if (!mapRef.current || !window.kakao?.maps) {
-                    return;
-                }
-
-                const position = new window.kakao.maps.LatLng(37.5283169, 126.9336581);
-                map = new window.kakao.maps.Map(mapRef.current, {
-                    center: position,
-                    level: 3,
-                });
-
-                marker = new window.kakao.maps.Marker({
-                    position,
-                });
-                marker.setMap(map);
-            })
-            .catch(() => {
-                // 지도 SDK 로드 실패 시 기존 카드 레이아웃만 유지합니다.
-            });
-
-        return () => {
-            if (marker) {
-                marker.setMap(null);
-            }
-            map = null;
-        };
-    }, [isLoading]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -207,7 +171,6 @@ const GroupDetailPage = () => {
 
     const displayedMembers = members.slice(0, 5);
     const recentExpenses = dashboard?.expenses?.slice(0, 2) ?? [];
-    const recentTimelines = dashboard?.timelines?.slice(0, 2) ?? [];
     const duesAmount = dashboard?.meetingSummary?.duesAmount;
 
     const renderTitleContent = (chevronSize) => (
@@ -440,11 +403,12 @@ const GroupDetailPage = () => {
 
                     <Card className="dashboard-widget map-widget desktop-only" padding="none">
                         <div className="widget-header custom-map-header">
-                            <h3>지도 보기</h3>
+                            <h3>지도</h3>
+                            <button className="text-btn" type="button" onClick={() => navigate(`/timeline/map?groupId=${id}`)}>
+                                더 보기 <ArrowRight size={16} />
+                            </button>
                         </div>
-                        <div style={{ position: 'relative', width: '100%', height: '180px', backgroundColor: 'var(--color-background)' }}>
-                            <div id="map" ref={mapRef} style={{ width: '100%', height: '100%' }}></div>
-                        </div>
+                        <TimelineMapPreview entries={timelineEntries} />
                     </Card>
 
                     <Card className="dashboard-widget expense-widget desktop-only">
