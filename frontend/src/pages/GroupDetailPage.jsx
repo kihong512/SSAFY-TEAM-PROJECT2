@@ -286,7 +286,7 @@ const GroupDetailPage = () => {
                                 {renderTitleContent(24)}
                             </div>
                             <div className="group-account-number">
-                                {meeting?.inviteCode ? `초대 코드 ${meeting.inviteCode}` : '초대 코드를 확인할 수 없습니다'}
+                                {meeting?.accountNo ? `계좌번호 ${meeting.accountNo}` : '계좌번호를 확인할 수 없습니다'}
                             </div>
                             <span className="info-badge">
                                 회비 납부 {paidMemberCount}/{totalMemberCount || 0}명 완료
