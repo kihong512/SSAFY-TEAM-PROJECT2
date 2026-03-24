@@ -1058,14 +1058,9 @@ const TimelinePage = () => {
                             <button
                                 className="header-map-btn"
                                 type="button"
-                                onClick={() =>
-                                    navigate(`/timeline/map?${timelineMapQuery}`, {
-                                        state: {
-                                            backLabel: '타임라인',
-                                            backPath: '/timeline',
-                                        },
-                                    })
-                                }
+                                onClick={() => navigate(`/timeline/map?${timelineMapQuery}`, {
+                                    state: { backPath: location.pathname + location.search, backLabel: '타임라인' }
+                                })}
                             >
                                 <MapPin size={18} />
                                 <span>지도</span>
@@ -1076,14 +1071,9 @@ const TimelinePage = () => {
                     <div className="header-actions mobile-only-flex">
                         <button
                             className="icon-btn-sm timeline-map-mobile-btn"
-                            onClick={() =>
-                                navigate(`/timeline/map?${timelineMapQuery}`, {
-                                    state: {
-                                        backLabel: '타임라인',
-                                        backPath: '/timeline',
-                                    },
-                                })
-                            }
+                            onClick={() => navigate(`/timeline/map?${timelineMapQuery}`, {
+                                state: { backPath: location.pathname + location.search, backLabel: '타임라인' }
+                            })}
                         >
                             <MapPin size={18} />
                         </button>

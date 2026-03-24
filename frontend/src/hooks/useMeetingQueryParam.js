@@ -55,6 +55,8 @@ export function useMeetingQueryParam(parameterName = 'groupId') {
             return;
         }
 
+        localStorage.setItem('lastVisitedGroupId', String(selectedMeetingId));
+
         if (String(selectedMeetingId) === rawMeetingId) {
             return;
         }

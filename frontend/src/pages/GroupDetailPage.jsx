@@ -397,14 +397,9 @@ const GroupDetailPage = () => {
                             <button
                                 className="action-card-btn"
                                 type="button"
-                                onClick={() =>
-                                    navigate(`/timeline/map?groupId=${id}`, {
-                                        state: {
-                                            backLabel: '대시보드',
-                                            backPath: `/groups/${id}`,
-                                        },
-                                    })
-                                }
+                                onClick={() => navigate(`/timeline/map?groupId=${id}`, {
+                                    state: { backPath: location.pathname + location.search, backLabel: '모임 상세' }
+                                })}
                             >
                                 <MapPin size={24} className="action-icon" />
                                 <span>지도 보기</span>

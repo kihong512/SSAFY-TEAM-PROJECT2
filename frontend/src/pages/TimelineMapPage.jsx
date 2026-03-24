@@ -1250,7 +1250,14 @@ const TimelineMapPage = () => {
                     <button
                         type="button"
                         className="timeline-map-back-button"
-                        onClick={() => navigate(backButtonPath)}
+                        onClick={() => {
+                            if (location.state?.backPath) {
+                                navigate(location.state.backPath);
+                                return;
+                            }
+                            const gid = searchParams.get('groupId') || selectedMeetingId;
+                            navigate(`/timeline${gid ? `?groupId=${gid}` : ''}`);
+                        }}
                     >
                         <ArrowLeft size={18} />
                         <span>{backButtonLabel}</span>
