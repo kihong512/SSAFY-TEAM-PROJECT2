@@ -1640,6 +1640,51 @@
     padding-left: 4px;
 }
 
+.edit-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ai-generate-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1.5px solid #E2886E;
+    background-color: white;
+    color: #E2886E;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.ai-generate-btn:hover:not(:disabled) {
+    background-color: #E2886E;
+    color: white;
+}
+
+.ai-generate-btn:disabled {
+    border-color: #D1D5DB;
+    color: #9CA3AF;
+    cursor: not-allowed;
+}
+
+.ai-generate-btn.loading {
+    border-color: #E2886E;
+    color: #E2886E;
+    opacity: 0.7;
+    animation: ai-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ai-pulse {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+}
+
 .edit-input-group input,
 .edit-input-group textarea {
     padding: 12px 16px;
