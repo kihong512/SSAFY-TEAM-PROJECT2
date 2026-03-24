@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import TimelineMapPage from './TimelineMapPage';
 import { getTimelinePosts } from '../api/timeline';
 import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
+import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 
 vi.mock('../api/timeline', () => ({
     getTimelinePosts: vi.fn(),
@@ -17,6 +18,97 @@ vi.mock('../hooks/useMeetingQueryParam', () => ({
 vi.mock('../lib/kakaoMaps', () => ({
     loadKakaoMapsSdk: vi.fn().mockRejectedValue(new Error('지도를 불러오지 못했습니다.')),
 }));
+
+function createDeferred() {
+    let resolve;
+    let reject;
+
+    const promise = new Promise((res, rej) => {
+        resolve = res;
+        reject = rej;
+    });
+
+    return { promise, resolve, reject };
+}
+
+function createMockKakao() {
+    class LatLng {
+        constructor(lat, lng) {
+            this.lat = lat;
+            this.lng = lng;
+        }
+
+        getLat() {
+            return this.lat;
+        }
+
+        getLng() {
+            return this.lng;
+        }
+    }
+
+    class LatLngBounds {
+        constructor() {
+            this.points = [];
+        }
+
+        extend(point) {
+            this.points.push(point);
+        }
+    }
+
+    class Map {
+        constructor(_, options) {
+            this.center = options.center;
+            this.level = options.level;
+        }
+
+        getLevel() {
+            return this.level;
+        }
+
+        setLevel(level) {
+            this.level = level;
+        }
+
+        setCenter(center) {
+            this.center = center;
+        }
+
+        setBounds(bounds) {
+            this.bounds = bounds;
+        }
+
+        relayout() {}
+
+        getProjection() {
+            return {
+                containerPointFromCoords: () => ({ x: 0, y: 0 }),
+            };
+        }
+    }
+
+    class CustomOverlay {
+        setMap() {}
+    }
+
+    class Polyline {
+        setMap() {}
+    }
+
+    return {
+        maps: {
+            Map,
+            LatLng,
+            LatLngBounds,
+            CustomOverlay,
+            Polyline,
+            event: {
+                addListener: vi.fn(),
+            },
+        },
+    };
+}
 
 describe('TimelineMapPage', () => {
     afterEach(() => {
@@ -83,5 +175,64 @@ describe('TimelineMapPage', () => {
 
         expect(screen.getByText('검색 결과')).toBeInTheDocument();
         expect(screen.getByText('지도를 불러오지 못했습니다.')).toBeInTheDocument();
+    });
+
+    it('초기 로딩 중에는 빈 상태 대신 로딩 상태를 보여준다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        const deferred = createDeferred();
+        getTimelinePosts.mockReturnValueOnce(deferred.promise);
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getAllByText('타임라인을 불러오는 중입니다.').length).toBeGreaterThan(0);
+        });
+
+        expect(screen.queryByText('조건에 맞는 지도 마커가 없습니다.')).not.toBeInTheDocument();
+
+        deferred.resolve([]);
+    });
+
+    it('모임 선택값을 계산하는 동안에는 빈 상태를 먼저 보여주지 않는다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [],
+            isLoading: true,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: null,
+            selectedMeetingId: null,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getAllByText('타임라인을 불러오는 중입니다.').length).toBeGreaterThan(0);
+        });
+
+        expect(screen.queryByText('표시할 타임라인이 없습니다.')).not.toBeInTheDocument();
+        expect(getTimelinePosts).not.toHaveBeenCalled();
     });
 });

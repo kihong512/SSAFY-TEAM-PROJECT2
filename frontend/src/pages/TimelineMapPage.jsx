@@ -371,6 +371,8 @@ const TimelineMapPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const {
+        errorMessage: meetingErrorMessage,
+        isLoading: isMeetingQueryLoading,
         searchParams,
         setSearchParams,
         selectedMeetingId,
@@ -424,6 +426,23 @@ const TimelineMapPage = () => {
         let isMounted = true;
 
         async function loadEntries() {
+            if (isMeetingQueryLoading) {
+                if (isMounted) {
+                    setIsEntriesLoading(true);
+                    setEntriesErrorMessage('');
+                }
+                return;
+            }
+
+            if (meetingErrorMessage) {
+                if (isMounted) {
+                    setEntries([]);
+                    setIsEntriesLoading(false);
+                    setEntriesErrorMessage(meetingErrorMessage);
+                }
+                return;
+            }
+
             if (!selectedMeetingId) {
                 if (isMounted) {
                     setEntries([]);
@@ -463,7 +482,7 @@ const TimelineMapPage = () => {
         return () => {
             isMounted = false;
         };
-    }, [selectedMeetingId]);
+    }, [isMeetingQueryLoading, meetingErrorMessage, selectedMeetingId]);
 
     const startDate = searchParams.get('startDate') ?? '';
     const endDate = searchParams.get('endDate') ?? '';
@@ -610,6 +629,25 @@ const TimelineMapPage = () => {
 
     const hasActiveFilters = selectedHashtags.length > 0 || startDate || endDate;
     const hasActiveDateFilters = Boolean(startDate || endDate);
+    const resultCountLabel = isEntriesLoading
+        ? '타임라인 불러오는 중'
+        : `${filteredTimelineEntries.length}개 타임라인`;
+    const entryListStatusMessage = !selectedMeetingId
+        ? '표시할 타임라인이 없습니다.'
+        : '조건에 맞는 타임라인이 없습니다.';
+    const floatingStateMessage = mapError
+        ? mapError
+        : entriesErrorMessage
+            ? entriesErrorMessage
+            : !isMapReady
+                ? '지도를 불러오는 중입니다.'
+                : isEntriesLoading
+                    ? '타임라인을 불러오는 중입니다.'
+                    : '';
+    const shouldShowFloatingState = Boolean(floatingStateMessage);
+    const shouldShowFloatingErrorState = Boolean(mapError || entriesErrorMessage);
+    const shouldShowMapEmptyState =
+        !shouldShowFloatingState && isMapReady && visibleEntries.length === 0;
 
     const renderedGroups = useMemo(() => {
         const viewportVersion = mapViewportVersion;
@@ -1289,55 +1327,65 @@ const TimelineMapPage = () => {
                         onPointerCancel={handleFilterPanelPointerEnd}
                     >
                         <strong className="timeline-map-results-sheet-title">검색 결과</strong>
-                        <span className="timeline-map-results-sheet-meta">
-                            {filteredTimelineEntries.length}개 타임라인
-                        </span>
+                        <span className="timeline-map-results-sheet-meta">{resultCountLabel}</span>
                     </button>
 
                     <div className="timeline-map-entry-list">
-                        {filteredTimelineEntries.map((entry) => {
-                            const isMappable = hasValidLocation(entry);
-                            const isActive = activeSelectedEntryId === entry.id;
+                        {isEntriesLoading ? (
+                            <div className="timeline-map-entry-status" role="status">
+                                타임라인을 불러오는 중입니다.
+                            </div>
+                        ) : entriesErrorMessage ? (
+                            <div className="timeline-map-entry-status is-error" role="alert">
+                                {entriesErrorMessage}
+                            </div>
+                        ) : filteredTimelineEntries.length === 0 ? (
+                            <div className="timeline-map-entry-status">{entryListStatusMessage}</div>
+                        ) : (
+                            filteredTimelineEntries.map((entry) => {
+                                const isMappable = hasValidLocation(entry);
+                                const isActive = activeSelectedEntryId === entry.id;
 
-                            return (
-                                <button
-                                    key={entry.id}
-                                    type="button"
-                                    className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
-                                        !isMappable ? ' is-unmapped' : ''
-                                    }`}
-                                    onClick={() => {
-                                        if (isMappable) {
-                                            setSelectedEntryId(entry.id);
-                                        }
-                                    }}
-                                >
-                                    <div className="timeline-map-entry-thumb">
-                                        {entry.images?.[0] ? (
-                                            <img src={entry.images[0]} alt={entry.title} />
-                                        ) : (
-                                            <span>{entry.title?.slice(0, 1) || 'T'}</span>
-                                        )}
-                                    </div>
-                                    <div className="timeline-map-entry-body">
-                                        <strong>{entry.title}</strong>
-                                        <span>
-                                            {entry.date} {entry.time}
+                                return (
+                                    <button
+                                        key={entry.id}
+                                        type="button"
+                                        className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
+                                            !isMappable ? ' is-unmapped' : ''
+                                        }`}
+                                        onClick={() => {
+                                            if (isMappable) {
+                                                setSelectedEntryId(entry.id);
+                                            }
+                                        }}
+                                    >
+                                        <div className="timeline-map-entry-thumb">
+                                            {entry.images?.[0] ? (
+                                                <img src={entry.images[0]} alt={entry.title} />
+                                            ) : (
+                                                <span>{entry.title?.slice(0, 1) || 'T'}</span>
+                                            )}
+                                        </div>
+                                        <div className="timeline-map-entry-body">
+                                            <strong>{entry.title}</strong>
+                                            <span>
+                                                {entry.date} {entry.time}
+                                            </span>
+                                            <span>
+                                                {getShortTimelineAddress(entry.displayAddress || entry.address) ||
+                                                    '위치 정보 없음'}
+                                            </span>
+                                        </div>
+                                        <span className="timeline-map-entry-state">
+                                            {isMappable ? '지도 보기' : '위치 없음'}
                                         </span>
-                                        <span>
-                                            {getShortTimelineAddress(entry.displayAddress || entry.address) ||
-                                                '위치 정보 없음'}
-                                        </span>
-                                    </div>
-                                    <span className="timeline-map-entry-state">
-                                        {isMappable ? '지도 보기' : '위치 없음'}
-                                    </span>
-                                </button>
-                            );
-                        })}
+                                    </button>
+                                );
+                            })
+                        )}
                     </div>
 
-                    {hiddenLocationCount > 0 && (
+                    {hiddenLocationCount > 0 && !isEntriesLoading && (
                         <p className="timeline-map-filter-note">
                             좌표가 없는 게시글 {hiddenLocationCount}개는 지도와 경로에서 제외됩니다.
                         </p>
@@ -1345,19 +1393,17 @@ const TimelineMapPage = () => {
                 </div>
             </section>
 
-            {!isMapReady && !mapError && (
-                <div className="timeline-map-floating-state">
-                    <p>지도를 불러오는 중입니다.</p>
+            {shouldShowFloatingState && (
+                <div
+                    className={`timeline-map-floating-state${
+                        shouldShowFloatingErrorState ? ' is-error' : ''
+                    }`}
+                >
+                    <p>{floatingStateMessage}</p>
                 </div>
             )}
 
-            {mapError && (
-                <div className="timeline-map-floating-state is-error">
-                    <p>{mapError}</p>
-                </div>
-            )}
-
-            {isMapReady && visibleEntries.length === 0 && !mapError && (
+            {shouldShowMapEmptyState && (
                 <div className="timeline-map-empty-state">
                     <div className="timeline-map-empty-icon">
                         <MapPin size={22} />
