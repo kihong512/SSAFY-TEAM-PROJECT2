@@ -103,7 +103,8 @@ public class MeetingService {
                         member.getRole().name()
                 ))
                 .toList();
-        return new DetailResponse(meeting.getTitle(), meeting.getInviteCode(), members);
+        String accountNo = meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountNo() : null;
+        return new DetailResponse(meeting.getTitle(), meeting.getInviteCode(), accountNo, members);
     }
 
     @Transactional

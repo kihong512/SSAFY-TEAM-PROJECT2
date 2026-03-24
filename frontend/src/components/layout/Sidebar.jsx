@@ -19,11 +19,7 @@ const Sidebar = () => {
         }
     }
 
-    if (pathGroupId && !isNaN(Number(pathGroupId))) {
-        localStorage.setItem('lastVisitedGroupId', pathGroupId);
-    }
-
-    const groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId') || '1';
+    const groupId = pathGroupId || localStorage.getItem('lastViewedGroupId') || '1';
 
     const navItems = [
         { name: '홈', path: '/groups', icon: <Home size={20} /> },
