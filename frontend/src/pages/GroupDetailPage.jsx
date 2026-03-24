@@ -130,6 +130,10 @@ const GroupDetailPage = () => {
     }, [id]);
 
     useEffect(() => {
+        if (isLoading || !mapRef.current) {
+            return;
+        }
+
         let map = null;
         let marker = null;
 
@@ -160,7 +164,7 @@ const GroupDetailPage = () => {
             }
             map = null;
         };
-    }, []);
+    }, [isLoading]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
