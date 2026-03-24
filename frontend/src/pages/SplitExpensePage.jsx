@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { generateMockMembers } from '../mock/testData';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2, Minus, Plus, AlertCircle } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
+import Avatar from '../components/ui/Avatar';
+import { useAuth } from '../auth/useAuth';
 import './SplitExpensePage.css';
 import { createSettlement } from '../api/fees';
-import { getMeetingDetail, getMeetingMembers } from '../api/meetings';
+import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 
 // Assets
 import characterSitting from '../assets/character-sitting.png';
@@ -19,7 +22,7 @@ function decorateMembers(rawMembers) {
     return rawMembers.map((member, index) => ({
         id: Number(member.meetingMemberId ?? member.userId),
         name: member.userName || member.name || `멤버 ${index + 1}`,
-        avatar: MEMBER_AVATARS[index % MEMBER_AVATARS.length],
+        avatar: member.profileImg || member.profileImageUrl || member.profileEmoji || null,
         color: MEMBER_COLORS[index % MEMBER_COLORS.length],
         amount: 0,
     }));
@@ -36,15 +39,31 @@ const MEMBERS = [
 const SplitExpensePage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
     const extraActions = [];
     const amountInputRef = useRef(null);
     const [meetingName, setMeetingName] = useState('모임');
     const [members, setMembers] = useState([]);
     const [errorMessage, setErrorMessage] = useState('');
 
+    const handleLoadTestData = () => {
+        // Preserve the first member (usually the current user) if available
+        const currentUser = members.length > 0 ? members[0] : null;
+        const mockRaw = generateMockMembers(29);
+        const decoratedMock = decorateMembers(mockRaw);
+        
+        const finalMembers = currentUser ? [currentUser, ...decoratedMock] : decoratedMock;
+        
+        setMembers(finalMembers);
+        setSelectedMemberIds(finalMembers.map(m => m.id));
+        setAmount(300000);
+        setErrorMessage('');
+    };
+
     // Core State
     const [splitMode, setSplitMode] = useState('RANDOM'); // 'EQUAL', 'RANDOM', 'RESCUE'
-    const [amount, setAmount] = useState(60000);
+    const [amount, setAmount] = useState(0);
+    const [myMeetings, setMyMeetings] = useState([]);
     const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -55,19 +74,25 @@ const SplitExpensePage = () => {
     const [spinTransition, setSpinTransition] = useState('none');
     const [showParticles, setShowParticles] = useState(false);
     const [randomSplits, setRandomSplits] = useState([]);
+    const [panelAmounts, setPanelAmounts] = useState([]);
+    const [memberPositions, setMemberPositions] = useState([]); // Array of member IDs in their seat order
 
     // Rescue State (Manual Selection)
     const [exemptMembers, setExemptMembers] = useState([]);
+    const [rescueCount, setRescueCount] = useState(1);
 
-    // Equal State (Animation triggers)
-    const [isCalculatingEqual, setIsCalculatingEqual] = useState(false);
-    const [hasCalculatedEqual, setHasCalculatedEqual] = useState(false);
+    // Participant Selection State
+    const [selectedMemberIds, setSelectedMemberIds] = useState([]);
+    const [isConfirmed, setIsConfirmed] = useState(false);
+
+
 
     // Reset equal split result when amount or members change
     useEffect(() => {
-        setHasCalculatedEqual(false);
         setSaveStatus(null);
-    }, [amount, members.length]);
+        // If selection changes, results should be reset
+        if (isConfirmed) setIsConfirmed(false);
+    }, [amount, selectedMemberIds.length]);
 
     // Saving state
     const [isSaving, setIsSaving] = useState(false);
@@ -88,14 +113,17 @@ const SplitExpensePage = () => {
 
         async function loadMeetingData() {
             try {
-                const [detailResponse, membersResponse] = await Promise.all([
+                const [detailResponse, membersResponse, meetingsResponse] = await Promise.all([
                     getMeetingDetail(id),
                     getMeetingMembers(id),
+                    getMeetings(),
                 ]);
 
                 if (!isMounted) {
                     return;
                 }
+
+                setMyMeetings(Array.isArray(meetingsResponse) ? meetingsResponse : []);
 
                 const decoratedMembers = decorateMembers(
                     Array.isArray(membersResponse) ? membersResponse : [],
@@ -103,6 +131,7 @@ const SplitExpensePage = () => {
 
                 setMeetingName(detailResponse?.title || '모임');
                 setMembers(decoratedMembers);
+                setSelectedMemberIds(decoratedMembers.map(m => m.id));
                 setExemptMembers([]);
                 setRandomSplits([]);
             } catch (error) {
@@ -121,15 +150,59 @@ const SplitExpensePage = () => {
 
 
 
-    // Global Pricing Logic
-    const memberIds = useMemo(() => members.map((member) => member.id), [members]);
+    // Current active members for split
+    const activeMembers = useMemo(() => 
+        members.filter(m => selectedMemberIds.includes(m.id)), 
+    [members, selectedMemberIds]);
+
+    // --- Utilities ---
+
+    const generateRandomSplits = (total, count) => {
+        if (count <= 0) return [];
+        if (count === 1) return [total];
+        
+        // Generate n-1 random points
+        const points = [];
+        for (let i = 0; i < count - 1; i++) {
+            points.push(Math.random() * total);
+        }
+        points.sort((a, b) => a - b);
+        
+        let result = [];
+        let prev = 0;
+        for (let i = 0; i < count - 1; i++) {
+            let chunk = Math.floor(points[i] - prev);
+            // Snap to 100s for cleaner numbers
+            chunk = Math.round(chunk / 100) * 100;
+            result.push(chunk);
+            prev = points[i];
+        }
+        result.push(Math.max(0, total - result.reduce((a, b) => a + b, 0)));
+        
+        // Final adjustment to ensure it matches total exactly
+        const currentTotal = result.reduce((a, b) => a + b, 0);
+        const diff = total - currentTotal;
+        result[result.length - 1] += diff;
+        
+        return result.sort(() => Math.random() - 0.5); // Shuffle panel order
+    };
+
+    // Update panel amounts and member seats when amount or selection changes
+    useEffect(() => {
+        if (activeMembers.length > 0) {
+            setPanelAmounts(generateRandomSplits(amount, activeMembers.length));
+            setMemberPositions([...activeMembers].sort(() => Math.random() - 0.5).map(m => m.id));
+        }
+    }, [amount, activeMembers.length]);
 
     const getMemberDisplayAmount = (m) => {
+        if (!selectedMemberIds.includes(m.id)) return 0;
+
         if (splitMode === 'EQUAL') {
-            return members.length > 0 ? Math.floor(amount / members.length) : 0;
+            return activeMembers.length > 0 ? Math.floor(amount / activeMembers.length) : 0;
         }
         if (splitMode === 'RESCUE') {
-            const payingCount = members.length - exemptMembers.length;
+            const payingCount = activeMembers.length - exemptMembers.length;
             if (exemptMembers.includes(m.id)) return 0;
             return payingCount > 0 ? Math.floor(amount / payingCount) : 0;
         }
@@ -138,13 +211,13 @@ const SplitExpensePage = () => {
             const splitData = randomSplits.find(rs => rs.id === m.id);
             return splitData ? splitData.amount : 0;
         }
-        return m.amount; // default/random static fallback
+        return 0;
     };
 
     const MODES = [
-        { id: 'EQUAL', label: '균등 N빵', desc: '1/N으로 정확하게 나누기', icon: <Scale size={22} /> },
-        { id: 'RANDOM', label: '랜덤 N빵', desc: '운명에 맡기는 무작위 분배', icon: <Shuffle size={22} /> },
-        { id: 'RESCUE', label: 'N명 구제', desc: '정산에서 특정 인원 제외', icon: <LifeBuoy size={22} /> }
+        { id: 'EQUAL', label: '균등 N빵', desc: '선택 인원 공평하게 나누기', icon: <Scale size={22} /> },
+        { id: 'RANDOM', label: '랜덤 N빵', desc: '선택 인원 중 운명의 1인?', icon: <Shuffle size={22} /> },
+        { id: 'RESCUE', label: 'N명 구제', desc: '참여자 중 랜덤 면제하기', icon: <LifeBuoy size={22} /> }
     ];
 
     // --- Action Handlers ---
@@ -168,50 +241,65 @@ const SplitExpensePage = () => {
             setRotation(prev => prev + totalDegrees);
         }, 50);
 
-        // Random Split Calculation
-        let splits = [];
-        let remainingAmount = amount;
-        const minPercentage = 0.05; // 5% minimum
-
-        for (let i = 0; i < members.length - 1; i++) {
-            const maxPercentForThis = (remainingAmount / amount) - (minPercentage * (members.length - 1 - i));
-            let randomPercent = minPercentage + Math.random() * (maxPercentForThis - minPercentage);
-            // Bias slightly to avoid completely wild splits
-            randomPercent = Math.max(minPercentage, randomPercent * 0.8);
-
-            let chunk = Math.floor(amount * randomPercent);
-            // Snap to 100s for cleaner numbers
-            chunk = Math.round(chunk / 100) * 100;
-            if (chunk > remainingAmount) chunk = remainingAmount;
-
-            splits.push(chunk);
-            remainingAmount -= chunk;
-        }
-        // Last person gets the remainder
-        splits.push(remainingAmount);
-
         setTimeout(async () => {
             setIsSpinning(false);
             setSpinTransition('none');
-            const finalResults = members.map((m, i) => ({ id: m.id, name: m.name, avatar: m.avatar, amount: splits[i] }));
+
+            // --- REFACTORED RESULT CALCULATION ---
+            // N members at fixed positions: 0, 360/N, 720/N, ...
+            // The wheel has N panels with amounts P_0, P_1, ...
+            // When the wheel rotates by R degrees clockwise,
+            // the panel P_j at initial angle phi_j moves to (phi_j + R) mod 360.
+            // Member i is at fixed angle alpha_i = (i * 360) / N.
+            // We want to find which panel j is now at alpha_i.
+            // (phi_j + R) mod 360 = alpha_i  => phi_j = (alpha_i - R) mod 360.
+            // Since phi_j = (j * 360) / N, 
+            // j = ((alpha_i - R) / (360 / N)) mod N.
+            
+            const n = activeMembers.length;
+            const sliceAngle = 360 / n;
+            const normalizedRotation = rotation % 360;
+            
+            const finalResults = memberPositions.map((mid, i) => {
+                const memberAngle = i * sliceAngle;
+                // The formula remains panelIndex = floor((memberAngle - rotation) / sliceAngle)
+                let panelIndex = Math.floor(((memberAngle - normalizedRotation) % 360 + 360) % 360 / sliceAngle);
+                
+                const member = activeMembers.find(m => m.id === mid);
+                return {
+                    id: mid,
+                    name: member?.name,
+                    avatar: member?.avatar,
+                    amount: panelAmounts[panelIndex]
+                };
+            });
+
             setRandomSplits(finalResults);
             setTimeout(() => setShowParticles(false), 2000);
 
             // Automatic Save to Billing Status
             try {
                 setIsSaving(true);
-                await createSettlement(Number(id), {
-                    totalAmount: Number(amount),
-                    description: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
-                    type: 'RANDOM',
-                    title: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
-                    targetMemberIds: memberIds,
-                    memberAmounts: finalResults.map((member) => ({
-                        memberId: member.id,
-                        amount: member.amount,
-                    })),
-                    rescueMemberIds: null
-                });
+                
+                const isTestData = activeMembers.some(m => m.id >= 1000);
+                if (!isTestData) {
+                    await createSettlement(Number(id), {
+                        totalAmount: Number(amount),
+                        description: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
+                        type: 'RANDOM',
+                        title: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
+                        targetMemberIds: selectedMemberIds,
+                        memberAmounts: finalResults.map((member) => ({
+                            memberId: member.id,
+                            amount: member.amount,
+                        })),
+                        rescueMemberIds: null
+                    });
+                } else {
+                    // Simulate API delay for test data
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                }
+
                 setSaveStatus('success');
                 if (isMobile) {
                     setTimeout(() => setMobileActiveView('RESULTS'), 800);
@@ -225,32 +313,28 @@ const SplitExpensePage = () => {
         }, duration + 100); // duration + start delay
     };
 
-    const handleSendRequest = async () => {
-        if (isSaving || saveStatus === 'success' || members.length === 0 || amount <= 0) return;
+    const handleSendRequest = async (overrideRescueIds = null) => {
+        if (isSaving || saveStatus === 'success' || activeMembers.length === 0 || (amount <= 0 && splitMode !== 'RANDOM')) return;
         try {
             setIsSaving(true);
-            const results = members.map(m => ({
-                id: m.id,
-                name: m.name,
-                avatar: m.avatar,
-                amount: getMemberDisplayAmount(m)
-            }));
+            const currentExemptIds = overrideRescueIds || exemptMembers;
+            
+            const isTestData = activeMembers.some(m => m.id >= 1000);
+            if (!isTestData) {
+                await createSettlement(Number(id), {
+                    totalAmount: Number(amount),
+                    description: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
+                    type: splitMode,
+                    targetMemberIds: selectedMemberIds,
+                    title: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
+                    memberAmounts: null,
+                    rescueMemberIds: splitMode === 'RESCUE' ? currentExemptIds : null
+                });
+            } else {
+                // Simulate API delay for test data
+                await new Promise(resolve => setTimeout(resolve, 800));
+            }
 
-            await createSettlement(Number(id), {
-                totalAmount: Number(amount),
-                description: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
-                type: splitMode,
-                targetMemberIds: memberIds,
-                title: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
-                memberAmounts:
-                    splitMode === 'RANDOM'
-                        ? results.map((member) => ({
-                            memberId: member.id,
-                            amount: member.amount,
-                        }))
-                        : null,
-                rescueMemberIds: splitMode === 'RESCUE' ? exemptMembers : null
-            });
             setSaveStatus('success');
             if (isMobile) setMobileActiveView('RESULTS');
         } catch (err) {
@@ -261,15 +345,35 @@ const SplitExpensePage = () => {
         }
     };
 
-    const handleEqualSplit = () => {
-        setIsCalculatingEqual(true);
-        setHasCalculatedEqual(false);
+    const handleRandomRescue = async () => {
+        if (activeMembers.length === 0 || amount <= 0 || isSaving) return;
+        
+        // Ensure rescueCount is within bounds
+        const count = Math.min(Math.max(1, rescueCount), activeMembers.length - 1);
+        
+        // Shuffle active members
+        const shuffled = [...activeMembers].sort(() => 0.5 - Math.random());
+        
+        // Pick first N
+        const chosen = shuffled.slice(0, count).map(m => m.id);
+        setExemptMembers(chosen);
         setSaveStatus(null);
-        setTimeout(() => {
-            setIsCalculatingEqual(false);
-            setHasCalculatedEqual(true);
-        }, 1500);
+
+        // Immediately send request
+        await handleSendRequest(chosen);
     };
+
+    const toggleMemberSelection = (memberId) => {
+        setSelectedMemberIds(prev => 
+            prev.includes(memberId) ? prev.filter(id => id !== memberId) : [...prev, memberId]
+        );
+        // Clear previous results when selection changes
+        setRandomSplits([]);
+        setExemptMembers([]);
+        setSaveStatus(null);
+    };
+
+
 
     const toggleExemptStatus = (memberId) => {
         setExemptMembers((prev) =>
@@ -287,7 +391,16 @@ const SplitExpensePage = () => {
                     <button
                         key={mode.id}
                         className={`mode-card-btn ${isActive ? 'active' : ''}`}
-                        onClick={() => setSplitMode(mode.id)}
+                        onClick={() => {
+                            setSplitMode(mode.id);
+                            setIsConfirmed(false); 
+                            setSaveStatus(null);
+                            setRandomSplits([]);
+                            setExemptMembers([]);
+                            setRotation(0);
+                            setIsSpinning(false);
+                            if (isMobile) setMobileActiveView('HUB');
+                        }}
                     >
                         <div className="mode-icon">
                             {mode.icon}
@@ -302,136 +415,255 @@ const SplitExpensePage = () => {
         </div>
     );
 
-    const renderEqualHub = () => (
-        <div className="hub-container equal-hub">
-            <div className={`equal-animation-box ${isCalculatingEqual ? 'calculating' : ''}`}>
-                <div className="total-amount">₩ {amount.toLocaleString()}</div>
-                <div className="split-count">÷ {members.length}명</div>
-                {hasCalculatedEqual || isCalculatingEqual ? (
-                    <div className="result-amount">
-                        {isCalculatingEqual ? (
-                            <span className="pulsing">계산 중...</span>
-                        ) : (
-                            <>
-                                <span className="unit">₩</span>
-                                <span className="value"> {Math.floor(amount / members.length).toLocaleString()}</span>
-                                <span className="suffix"> 씩</span>
-                            </>
-                        )}
+    const renderMemberSelection = () => (
+        <div className="hub-container selection-hub">
+            <div className="rescue-stage">
+                <div className="rescue-header">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <h4>참여자 선택 ✅</h4>
+                        <button 
+                            onClick={handleLoadTestData}
+                            style={{ 
+                                fontSize: '0.7rem', 
+                                background: 'rgba(232, 108, 63, 0.1)', 
+                                color: '#E86C3F', 
+                                border: '1px dashed #E86C3F',
+                                borderRadius: '4px',
+                                padding: '2px 8px',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            테스트 데이터(30명)
+                        </button>
                     </div>
-                ) : (
-                    <div className="result-placeholder">
-                        <span className="placeholder-text">인원수만큼 똑같이 나누기</span>
-                    </div>
-                )}
-            </div>
-
-            {!hasCalculatedEqual || isCalculatingEqual ? (
-                <button
-                    className={`spin-cta-btn equal-btn ${isCalculatingEqual ? 'spinning' : ''}`}
-                    onClick={handleEqualSplit}
-                    disabled={isCalculatingEqual || isSaving}
-                >
-                    {isCalculatingEqual ? (
-                        <span className="pulsing">나누는 중...</span>
-                    ) : isSaving ? (
-                        <div className="btn-save-loading">
-                            <Loader2 className="animate-spin" size={20} />
-                            <span>저장 중...</span>
-                        </div>
-                    ) : (
-                        <span>공평하게 나누기</span>
-                    )}
-                </button>
-            ) : saveStatus === 'success' ? (
-                <div className="save-success-badge">
-                    <Check size={18} strokeWidth={4} />
-                    <span>정산 요청 완료!</span>
+                    <p>이번 정산에 함께할 멤버를 선택해주세요.</p>
                 </div>
-            ) : (
-                <button
-                    className="request-send-btn premium-gradient"
-                    onClick={handleSendRequest}
-                    disabled={isSaving}
-                >
-                    {isSaving ? (
-                        <>
-                            <Loader2 className="animate-spin" size={20} />
-                            <span>보내는 중...</span>
-                        </>
-                    ) : (
-                        <>
-                            <span>정산 요청 보내기</span>
-                            <ChevronRight size={20} strokeWidth={3} />
-                        </>
-                    )}
-                </button>
-            )}
+                <div className="rescue-member-list">
+                    {members.map((m) => {
+                        const isSelected = selectedMemberIds.includes(m.id);
+                        return (
+                            <button
+                                key={m.id}
+                                className={`rescue-member-btn ${isSelected ? 'selected' : 'unselected'}`}
+                                onClick={() => toggleMemberSelection(m.id)}
+                            >
+                                <div className="member-avatar-wrapper">
+                                    <Avatar src={m.avatar?.startsWith('http') ? m.avatar : null} name={m.avatar?.startsWith('http') ? m.name : (m.avatar || m.name)} size="sm" />
+                                </div>
+                                <div className="member-info">
+                                    <span className="member-name">{m.name}</span>
+                                    <span className="member-status">
+                                        {isSelected ? '참여 중' : '제외됨'}
+                                    </span>
+                                </div>
+                                <div className="member-action">
+                                    {isSelected ? <Check size={20} strokeWidth={3} color="#FF6B00" /> : <div className="empty-circle"></div>}
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+                <div className="rescue-action-footer">
+                    <button
+                        className="request-send-btn premium-gradient"
+                        onClick={() => setIsConfirmed(true)}
+                        disabled={selectedMemberIds.length === 0}
+                    >
+                        <span>{selectedMemberIds.length}명 선택 완료</span>
+                        <ChevronRight size={20} strokeWidth={3} />
+                    </button>
+                </div>
+            </div>
         </div>
     );
 
-    const renderRouletteHub = () => (
-        <div className="hub-container roulette-hub">
-            <div className="roulette-stage">
-                <div className="roulette-indicator"></div>
-                <div className="roulette-3d-frame">
-                    <div
-                        className={`roulette-wheel-inner ${isSpinning ? 'is-spinning' : ''}`}
-                        style={{
-                            transform: `rotate(${rotation}deg)`,
-                            transition: spinTransition,
-                            willChange: 'transform',
-                            position: 'relative',
-                            width: '100%',
-                            height: '100%'
-                        }}
-                    >
-                        {members.map((m, i) => (
-                            <div
-                                key={m.id}
-                                className="wheel-slice"
-                                style={{
-                                    '--slice-color': m.color,
-                                    transform: `rotate(${(i * 360) / members.length}deg)`
-                                }}
-                            >
-                                <div className="slice-content-wrapper">
-                                    <div className="member-avatar-box"><span className="emoji">{m.avatar}</span></div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <div className="wheel-glass-reflection"></div>
-                    <div className="wheel-axle">
-                        <div className="axle-icon">
-                            <img src={characterSitting} style={{ width: '100%', borderRadius: '50%' }} alt="" />
-                        </div>
-                    </div>
-                </div>
-                <div className="character-decor-left"><img src={charRouletteBlue} alt="" style={{ width: '80%' }} /></div>
-                <div className="character-decor-right"><img src={charRoulettePink} alt="" style={{ width: '88%' }} /></div>
-            </div>
-            <div className="hub-action-center" style={{ marginTop: '24px' }}>
-                {!randomSplits.length || isSpinning ? (
-                    <button className={`spin-cta-btn ${isSpinning ? 'spinning' : ''}`} onClick={handleSpinRoulette} disabled={isSpinning || isSaving}>
-                        {isSpinning ? <span className="pulsing">분배 중...</span> : isSaving ? (
-                            <div className="btn-save-loading">
-                                <Loader2 className="animate-spin" size={20} />
-                                <span>저장 중...</span>
-                            </div>
-                        ) : (
-                            <span>운명의 랜덤 분배하기</span>
-                        )}
+    const renderEqualHub = () => {
+        const perPerson = activeMembers.length > 0 ? Math.floor(amount / activeMembers.length) : 0;
+
+        return (
+            <div className="hub-container equal-hub">
+                {isConfirmed && (
+                    <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
+                        <ChevronLeft size={14} />
+                        <span>참여자 다시 선택</span>
                     </button>
-                ) : saveStatus === 'success' ? (
-                    <div className="save-success-badge roulette-badge">
+                )}
+                <div className="equal-animation-box">
+                    <div className="total-amount">₩ {amount.toLocaleString()}</div>
+                    <div className="split-count">÷ {activeMembers.length}명</div>
+                    {amount > 0 ? (
+                        <div className="result-amount">
+                            <span className="unit">₩</span>
+                            <span className="value"> {perPerson.toLocaleString()}</span>
+                            <span className="suffix"> 씩</span>
+                        </div>
+                    ) : (
+                        <div className="result-placeholder">
+                            <span className="placeholder-text">금액을 입력해주세요</span>
+                        </div>
+                    )}
+                </div>
+
+                {saveStatus === 'success' ? (
+                    <div className="save-success-badge">
                         <Check size={18} strokeWidth={4} />
                         <span>정산 요청 완료!</span>
                     </div>
-                ) : null}
+                ) : (
+                    <button
+                        className="request-send-btn premium-gradient"
+                        onClick={handleSendRequest}
+                        disabled={isSaving || amount <= 0 || activeMembers.length === 0}
+                    >
+                        {isSaving ? (
+                            <>
+                                <Loader2 className="animate-spin" size={20} />
+                                <span>보내는 중...</span>
+                            </>
+                        ) : (
+                            <>
+                                <span>정산 요청 보내기</span>
+                                <ChevronRight size={20} strokeWidth={3} />
+                            </>
+                        )}
+                    </button>
+                )}
             </div>
-        </div>
-    );
+        );
+    };
+
+    const renderRouletteHub = () => {
+        const n = activeMembers.length;
+        if (n === 0) return null;
+        
+        const sliceAngle = 360 / n;
+        const isHighDensity = n > 12;
+        const isVeryHighDensity = n > 20;
+
+        // Use n for gradient regardless of whether panelAmounts is sync'd yet
+        const gradientParts = Array.from({ length: n }).map((_, i) => {
+            const start = i * sliceAngle;
+            const end = (i + 1) * sliceAngle;
+            const color = i % 2 === 0 ? '#FFD8A8' : '#FFF9F6';
+            return `${color} ${start}deg ${end}deg`;
+        });
+        
+        const hubStyle = {
+            background: `conic-gradient(from ${-sliceAngle / 2}deg, ${gradientParts.join(', ')})`,
+            transform: `rotate(${rotation}deg)`,
+            transition: spinTransition
+        };
+
+        return (
+            <div className="hub-container roulette-hub">
+                {isConfirmed && (
+                    <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
+                        <ChevronLeft size={14} />
+                        <span>참여자 다시 선택</span>
+                    </button>
+                )}
+                
+                <div className="roulette-stage">
+                    <div className={`roulette-3d-frame ${saveStatus === 'success' ? 'fade-out' : ''}`}>
+                        <div 
+                            className={`roulette-wheel-inner ${isSpinning ? 'is-spinning' : ''}`}
+                            style={hubStyle}
+                        >
+                            {/* Panel Amounts */}
+                            {Array.from({ length: n }).map((_, i) => {
+                                const angle = i * sliceAngle;
+                                const amt = panelAmounts[i] || 0;
+                                return (
+                                    <div 
+                                        key={i}
+                                        className="wheel-slice-label-anchor"
+                                        style={{ transform: `rotate(${angle}deg)` }}
+                                    >
+                                        <div className="panel-amount">
+                                            {!isVeryHighDensity && amt > 0 && (
+                                                <>
+                                                    <span className="currency">₩</span>
+                                                    <span className="value">{amt.toLocaleString()}</span>
+                                                </>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <div className="wheel-axle">
+                            <div className="axle-center">
+                                <img src={charRoulettePink} alt="center" style={{ width: '40px', height: '40px', objectFit: 'contain' }} />
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Member Avatars positioned outside */}
+                    <div className={`roulette-member-points ${isHighDensity ? 'high-density' : ''} ${isVeryHighDensity ? 'very-high-density' : ''} ${saveStatus === 'success' ? 'fade-out' : ''}`}>
+                        {memberPositions.map((mid, i) => {
+                            const member = activeMembers.find(m => m.id === mid);
+                            if (!member) return null;
+                            const angle = i * sliceAngle;
+                            
+                            return (
+                                <div 
+                                    key={mid}
+                                    className="member-pointer-wrapper"
+                                    style={{ transform: `rotate(${angle}deg)` }}
+                                >
+                                    <div className="member-pointer-node" style={{ '--angle': `${angle}deg` }}>
+                                        <div className="pointer-avatar">
+                                            <Avatar src={member.avatar?.startsWith('http') ? member.avatar : null} name={member.avatar?.startsWith('http') ? member.name : (member.avatar || member.name)} size={isVeryHighDensity ? "xs" : (isHighDensity ? "sm" : "md")} />
+                                        </div>
+                                        {!isHighDensity && (
+                                            <div className="pointer-name">{member.name}</div>
+                                        )}
+                                        <div className="pointer-arrow">▼</div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    {/* My Result Highlight */}
+                    <div className={`my-result-highlight ${saveStatus === 'success' ? 'show' : ''}`}>
+                        <span className="highlight-label">나의 정산 금액</span>
+                        <div className="highlight-amount">
+                            ₩ {(() => {
+                                const targetId = user?.id || members[0]?.id;
+                                const myResult = randomSplits.find(rs => String(rs.id) === String(targetId));
+                                return (myResult?.amount || 0).toLocaleString();
+                            })()}
+                        </div>
+                    </div>
+
+                    <div className={`character-decor-left ${saveStatus === 'success' ? 'slide-out' : ''}`}>
+                        <img src={charRouletteBlue} alt="decoration" />
+                    </div>
+                    <div className={`character-decor-right ${saveStatus === 'success' ? 'slide-out' : ''}`}>
+                        <img src={charRoulettePink} alt="decoration" />
+                    </div>
+                </div>
+
+                <div className="hub-action-center">
+                    {!randomSplits.length || isSpinning ? (
+                        <button 
+                            className={`spin-cta-btn ${isSpinning ? 'spinning' : ''}`}
+                            onClick={handleSpinRoulette}
+                            disabled={isSpinning || amount <= 0}
+                        >
+                            {isSpinning ? '행운의 분배 중...' : '룰렛 돌리기 🎡'}
+                        </button>
+                    ) : saveStatus === 'success' ? (
+                        <div className="save-success-badge roulette-badge">
+                            <Check size={18} strokeWidth={4} />
+                            <span>정산 요청 완료!</span>
+                        </div>
+                    ) : null}
+                </div>
+            </div>
+        );
+    };
 
     const renderUnifiedResults = () => {
         const isRandom = splitMode === 'RANDOM';
@@ -453,50 +685,54 @@ const SplitExpensePage = () => {
                 )}
                 <div className={`sophisticated-results-list ${isSpinning ? 'spinning-suspense' : ''}`}>
                     {members.map((m, index) => {
-                        const splitAmount = getMemberDisplayAmount(m);
-                        const percentage = amount > 0 ? Math.round((splitAmount / amount) * 100) : 0;
+                        const isSelected = selectedMemberIds.includes(m.id); // Changed from m.memberId to m.id
+                        const splitAmount = isSelected ? getMemberDisplayAmount(m) : 0;
+                        const percentage = (isSelected && amount > 0) ? Math.round((splitAmount / amount) * 100) : 0;
                         const isHighWeight = percentage >= 40;
                         const isPlaceholder =
                             (isRandom && !hasRandomResults && !isSpinning) ||
-                            (splitMode === 'EQUAL' && !hasCalculatedEqual && !isCalculatingEqual) ||
+                            (splitMode === 'EQUAL' && amount <= 0) ||
                             (splitMode === 'RESCUE' && saveStatus !== 'success');
 
+
                         return (
-                            <div key={m.id} className={`premium-result-card ${isPlaceholder ? 'placeholder' : ''}`} style={{ animationDelay: `${index * 0.1}s` }}>
+                            <div
+                                key={m.id} // Changed from m.memberId to m.id
+                                className={`premium-result-card ${!isSelected ? 'unselected-member' : (amount === 0 ? 'placeholder' : '')}`}
+                                style={{ animationDelay: `${index * 0.05}s` }}
+                            >
                                 <div className="card-top-row">
                                     <div className="member-profile">
                                         <div className="avatar-frame">
-                                            <span className="emoji">{m.avatar}</span>
+                                            <Avatar src={m.avatar?.startsWith('http') ? m.avatar : null} name={m.avatar?.startsWith('http') ? m.name : (m.avatar || m.name)} size="md" />
                                         </div>
                                         <div className="name-box">
-                                            <span className="member-name">{m.name}</span>
+                                            <span className="member-name">{m.name}</span> {/* Changed from m.memberName to m.name */}
                                             <span className="member-contribution">
-                                                {isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`}
+                                                {!isSelected ? '이번 정산 제외' : (splitMode === 'RESCUE' && exemptMembers.includes(m.id) ? '면제 🎉' : (isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`))}
                                             </span>
                                         </div>
                                     </div>
                                     <div className="amount-display">
-                                        {isPlaceholder ? (
+                                        {isPlaceholder && isSelected ? (
                                             <span className="amount-value placeholder">₩ ?????</span>
-                                        ) : splitAmount > 0 ? (
-                                            <span className={`amount-value ${isHighWeight ? 'danger' : ''}`}>
-                                                ₩{splitAmount.toLocaleString()}
-                                            </span>
                                         ) : (
-                                            <span className="amount-value exempt">면제 🎉</span>
+                                            <span className={`amount-value ${!isSelected ? 'excluded' : (splitAmount > (amount / activeMembers.length) * 1.5 ? 'danger' : (splitAmount === 0 && isSelected ? 'exempt' : ''))}`}>
+                                                {isSelected ? `₩ ${splitAmount.toLocaleString()}` : '₩ 0'}
+                                            </span>
                                         )}
                                     </div>
                                 </div>
-                                <div className="card-bottom-row">
+                                {isSelected && (
                                     <div className="premium-bar-track">
                                         <div
-                                            className={`premium-bar-fill ${isHighWeight ? 'danger' : ''} ${isPlaceholder ? 'placeholder' : ''}`}
-                                            style={{ width: isPlaceholder ? '5%' : `${Math.max(percentage, 2)}%` }}
+                                            className={`premium-bar-fill ${isSelected && splitAmount >= amount * 0.5 ? 'danger' : ''}`}
+                                            style={{ width: `${percentage}%` }}
                                         >
                                             <div className="glow-effect"></div>
                                         </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         );
                     })}
@@ -506,83 +742,131 @@ const SplitExpensePage = () => {
     };
 
     const renderRescueHub = () => {
-        const payingMembersCount = members.length - exemptMembers.length;
+        const payingMembersCount = activeMembers.length - exemptMembers.length;
         const amountPerPerson = payingMembersCount > 0 ? Math.floor(amount / payingMembersCount) : 0;
+
+        // Preview calculation for pre-selection state
+        const previewPayingCount = activeMembers.length - (Number(rescueCount) || 0);
+        const previewAmountPerPerson = previewPayingCount > 0 ? Math.floor(amount / previewPayingCount) : amount;
 
         return (
             <div className="hub-container rescue-hub">
+                {isConfirmed && (
+                    <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
+                        <ChevronLeft size={14} />
+                        <span>참여자 다시 선택</span>
+                    </button>
+                )}
                 <div className="rescue-stage">
                     <div className="rescue-header">
-                        <h4>구제할 멤버 선택 🛟</h4>
-                        <p>정산에서 제외할 멤버를 눌러주세요.</p>
-                    </div>
-
-                    <div className="rescue-member-list">
-                        {members.map((m) => {
-                            const isExempt = exemptMembers.includes(m.id);
-                            return (
-                                <button
-                                    key={m.id}
-                                    className={`rescue-member-btn ${isExempt ? 'exempt' : ''}`}
-                                    onClick={() => toggleExemptStatus(m.id)}
-                                >
-                                    <div className="member-avatar-wrapper">
-                                        <div className="member-avatar">{m.avatar}</div>
-                                    </div>
-                                    <div className="member-info">
-                                        <span className="member-name">{m.name}</span>
-                                        <span className="member-status">
-                                            {isExempt ? '면제 (₩ 0)' : `₩ ${amountPerPerson.toLocaleString()}`}
-                                        </span>
-                                    </div>
-                                    <div className="member-action">
-                                        {isExempt ? <Check size={20} strokeWidth={3} /> : <div className="empty-circle"></div>}
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <div className="rescue-summary-box">
-                        <div className="summary-row">
-                            <span>남은 결제 인원</span>
-                            <strong>{payingMembersCount}명</strong>
-                        </div>
-                        <div className="summary-row total">
-                            <span>1인당 부담금</span>
-                            <strong className="final-amount">₩ {amountPerPerson.toLocaleString()}</strong>
-                        </div>
-                    </div>
-
-                    <div className="rescue-action-footer">
-                        {saveStatus === 'success' && !isMobile ? (
-                            <div className="save-success-badge">
-                                <Check size={18} strokeWidth={4} />
-                                <span>정산 요청 완료!</span>
-                            </div>
+                        {saveStatus === 'success' ? (
+                            <>
+                                <h4>구제 결과 확인! 🛟</h4>
+                                <p className="rescue-result-summary">
+                                    나머지 인원 1인당 <strong>₩ {amountPerPerson.toLocaleString()}</strong> 정산
+                                </p>
+                            </>
                         ) : (
-                            <button
-                                className={`request-send-btn premium-gradient ${isSaving ? 'disabled' : ''}`}
-                                onClick={() => {
-                                    if (isMobile) setMobileActiveView('RESULTS');
-                                    handleSendRequest();
-                                }}
-                                disabled={isSaving || payingMembersCount === 0 || saveStatus === 'success'}
-                            >
-                                {isSaving ? (
-                                    <>
-                                        <Loader2 className="animate-spin" size={20} />
-                                        <span>보내는 중...</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span>정산 요청 보내기</span>
-                                        <ChevronRight size={20} strokeWidth={3} />
-                                    </>
-                                )}
-                            </button>
+                            <>
+                                <h4>N명 랜덤 구제 🛟</h4>
+                                <p>몇 명을 정산에서 면제할까요?</p>
+                            </>
                         )}
                     </div>
+
+                    {saveStatus === 'success' ? (
+                        <div className="rescue-post-selection">
+                            <div className="rescue-member-list result-view">
+                                {activeMembers.filter(m => exemptMembers.includes(m.id)).map((m) => {
+                                    return (
+                                        <div
+                                            key={m.id}
+                                            className="rescue-member-btn result-item exempt"
+                                        >
+                                            <div className="member-avatar-wrapper">
+                                                <Avatar src={m.avatar?.startsWith('http') ? m.avatar : null} name={m.avatar?.startsWith('http') ? m.name : (m.avatar || m.name)} size="sm" />
+                                            </div>
+                                            <div className="member-info">
+                                                <span className="member-name">{m.name}</span>
+                                                <div className="member-status">
+                                                    <span className="exempt-badge">🛟 면제 확정!</span>
+                                                </div>
+                                            </div>
+                                            <div className="member-action-minimal">
+                                                <Check size={18} strokeWidth={4} color="#E86C3F" />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="rescue-pre-selection">
+                            <div className="rescue-card-unified">
+                                <div className="rescue-random-input-box">
+                                    <div className="rescue-count-stepper">
+                                        <button className="stepper-btn" onClick={() => setRescueCount(prev => Math.max(1, prev - 1))} disabled={activeMembers.length < 2}>
+                                            <Minus size={18} />
+                                        </button>
+                                        <div className="input-group">
+                                            <input 
+                                                type="number" 
+                                                className="rescue-count-input"
+                                                value={rescueCount}
+                                                disabled={activeMembers.length < 2}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    if (val === '') {
+                                                        setRescueCount(''); 
+                                                    } else {
+                                                        const num = parseInt(val, 10);
+                                                        setRescueCount(Math.min(activeMembers.length - 1, Math.max(1, num)));
+                                                    }
+                                                    setSaveStatus(null);
+                                                }}
+                                                onBlur={() => {
+                                                    if (rescueCount === '' || isNaN(rescueCount)) {
+                                                        setRescueCount(1);
+                                                    }
+                                                }}
+                                            />
+                                            <span className="input-suffix">명</span>
+                                        </div>
+                                        <button className="stepper-btn" onClick={() => setRescueCount(prev => Math.min(activeMembers.length - 1, prev + 1))} disabled={activeMembers.length < 2}>
+                                            <Plus size={18} />
+                                        </button>
+                                    </div>
+                                    <button 
+                                        className="rescue-random-btn" 
+                                        onClick={handleRandomRescue} 
+                                        disabled={isSaving || activeMembers.length < 2}
+                                    >
+                                        {isSaving ? <Loader2 className="animate-spin" size={18} /> : <Shuffle size={18} />}
+                                        {isSaving ? '보내는 중...' : '랜덤 선택'}
+                                    </button>
+                                </div>
+
+                                <div className="divider-full"></div>
+
+                                <div className="amount-preview-card-section">
+                                    {activeMembers.length < 2 ? (
+                                        <div className="member-count-warning">
+                                            <AlertCircle size={16} />
+                                            <span>랜덤 구제는 2명 이상 참여시 가능합니다.</span>
+                                        </div>
+                                    ) : (
+                                        <div className="amount-preview-content">
+                                            <span className="label">1인당 예상 정산 금액</span>
+                                            <div className="value-row">
+                                                <span className="amount">₩ {previewAmountPerPerson.toLocaleString()}</span>
+                                                <span className="condition">({rescueCount}명 면제 시)</span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -592,6 +876,8 @@ const SplitExpensePage = () => {
         const showMobileResults = isMobile && mobileActiveView === 'RESULTS';
 
         const renderCurrentHub = () => {
+            if (!isConfirmed) return renderMemberSelection();
+
             switch (splitMode) {
                 case 'EQUAL': return renderEqualHub();
                 case 'RESCUE': return renderRescueHub();
@@ -611,7 +897,6 @@ const SplitExpensePage = () => {
                                 setMobileActiveView('HUB');
                                 setSaveStatus(null);
                                 setRandomSplits([]);
-                                setHasCalculatedEqual(false);
                             }}>
                                 <ChevronLeft size={18} />
                                 <span>뒤로가기</span>
@@ -652,10 +937,17 @@ const SplitExpensePage = () => {
                     />
                     <Edit3 className="edit-icon" size={24} strokeWidth={2.5} />
                 </div>
-                <div className="avatars-row">
-                    {members.map(m => (
-                        <div key={m.id} className="mini-avatar"><span>{m.avatar}</span></div>
+                <div className="summary-avatars">
+                    {activeMembers.slice(0, 5).map(m => (
+                        <div key={m.id} className="mini-avatar-wrapper" title={m.name}>
+                            <Avatar src={m.avatar?.startsWith('http') ? m.avatar : null} name={m.avatar?.startsWith('http') ? m.name : (m.avatar || m.name)} size="sm" stacked />
+                        </div>
                     ))}
+                    {activeMembers.length > 5 && (
+                        <div className="mini-avatar-more" style={{ color: 'white', background: 'rgba(0,0,0,0.3)', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', marginLeft: '-12px', position: 'relative', border: '2px solid white', zIndex: 10 }}>
+                            +{activeMembers.length - 5}
+                        </div>
+                    )}
                 </div>
             </div>
         </div>
@@ -673,12 +965,12 @@ const SplitExpensePage = () => {
             <header className="mobile-header">
                 <div className="header-title-area">
                     <span className="header-group-name">
-                        한강 나들이 모임 <ChevronDown size={20} color="white" />
+                        {meetingName} <ChevronDown size={20} color="white" />
                     </span>
                 </div>
                 <div className="header-actions">
                     <NotificationDropdown iconColor="white" />
-                    <GroupContextMenu iconColor="white" groupId={id || 1} groupName="한강 나들이 모임" extraActions={extraActions} />
+                    <GroupContextMenu iconColor="white" groupId={id} groupName={meetingName} extraActions={extraActions} />
                 </div>
             </header>
 
@@ -703,9 +995,16 @@ const SplitExpensePage = () => {
                         <Edit3 size={20} color="white" className="edit-icon" />
                     </div>
                     <div className="summary-avatars">
-                        {members.map(m => (
-                            <div key={m.id} className="mini-avatar"><span>{m.avatar}</span></div>
+                        {activeMembers.slice(0, 5).map(m => (
+                            <div key={m.id} className="mini-avatar-wrapper" title={m.name}>
+                                <Avatar src={m.avatar?.startsWith('http') ? m.avatar : null} name={m.avatar?.startsWith('http') ? m.name : (m.avatar || m.name)} size="sm" stacked />
+                            </div>
                         ))}
+                        {activeMembers.length > 5 && (
+                            <div className="mini-avatar-more" style={{ color: 'white', background: 'rgba(255,255,255,0.2)', borderRadius: '50%', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', marginLeft: '-15px', position: 'relative', border: '2px solid rgba(255,255,255,0.4)', zIndex: 10 }}>
+                                +{activeMembers.length - 5}
+                            </div>
+                        )}
                     </div>
                 </div>
             </section>
@@ -727,7 +1026,7 @@ const SplitExpensePage = () => {
             <header className="detail-header web-only-flex">
                 <div className="header-actions">
                     <NotificationDropdown />
-                    <GroupContextMenu groupId={id || 1} groupName="한강 나들이 모임" extraActions={extraActions} />
+                    <GroupContextMenu groupId={id} groupName={meetingName} extraActions={extraActions} />
                 </div>
             </header>
 
@@ -737,7 +1036,7 @@ const SplitExpensePage = () => {
                         <div className="title-group-container" style={{ position: 'relative' }}>
                             <div className="title-group" onClick={() => setIsGroupModalOpen(!isGroupModalOpen)} style={{ cursor: 'pointer' }}>
                                 <h1 className="header-title">
-                                    <span className="header-title-text">한강 나들이 모임</span>
+                                    <span className="header-title-text">{meetingName}</span>
                                     {isGroupModalOpen ? <ChevronUp size={20} className="chevron-down-icon" /> : <ChevronDown size={20} className="chevron-down-icon" />}
                                 </h1>
                             </div>
@@ -764,27 +1063,24 @@ const SplitExpensePage = () => {
 
     const renderGroupDropdown = () => {
         if (!isGroupModalOpen) return null;
-
-        const mockGroups = [
-            { id: 1, name: '한강 나들이 모임' },
-            { id: 2, name: '동창회' },
-            { id: 3, name: '우리 가족' }
-        ];
+        const currentId = Number(id);
 
         return (
             <>
                 <div className="dropdown-overlay" onClick={() => setIsGroupModalOpen(false)} />
                 <div className="group-dropdown-menu">
-                    {mockGroups.map(group => (
+                    {myMeetings.length === 0 ? (
+                        <div style={{ padding: '12px 20px', fontSize: '0.875rem', color: '#999', textAlign: 'center' }}>가입된 모임이 없습니다.</div>
+                    ) : myMeetings.map(group => (
                         <div
-                            key={group.id}
-                            className={`dropdown-item ${group.id === 1 ? 'active' : ''}`}
+                            key={group.meetingId}
+                            className={`dropdown-item ${group.meetingId === currentId ? 'active' : ''}`}
                             onClick={() => {
-                                if (group.id !== 1) navigate(`/groups/${group.id}`);
+                                if (group.meetingId !== currentId) navigate(`/groups/${group.meetingId}/split`);
                                 setIsGroupModalOpen(false);
                             }}
                         >
-                            {group.name}
+                            {group.title}
                         </div>
                     ))}
                 </div>
