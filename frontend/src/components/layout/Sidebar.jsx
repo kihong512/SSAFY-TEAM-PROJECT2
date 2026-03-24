@@ -6,8 +6,20 @@ const Sidebar = () => {
     const { id } = useParams();
     const location = useLocation();
 
-    // Derive groupId from params or URL path
-    const groupId = id || location.pathname.split('/')[2] || localStorage.getItem('lastViewedGroupId') || '1';
+    // Robust parameter extraction for group IDs
+    const queryParams = new URL(document.location).searchParams;
+    let pathGroupId = id;
+
+    if (!pathGroupId) {
+        const pathParts = location.pathname.split('/');
+        if (pathParts[1] === 'groups' && pathParts[2] && !isNaN(Number(pathParts[2]))) {
+            pathGroupId = pathParts[2];
+        } else if (queryParams.has('groupId') && !isNaN(Number(queryParams.get('groupId')))) {
+            pathGroupId = queryParams.get('groupId');
+        }
+    }
+
+    const groupId = pathGroupId || localStorage.getItem('lastViewedGroupId') || '1';
 
     const navItems = [
         { name: '홈', path: '/groups', icon: <Home size={20} /> },
