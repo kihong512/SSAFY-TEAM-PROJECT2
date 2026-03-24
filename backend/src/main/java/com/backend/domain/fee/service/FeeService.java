@@ -6,10 +6,7 @@ import com.backend.domain.fee.dto.request.SettlementRequest;
 import com.backend.domain.fee.dto.response.FeeStatusItem;
 import com.backend.domain.fee.dto.response.MemberAmount;
 import com.backend.domain.fee.dto.response.SettlementResponse;
-import com.backend.domain.fee.entity.FeeEvent;
-import com.backend.domain.fee.entity.FeeStatus;
-import com.backend.domain.fee.entity.FeeType;
-import com.backend.domain.fee.entity.MemberFee;
+import com.backend.domain.fee.entity.*;
 import com.backend.domain.fee.repository.FeeEventRepository;
 import com.backend.domain.fee.repository.MemberFeeRepository;
 import com.backend.domain.meeting.entity.Meeting;
@@ -146,6 +143,8 @@ public class FeeService {
         if (updated == 0) {
             throw new BusinessException(ErrorCode.FEE_ALREADY_PROCESSING);
         }
+        // DB와 영속성 컨텍스트 동기화 (Entity 상태 수동 업데이트)
+        memberFee.markAsProcessing();
 
         // 4. SSAFY API 이체 호출 (트랜잭션 밖에서 수행)
         SsafyApiClient.TransferResult transferResult;
@@ -179,8 +178,38 @@ public class FeeService {
             );
         } catch (Exception e) {
             log.error("로컬 DB 저장 실패(SSAFY 이체는 성공): {}", e.getMessage());
-            feeTransactionService.saveFailedTransaction(memberFee, transferResult, e.getMessage());
+            String requestData = String.format("출금계좌: %s, 입금계좌: %s, 금액: %d", 
+                    withdrawalAccount.getAccountNo(), depositAccount.getAccountNo(), memberFee.getAmount());
+            feeTransactionService.saveFailedTransaction(memberFee, transferResult, requestData, e.getMessage());
             throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "이체는 성공했으나 상태 반영에 실패했습니다. 곧 자동 복구됩니다.");
+        }
+
+        // 6. 전체 정산 자동 종료 체크 (트리거)
+        checkAndCompleteEvent(feeEventId, meetingId, caller.getMeeting().getTitle());
+    }
+
+    private void checkAndCompleteEvent(Long feeEventId, Long meetingId, String meetingTitle) {
+        boolean hasPending = memberFeeRepository.existsByFeeEventFeeEventIdAndStatus(feeEventId, FeeStatus.PENDING);
+        if (!hasPending) {
+            FeeEvent feeEvent = feeEventRepository.findById(feeEventId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.FEE_EVENT_NOT_FOUND));
+            
+            if (feeEvent.getStatus() != FeeEventStatus.COMPLETED) {
+                feeEvent.complete();
+                log.info("모든 멤버 납부 완료 - 정산 이벤트 자동 종료: feeEventId={}", feeEventId);
+                
+                // 모든 멤버에게 정산 완료 알림 발송
+                notificationService.sendBulk(
+                        meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
+                                .stream()
+                                .map(member -> member.getUser().getUserId())
+                                .toList(),
+                        "SETTLEMENT",
+                        "정산 완료",
+                        meetingTitle + " 정산이 자동으로 완료되었습니다.",
+                        "/meeting/" + meetingId + "/settlement"
+                );
+            }
         }
     }
 

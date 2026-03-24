@@ -71,13 +71,14 @@ public class SsafyApiClient {
     }
 
     public TransferResult transfer(String userKey, String withdrawalAccountNo, String depositBankCode, String depositAccountNo, Long amount, String transactionSummary) {
-        JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader("updateDemandDepositAccountTransfer", userKey, Map.of(
-                "withdrawalAccountNo", withdrawalAccountNo,
-                "depositBankCode", depositBankCode,
-                "depositAccountNo", depositAccountNo,
-                "transactionBalance", amount,
-                "transactionSummary", transactionSummary
-        )));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("withdrawalAccountNo", withdrawalAccountNo != null ? withdrawalAccountNo : "");
+        body.put("depositBankCode", depositBankCode != null ? depositBankCode : "001");
+        body.put("depositAccountNo", depositAccountNo != null ? depositAccountNo : "");
+        body.put("transactionBalance", amount != null ? amount : 0L);
+        body.put("transactionSummary", transactionSummary != null ? transactionSummary : "");
+
+        JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader("updateDemandDepositAccountTransfer", userKey, body));
         JsonNode rec = getRecNode(root);
         return new TransferResult(
                 firstText(rec, "transactionUniqueNo", "Header.institutionTransactionUniqueNo"),
@@ -266,18 +267,19 @@ public class SsafyApiClient {
 
     private Map<String, Object> withHeader(String apiName, String userKey, Map<String, Object> body) {
         LocalDateTime now = LocalDateTime.now();
+        Map<String, Object> header = new LinkedHashMap<>();
+        header.put("apiName", apiName);
+        header.put("transmissionDate", now.format(DATE_FORMAT));
+        header.put("transmissionTime", now.format(TIME_FORMAT));
+        header.put("institutionCode", "00100");
+        header.put("fintechAppNo", "001");
+        header.put("apiServiceCode", apiName);
+        header.put("institutionTransactionUniqueNo", generateInstitutionTransactionUniqueNo(now));
+        header.put("apiKey", ssafyProperties.apiKey());
+        header.put("userKey", userKey != null ? userKey : "");
+
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("Header", Map.of(
-                "apiName", apiName,
-                "transmissionDate", now.format(DATE_FORMAT),
-                "transmissionTime", now.format(TIME_FORMAT),
-                "institutionCode", "00100",
-                "fintechAppNo", "001",
-                "apiServiceCode", apiName,
-                "institutionTransactionUniqueNo", generateInstitutionTransactionUniqueNo(now),
-                "apiKey", ssafyProperties.apiKey(),
-                "userKey", userKey
-        ));
+        payload.put("Header", header);
         payload.putAll(body);
         return payload;
     }

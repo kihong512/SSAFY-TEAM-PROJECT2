@@ -241,6 +241,41 @@ class FeeServiceTest {
     }
 
     @Test
+    @DisplayName("정산의 마지막 멤버가 납부하면 정산 이벤트가 자동으로 COMPLETED 상태가 된다.")
+    void 마지막_멤버_납부_시_정산_이벤트_자동_종료_테스트() {
+        // 준비
+        Long meetingId = 1L;
+        Long feeEventId = 100L;
+        Long memberId = 2L;
+        User memberUser = DomainFixtures.user(memberId);
+        
+        Account ownerAccount = DomainFixtures.account(1L, DomainFixtures.user(1L));
+        Meeting meeting = DomainFixtures.meeting(meetingId, ownerAccount);
+        
+        MeetingMember memberMembership = DomainFixtures.meetingMember(20L, meeting, memberUser, MeetingRole.MEMBER);
+        FeeEvent feeEvent = DomainFixtures.feeEvent(feeEventId, meeting, FeeType.EQUAL);
+        MemberFee memberFee = DomainFixtures.memberFee(10L, feeEvent, memberMembership, 10_000L);
+
+        when(meetingService.getMembership(memberId, meetingId)).thenReturn(memberMembership);
+        when(memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)).thenReturn(Optional.of(memberFee));
+        when(accountRepository.findByAccountNoAndStatus(anyString(), eq("ACTIVE"))).thenReturn(Optional.of(DomainFixtures.account(10L, memberUser)));
+        when(memberFeeRepository.markAsProcessing(10L)).thenReturn(1);
+        when(ssafyApiClient.transfer(anyString(), anyString(), anyString(), anyString(), anyLong(), anyString()))
+                .thenReturn(new SsafyApiClient.TransferResult("TX-123", "20240320", "150000", 10000L, 90000L, "테스트"));
+
+        // 미납자 조회 시 false 반환 (마지막 멤버임)
+        when(memberFeeRepository.existsByFeeEventFeeEventIdAndStatus(feeEventId, FeeStatus.PENDING)).thenReturn(false);
+        when(feeEventRepository.findById(feeEventId)).thenReturn(Optional.of(feeEvent));
+
+        // 실행
+        feeService.completeMember(memberId, meetingId, feeEventId, memberId, "1234567890");
+
+        // 검증
+        assertThat(feeEvent.getStatus()).isEqualTo(com.backend.domain.fee.entity.FeeEventStatus.COMPLETED);
+        verify(notificationService).sendBulk(any(), eq("SETTLEMENT"), anyString(), anyString(), anyString());
+    }
+
+    @Test
     @DisplayName("출금 계좌가 없으면 정산 완료 처리가 불가능하다.")
     void 실제_회비납부는_계좌가_없으면_실패해야한다() {
         // 준비: 계좌가 없는 멤버로 설정한다.

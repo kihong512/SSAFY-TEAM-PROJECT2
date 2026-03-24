@@ -115,10 +115,11 @@ public class FeeTransactionService {
     }
 
     @Transactional
-    public void saveFailedTransaction(MemberFee memberFee, SsafyApiClient.TransferResult result, String error) {
+    public void saveFailedTransaction(MemberFee memberFee, SsafyApiClient.TransferResult result, String requestData, String error) {
         failedTransactionRepository.save(FailedTransaction.builder()
                 .transactionType("TRANSFER")
-                .ssafyResponse(result.toString())
+                .ssafyResponse(result != null ? result.toString() : "N/A")
+                .requestData(requestData != null ? requestData : "N/A")
                 .errorMessage(error)
                 .build());
     }
