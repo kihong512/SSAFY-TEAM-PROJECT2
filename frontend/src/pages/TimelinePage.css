@@ -112,12 +112,43 @@
 }
 
 .timeline-dropdown-item {
-    padding: 14px 20px;
+    padding: 12px 16px;
     font-size: 1.05rem;
     font-weight: 600;
     color: #4B5563;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.dropdown-item-title {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dropdown-map-btn {
+    background: #F3F4F6;
+    border: none;
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6B7280;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.dropdown-map-btn:hover {
+    background: #E5E7EB;
+    color: #111827;
+    transform: scale(1.05);
 }
 
 .timeline-dropdown-item:hover {
@@ -129,6 +160,12 @@
     color: #E2886E;
     background-color: #FEF4ED;
     font-weight: 700;
+}
+
+.timeline-dropdown-item.active .dropdown-map-btn {
+    background: white;
+    color: #E2886E;
+    box-shadow: 0 2px 4px rgba(226, 136, 110, 0.1);
 }
 
 .timeline-edit-btn {

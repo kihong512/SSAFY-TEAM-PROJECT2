@@ -1022,11 +1022,11 @@ const TimelinePage = () => {
                                     <div className="timeline-dropdown-menu">
                                         {meetings.map((meeting) => (
                                             <div
-                                                key={meeting.meetingId}
-                                                className={`timeline-dropdown-item ${meeting.meetingId === selectedMeetingId ? 'active' : ''
+                                                key={meeting.meetingId || meeting.id}
+                                                className={`timeline-dropdown-item ${Number(meeting.meetingId || meeting.id) === Number(selectedMeetingId) ? 'active' : ''
                                                     }`}
                                                 onClick={() => {
-                                                    setSelectedMeetingId(meeting.meetingId);
+                                                    setSelectedMeetingId(meeting.meetingId || meeting.id);
                                                     setIsGroupDropdownOpen(false);
                                                 }}
                                             >
