@@ -75,7 +75,10 @@ public enum ErrorCode {
 
     SSAFY_API_ERROR("SSAFY_001", HttpStatus.BAD_GATEWAY, "SSAFY API 호출 중 오류가 발생했습니다."),
     SSAFY_TIMEOUT("SSAFY_002", HttpStatus.GATEWAY_TIMEOUT, "SSAFY API 응답 시간이 초과되었습니다."),
-    LOCAL_SAVE_FAILED("SSAFY_003", HttpStatus.INTERNAL_SERVER_ERROR, "외부 거래 성공 후 로컬 저장에 실패했습니다.");
+    LOCAL_SAVE_FAILED("SSAFY_003", HttpStatus.INTERNAL_SERVER_ERROR, "외부 거래 성공 후 로컬 저장에 실패했습니다."),
+
+    AI_IMAGE_REQUIRED("AI_001", HttpStatus.BAD_REQUEST, "사진을 1장 이상 업로드해야 합니다."),
+    AI_API_ERROR("AI_002", HttpStatus.BAD_GATEWAY, "AI 분석 중 오류가 발생했습니다.");
 
     private final String code;
     private final HttpStatus httpStatus;
