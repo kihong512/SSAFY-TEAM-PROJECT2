@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useParams, useLocation } from 'react-router-dom';
-import { Home, AlignLeft, PieChart, User, PlusSquare, Wallet, Shield } from 'lucide-react';
+import { Home, AlignLeft, PieChart, User, LayoutDashboard, Wallet, Shield } from 'lucide-react';
 
 const Sidebar = () => {
     const { id } = useParams();
@@ -11,7 +11,7 @@ const Sidebar = () => {
 
     const navItems = [
         { name: '홈', path: '/groups', icon: <Home size={20} /> },
-        { name: '모임 생성', path: '/create', icon: <PlusSquare size={20} /> },
+        { name: '대쉬보드', path: `/groups/${groupId}`, icon: <LayoutDashboard size={20} /> },
         { name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
         { name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
         { name: 'N빵하기', path: `/groups/${groupId}/split`, icon: <PieChart size={20} /> },
