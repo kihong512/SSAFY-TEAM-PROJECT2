@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TimelineMapPage from './TimelineMapPage';
@@ -31,7 +31,11 @@ function createDeferred() {
     return { promise, resolve, reject };
 }
 
-function createMockKakao() {
+function createMockKakao({ mountOverlays = false } = {}) {
+    const state = {
+        mapInstances: [],
+    };
+
     class LatLng {
         constructor(lat, lng) {
             this.lat = lat;
@@ -58,25 +62,24 @@ function createMockKakao() {
     }
 
     class Map {
-        constructor(_, options) {
+        constructor(container, options) {
+            this.container = container;
             this.center = options.center;
             this.level = options.level;
+            this.setLevel = vi.fn((level) => {
+                this.level = level;
+            });
+            this.setCenter = vi.fn((center) => {
+                this.center = center;
+            });
+            this.setBounds = vi.fn((bounds) => {
+                this.bounds = bounds;
+            });
+            state.mapInstances.push(this);
         }
 
         getLevel() {
             return this.level;
-        }
-
-        setLevel(level) {
-            this.level = level;
-        }
-
-        setCenter(center) {
-            this.center = center;
-        }
-
-        setBounds(bounds) {
-            this.bounds = bounds;
         }
 
         relayout() {}
@@ -89,7 +92,26 @@ function createMockKakao() {
     }
 
     class CustomOverlay {
-        setMap() {}
+        constructor(options) {
+            this.content = options.content;
+            this.map = null;
+        }
+
+        setMap(map) {
+            if (
+                this.map?.container &&
+                this.content instanceof HTMLElement &&
+                this.content.parentNode === this.map.container
+            ) {
+                this.content.remove();
+            }
+
+            this.map = map;
+
+            if (mountOverlays && map?.container && this.content instanceof HTMLElement) {
+                map.container.appendChild(this.content);
+            }
+        }
     }
 
     class Polyline {
@@ -97,6 +119,7 @@ function createMockKakao() {
     }
 
     return {
+        __state: state,
         maps: {
             Map,
             LatLng,
@@ -234,5 +257,90 @@ describe('TimelineMapPage', () => {
 
         expect(screen.queryByText('표시할 타임라인이 없습니다.')).not.toBeInTheDocument();
         expect(getTimelinePosts).not.toHaveBeenCalled();
+    });
+
+    it('클러스터 핀을 누르면 포함된 핀들의 중앙으로 이동하면서 확대한다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 10,
+                authorId: 1,
+                authorName: '김싸피',
+                title: '광안리 산책',
+                postDate: '2026-03-18T13:20:00',
+                roadAddress: '부산 수영구 광안해변로 219',
+                address: '부산 수영구 광안해변로 219',
+                content: '바다 보면서 산책했어요.',
+                spentAmount: 15000,
+                latitude: 35.1,
+                longitude: 129.1,
+                images: [],
+                hashtags: ['#봄'],
+                comments: [],
+            },
+            {
+                postId: 11,
+                authorId: 2,
+                authorName: '이싸피',
+                title: '카페 수다',
+                postDate: '2026-03-18T15:00:00',
+                roadAddress: '부산 해운대구 달맞이길 12',
+                address: '부산 해운대구 달맞이길 12',
+                content: '디저트가 맛있었어요.',
+                spentAmount: 22000,
+                latitude: 35.3,
+                longitude: 129.3,
+                images: [],
+                hashtags: ['#카페'],
+                comments: [],
+            },
+        ]);
+
+        const kakao = createMockKakao({ mountOverlays: true });
+        loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(kakao.__state.mapInstances).toHaveLength(1);
+        });
+
+        const clusterBubble = await waitFor(() => {
+            const element = document.querySelector('.timeline-map-marker-bubble.is-cluster');
+            expect(element).not.toBeNull();
+            return element;
+        });
+
+        fireEvent.pointerUp(clusterBubble, {
+            button: 0,
+            pointerType: 'mouse',
+        });
+
+        await waitFor(() => {
+            expect(kakao.__state.mapInstances[0].setCenter).toHaveBeenCalled();
+            expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledWith(7);
+        });
+
+        const lastCenterCall =
+            kakao.__state.mapInstances[0].setCenter.mock.calls[
+                kakao.__state.mapInstances[0].setCenter.mock.calls.length - 1
+            ][0];
+
+        expect(lastCenterCall.getLat()).toBeCloseTo(35.2);
+        expect(lastCenterCall.getLng()).toBeCloseTo(129.2);
     });
 });

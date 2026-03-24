@@ -346,6 +346,29 @@ function createRouteSegments(entries) {
     }));
 }
 
+function getEntriesCenter(entries) {
+    if (entries.length === 0) {
+        return null;
+    }
+
+    let minLat = entries[0].location.lat;
+    let maxLat = entries[0].location.lat;
+    let minLng = entries[0].location.lng;
+    let maxLng = entries[0].location.lng;
+
+    entries.forEach((entry) => {
+        minLat = Math.min(minLat, entry.location.lat);
+        maxLat = Math.max(maxLat, entry.location.lat);
+        minLng = Math.min(minLng, entry.location.lng);
+        maxLng = Math.max(maxLng, entry.location.lng);
+    });
+
+    return {
+        lat: (minLat + maxLat) / 2,
+        lng: (minLng + maxLng) / 2,
+    };
+}
+
 function clampNumber(value, min, max) {
     return Math.min(Math.max(value, min), max);
 }
@@ -745,11 +768,12 @@ const TimelineMapPage = () => {
             return;
         }
 
-        const allTargetSinglesVisible = pendingClusterZoom.entryIds.every((entryId) =>
-            renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
+        const targetEntries = visibleEntries.filter((entry) =>
+            pendingClusterZoom.entryIds.includes(entry.id),
         );
+        const targetCenter = getEntriesCenter(targetEntries);
 
-        if (allTargetSinglesVisible || mapInstance.getLevel() <= 1) {
+        if (!targetCenter) {
             const frameId = window.requestAnimationFrame(() => {
                 setPendingClusterZoom(null);
             });
@@ -759,12 +783,25 @@ const TimelineMapPage = () => {
             };
         }
 
-        mapInstance.setLevel(Math.max(mapInstance.getLevel() - 1, 1), {
-            anchor: new kakaoMapsApi.LatLng(
-                pendingClusterZoom.anchor.lat,
-                pendingClusterZoom.anchor.lng,
-            ),
-        });
+        const targetPosition = new kakaoMapsApi.LatLng(targetCenter.lat, targetCenter.lng);
+        const allTargetSinglesVisible = pendingClusterZoom.entryIds.every((entryId) =>
+            renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
+        );
+
+        if (allTargetSinglesVisible || mapInstance.getLevel() <= 1) {
+            mapInstance.setCenter(targetPosition);
+
+            const frameId = window.requestAnimationFrame(() => {
+                setPendingClusterZoom(null);
+            });
+
+            return () => {
+                window.cancelAnimationFrame(frameId);
+            };
+        }
+
+        mapInstance.setCenter(targetPosition);
+        mapInstance.setLevel(Math.max(mapInstance.getLevel() - 1, 1));
         return undefined;
     }, [isMapReady, kakaoMapsApi, mapInstance, pendingClusterZoom, renderedGroups]);
 
@@ -868,10 +905,6 @@ const TimelineMapPage = () => {
                               onZoomIn: () => {
                                   setPendingClusterZoom({
                                       entryIds: group.entries.map((entry) => entry.id),
-                                      anchor: {
-                                          lat: group.position.getLat(),
-                                          lng: group.position.getLng(),
-                                      },
                                   });
                                   setSelectedEntryId(null);
                               },
