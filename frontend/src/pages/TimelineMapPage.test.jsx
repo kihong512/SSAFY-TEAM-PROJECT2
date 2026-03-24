@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import TimelineMapPage from './TimelineMapPage';
 import { getTimelinePosts } from '../api/timeline';
@@ -218,6 +218,47 @@ describe('TimelineMapPage', () => {
 
         expect(screen.getByText('검색 결과')).toBeInTheDocument();
         expect(screen.getByText('지도를 불러오지 못했습니다.')).toBeInTheDocument();
+        expect(screen.getByText('타임라인')).toBeInTheDocument();
+    });
+
+    it('대시보드에서 진입하면 좌측 상단 버튼을 대시보드로 보여준다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([]);
+        loadKakaoMapsSdk.mockRejectedValueOnce(new Error('지도를 불러오지 못했습니다.'));
+
+        render(
+            <MemoryRouter
+                initialEntries={[
+                    {
+                        pathname: '/timeline/map',
+                        search: '?groupId=1',
+                        state: {
+                            backLabel: '대시보드',
+                            backPath: '/groups/1',
+                        },
+                    },
+                ]}
+            >
+                <Routes>
+                    <Route path="/timeline/map" element={<TimelineMapPage />} />
+                    <Route path="/groups/:id" element={<div>대시보드 도착</div>} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('대시보드')).toBeInTheDocument();
+        });
     });
 
     it('초기 로딩 중에는 빈 상태 대신 로딩 상태를 보여준다', async () => {

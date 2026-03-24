@@ -562,6 +562,8 @@ const TimelineMapPage = () => {
         : undefined;
     const isFilterPanelCollapsed = normalizedSheetSnap === 'collapsed';
     const isFilterPanelExpanded = normalizedSheetSnap === 'expanded';
+    const backButtonLabel = location.state?.backLabel || '타임라인';
+    const backButtonPath = location.state?.backPath || '/timeline';
 
     const updateSearchParams = useCallback(
         (mutator) => {
@@ -1248,10 +1250,10 @@ const TimelineMapPage = () => {
                     <button
                         type="button"
                         className="timeline-map-back-button"
-                        onClick={() => navigate('/timeline')}
+                        onClick={() => navigate(backButtonPath)}
                     >
                         <ArrowLeft size={18} />
-                        <span>타임라인</span>
+                        <span>{backButtonLabel}</span>
                     </button>
 
                     <div

@@ -394,7 +394,18 @@ const GroupDetailPage = () => {
                                 <Receipt size={24} className="action-icon" />
                                 <span>소비 내역</span>
                             </Link>
-                            <button className="action-card-btn" type="button" onClick={() => navigate(`/timeline/map?groupId=${id}`)}>
+                            <button
+                                className="action-card-btn"
+                                type="button"
+                                onClick={() =>
+                                    navigate(`/timeline/map?groupId=${id}`, {
+                                        state: {
+                                            backLabel: '대시보드',
+                                            backPath: `/groups/${id}`,
+                                        },
+                                    })
+                                }
+                            >
                                 <MapPin size={24} className="action-icon" />
                                 <span>지도 보기</span>
                             </button>
@@ -404,7 +415,18 @@ const GroupDetailPage = () => {
                     <Card className="dashboard-widget map-widget desktop-only" padding="none">
                         <div className="widget-header custom-map-header">
                             <h3>지도</h3>
-                            <button className="text-btn" type="button" onClick={() => navigate(`/timeline/map?groupId=${id}`)}>
+                            <button
+                                className="text-btn"
+                                type="button"
+                                onClick={() =>
+                                    navigate(`/timeline/map?groupId=${id}`, {
+                                        state: {
+                                            backLabel: '대시보드',
+                                            backPath: `/groups/${id}`,
+                                        },
+                                    })
+                                }
+                            >
                                 더 보기 <ArrowRight size={16} />
                             </button>
                         </div>

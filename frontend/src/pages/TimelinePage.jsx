@@ -1058,7 +1058,14 @@ const TimelinePage = () => {
                             <button
                                 className="header-map-btn"
                                 type="button"
-                                onClick={() => navigate(`/timeline/map?${timelineMapQuery}`)}
+                                onClick={() =>
+                                    navigate(`/timeline/map?${timelineMapQuery}`, {
+                                        state: {
+                                            backLabel: '타임라인',
+                                            backPath: '/timeline',
+                                        },
+                                    })
+                                }
                             >
                                 <MapPin size={18} />
                                 <span>지도</span>
@@ -1069,7 +1076,14 @@ const TimelinePage = () => {
                     <div className="header-actions mobile-only-flex">
                         <button
                             className="icon-btn-sm timeline-map-mobile-btn"
-                            onClick={() => navigate(`/timeline/map?${timelineMapQuery}`)}
+                            onClick={() =>
+                                navigate(`/timeline/map?${timelineMapQuery}`, {
+                                    state: {
+                                        backLabel: '타임라인',
+                                        backPath: '/timeline',
+                                    },
+                                })
+                            }
                         >
                             <MapPin size={18} />
                         </button>
@@ -1239,6 +1253,8 @@ const TimelinePage = () => {
                                                                             event.stopPropagation();
                                                                             navigate(`/timeline/map?${timelineMapQuery}`, {
                                                                                 state: {
+                                                                                    backLabel: '타임라인',
+                                                                                    backPath: '/timeline',
                                                                                     targetId: item.id,
                                                                                     location: item.location,
                                                                                 },
