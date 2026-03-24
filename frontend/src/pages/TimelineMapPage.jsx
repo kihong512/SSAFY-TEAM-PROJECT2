@@ -25,6 +25,7 @@ const MOBILE_SHEET_COLLAPSED_HEIGHT = 56;
 const MOBILE_SHEET_DEFAULT_TARGET_HEIGHT = 360;
 const MOBILE_SHEET_TOP_GAP = 12;
 const ROUTE_COLORS = ['#f47f52', '#2f7cf6', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444'];
+const ENTRY_FOCUS_LEVEL = 4;
 
 function hasValidLocation(entry) {
     return Number.isFinite(entry.location?.lat) && Number.isFinite(entry.location?.lng);
@@ -178,13 +179,22 @@ function clusterTimelineEntries(entries, map, kakaoMaps) {
     });
 }
 
-function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
+function createMarkerPinContent({ isSelected = false, isCluster = false } = {}) {
     const root = document.createElement('div');
-    root.className = `timeline-map-marker${isSelected ? ' is-selected' : ''}`;
+    root.className = `timeline-map-marker is-pin-layer${isSelected ? ' is-selected' : ''}${
+        isCluster ? ' is-cluster' : ''
+    }`;
 
     const pin = document.createElement('span');
     pin.className = 'timeline-map-marker-pin';
     root.appendChild(pin);
+
+    return root;
+}
+
+function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
+    const root = document.createElement('div');
+    root.className = `timeline-map-marker is-bubble-layer${isSelected ? ' is-selected' : ''}`;
 
     const bubble = document.createElement('div');
     bubble.className = 'timeline-map-marker-bubble';
@@ -284,11 +294,7 @@ function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
 
 function createClusterContent(cluster, { onZoomIn }) {
     const root = document.createElement('div');
-    root.className = 'timeline-map-marker is-cluster';
-
-    const pin = document.createElement('span');
-    pin.className = 'timeline-map-marker-pin';
-    root.appendChild(pin);
+    root.className = 'timeline-map-marker is-cluster is-bubble-layer';
 
     const bubble = document.createElement('div');
     bubble.className = 'timeline-map-marker-bubble is-cluster';
@@ -346,6 +352,43 @@ function createRouteSegments(entries) {
     }));
 }
 
+function getEntriesCenter(entries) {
+    if (entries.length === 0) {
+        return null;
+    }
+
+    let minLat = entries[0].location.lat;
+    let maxLat = entries[0].location.lat;
+    let minLng = entries[0].location.lng;
+    let maxLng = entries[0].location.lng;
+
+    entries.forEach((entry) => {
+        minLat = Math.min(minLat, entry.location.lat);
+        maxLat = Math.max(maxLat, entry.location.lat);
+        minLng = Math.min(minLng, entry.location.lng);
+        maxLng = Math.max(maxLng, entry.location.lng);
+    });
+
+    return {
+        lat: (minLat + maxLat) / 2,
+        lng: (minLng + maxLng) / 2,
+    };
+}
+
+function getMarkerOverlayZIndex(position, isSelected) {
+    const lat = typeof position?.getLat === 'function' ? position.getLat() : position?.lat ?? 0;
+    const baseZIndex = Math.round((90 - lat) * 1000);
+
+    return isSelected ? baseZIndex + 200000 : baseZIndex + 100000;
+}
+
+function getMarkerPinOverlayZIndex(position, isSelected) {
+    const lat = typeof position?.getLat === 'function' ? position.getLat() : position?.lat ?? 0;
+    const baseZIndex = Math.round((90 - lat) * 1000);
+
+    return isSelected ? baseZIndex + 50000 : baseZIndex;
+}
+
 function clampNumber(value, min, max) {
     return Math.min(Math.max(value, min), max);
 }
@@ -371,6 +414,8 @@ const TimelineMapPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const {
+        errorMessage: meetingErrorMessage,
+        isLoading: isMeetingQueryLoading,
         searchParams,
         setSearchParams,
         selectedMeetingId,
@@ -424,6 +469,23 @@ const TimelineMapPage = () => {
         let isMounted = true;
 
         async function loadEntries() {
+            if (isMeetingQueryLoading) {
+                if (isMounted) {
+                    setIsEntriesLoading(true);
+                    setEntriesErrorMessage('');
+                }
+                return;
+            }
+
+            if (meetingErrorMessage) {
+                if (isMounted) {
+                    setEntries([]);
+                    setIsEntriesLoading(false);
+                    setEntriesErrorMessage(meetingErrorMessage);
+                }
+                return;
+            }
+
             if (!selectedMeetingId) {
                 if (isMounted) {
                     setEntries([]);
@@ -463,7 +525,7 @@ const TimelineMapPage = () => {
         return () => {
             isMounted = false;
         };
-    }, [selectedMeetingId]);
+    }, [isMeetingQueryLoading, meetingErrorMessage, selectedMeetingId]);
 
     const startDate = searchParams.get('startDate') ?? '';
     const endDate = searchParams.get('endDate') ?? '';
@@ -610,6 +672,37 @@ const TimelineMapPage = () => {
 
     const hasActiveFilters = selectedHashtags.length > 0 || startDate || endDate;
     const hasActiveDateFilters = Boolean(startDate || endDate);
+    const resultCountLabel = isEntriesLoading
+        ? '타임라인 불러오는 중'
+        : `${filteredTimelineEntries.length}개 타임라인`;
+    const entryListStatusMessage = !selectedMeetingId
+        ? '표시할 타임라인이 없습니다.'
+        : '조건에 맞는 타임라인이 없습니다.';
+    const floatingStateMessage = mapError
+        ? mapError
+        : entriesErrorMessage
+            ? entriesErrorMessage
+            : !isMapReady
+                ? '지도를 불러오는 중입니다.'
+                : isEntriesLoading
+                    ? '타임라인을 불러오는 중입니다.'
+                    : '';
+    const shouldShowFloatingState = Boolean(floatingStateMessage);
+    const shouldShowFloatingErrorState = Boolean(mapError || entriesErrorMessage);
+    const shouldShowMapEmptyState =
+        !shouldShowFloatingState && isMapReady && visibleEntries.length === 0;
+
+    const handleEntryCardClick = useCallback((entry) => {
+        if (!hasValidLocation(entry)) {
+            return;
+        }
+
+        setSelectedEntryId(entry.id);
+        setPendingClusterZoom({
+            entryIds: [entry.id],
+            targetLevel: ENTRY_FOCUS_LEVEL,
+        });
+    }, []);
 
     const renderedGroups = useMemo(() => {
         const viewportVersion = mapViewportVersion;
@@ -707,11 +800,12 @@ const TimelineMapPage = () => {
             return;
         }
 
-        const allTargetSinglesVisible = pendingClusterZoom.entryIds.every((entryId) =>
-            renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
+        const targetEntries = visibleEntries.filter((entry) =>
+            pendingClusterZoom.entryIds.includes(entry.id),
         );
+        const targetCenter = getEntriesCenter(targetEntries);
 
-        if (allTargetSinglesVisible || mapInstance.getLevel() <= 1) {
+        if (!targetCenter) {
             const frameId = window.requestAnimationFrame(() => {
                 setPendingClusterZoom(null);
             });
@@ -721,14 +815,47 @@ const TimelineMapPage = () => {
             };
         }
 
-        mapInstance.setLevel(Math.max(mapInstance.getLevel() - 1, 1), {
-            anchor: new kakaoMapsApi.LatLng(
-                pendingClusterZoom.anchor.lat,
-                pendingClusterZoom.anchor.lng,
-            ),
-        });
+        const targetPosition = new kakaoMapsApi.LatLng(targetCenter.lat, targetCenter.lng);
+        const allTargetSinglesVisible = pendingClusterZoom.entryIds.every((entryId) =>
+            renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
+        );
+        const hasTargetLevel = Number.isInteger(pendingClusterZoom.targetLevel);
+        const hasReachedTargetLevel = hasTargetLevel
+            ? mapInstance.getLevel() <= pendingClusterZoom.targetLevel
+            : false;
+
+        if ((allTargetSinglesVisible && hasReachedTargetLevel) || mapInstance.getLevel() <= 1) {
+            mapInstance.setCenter(targetPosition);
+
+            const frameId = window.requestAnimationFrame(() => {
+                setPendingClusterZoom(null);
+            });
+
+            return () => {
+                window.cancelAnimationFrame(frameId);
+            };
+        }
+
+        if (allTargetSinglesVisible && !hasTargetLevel) {
+            mapInstance.setCenter(targetPosition);
+
+            const frameId = window.requestAnimationFrame(() => {
+                setPendingClusterZoom(null);
+            });
+
+            return () => {
+                window.cancelAnimationFrame(frameId);
+            };
+        }
+
+        const nextLevel = allTargetSinglesVisible && hasTargetLevel
+            ? Math.max(mapInstance.getLevel() - 1, pendingClusterZoom.targetLevel)
+            : Math.max(mapInstance.getLevel() - 1, 1);
+
+        mapInstance.setCenter(targetPosition);
+        mapInstance.setLevel(nextLevel);
         return undefined;
-    }, [isMapReady, kakaoMapsApi, mapInstance, pendingClusterZoom, renderedGroups]);
+    }, [isMapReady, kakaoMapsApi, mapInstance, pendingClusterZoom, renderedGroups, visibleEntries]);
 
     useEffect(() => {
         if (!isMapReady || !mapInstance || !kakaoMapsApi) {
@@ -816,30 +943,43 @@ const TimelineMapPage = () => {
             const position =
                 group.position ??
                 new kakaoMapsApi.LatLng(group.entry.location.lat, group.entry.location.lng);
+            const isSelectedSingle =
+                group.type === 'single' && activeSelectedEntryId === group.entry.id;
+
+            const pinOverlay = new kakaoMapsApi.CustomOverlay({
+                position,
+                clickable: false,
+                xAnchor: 0.5,
+                yAnchor: 1,
+                zIndex: getMarkerPinOverlayZIndex(position, isSelectedSingle),
+                content: createMarkerPinContent({
+                    isSelected: isSelectedSingle,
+                    isCluster: group.type === 'cluster',
+                }),
+            });
+
+            pinOverlay.setMap(mapInstance);
+            markerOverlaysRef.current.push(pinOverlay);
 
             const overlay = new kakaoMapsApi.CustomOverlay({
                 position,
                 clickable: true,
                 xAnchor: 0.5,
                 yAnchor: 1,
-                zIndex:
-                    group.type === 'single' && activeSelectedEntryId === group.entry.id ? 30 : 12,
+                zIndex: getMarkerOverlayZIndex(position, isSelectedSingle),
                 content:
                     group.type === 'cluster'
                         ? createClusterContent(group, {
                               onZoomIn: () => {
                                   setPendingClusterZoom({
                                       entryIds: group.entries.map((entry) => entry.id),
-                                      anchor: {
-                                          lat: group.position.getLat(),
-                                          lng: group.position.getLng(),
-                                      },
+                                      targetLevel: null,
                                   });
                                   setSelectedEntryId(null);
                               },
                           })
                         : createMarkerContent(group.entry, {
-                              isSelected: activeSelectedEntryId === group.entry.id,
+                              isSelected: isSelectedSingle,
                               onSelect: () => setSelectedEntryId(group.entry.id),
                               onClose: () => setSelectedEntryId(null),
                           }),
@@ -1289,55 +1429,61 @@ const TimelineMapPage = () => {
                         onPointerCancel={handleFilterPanelPointerEnd}
                     >
                         <strong className="timeline-map-results-sheet-title">검색 결과</strong>
-                        <span className="timeline-map-results-sheet-meta">
-                            {filteredTimelineEntries.length}개 타임라인
-                        </span>
+                        <span className="timeline-map-results-sheet-meta">{resultCountLabel}</span>
                     </button>
 
                     <div className="timeline-map-entry-list">
-                        {filteredTimelineEntries.map((entry) => {
-                            const isMappable = hasValidLocation(entry);
-                            const isActive = activeSelectedEntryId === entry.id;
+                        {isEntriesLoading ? (
+                            <div className="timeline-map-entry-status" role="status">
+                                타임라인을 불러오는 중입니다.
+                            </div>
+                        ) : entriesErrorMessage ? (
+                            <div className="timeline-map-entry-status is-error" role="alert">
+                                {entriesErrorMessage}
+                            </div>
+                        ) : filteredTimelineEntries.length === 0 ? (
+                            <div className="timeline-map-entry-status">{entryListStatusMessage}</div>
+                        ) : (
+                            filteredTimelineEntries.map((entry) => {
+                                const isMappable = hasValidLocation(entry);
+                                const isActive = activeSelectedEntryId === entry.id;
 
-                            return (
-                                <button
-                                    key={entry.id}
-                                    type="button"
-                                    className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
-                                        !isMappable ? ' is-unmapped' : ''
-                                    }`}
-                                    onClick={() => {
-                                        if (isMappable) {
-                                            setSelectedEntryId(entry.id);
-                                        }
-                                    }}
-                                >
-                                    <div className="timeline-map-entry-thumb">
-                                        {entry.images?.[0] ? (
-                                            <img src={entry.images[0]} alt={entry.title} />
-                                        ) : (
-                                            <span>{entry.title?.slice(0, 1) || 'T'}</span>
-                                        )}
-                                    </div>
-                                    <div className="timeline-map-entry-body">
-                                        <strong>{entry.title}</strong>
-                                        <span>
-                                            {entry.date} {entry.time}
+                                return (
+                                    <button
+                                        key={entry.id}
+                                        type="button"
+                                        className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
+                                            !isMappable ? ' is-unmapped' : ''
+                                        }`}
+                                        onClick={() => handleEntryCardClick(entry)}
+                                    >
+                                        <div className="timeline-map-entry-thumb">
+                                            {entry.images?.[0] ? (
+                                                <img src={entry.images[0]} alt={entry.title} />
+                                            ) : (
+                                                <span>{entry.title?.slice(0, 1) || 'T'}</span>
+                                            )}
+                                        </div>
+                                        <div className="timeline-map-entry-body">
+                                            <strong>{entry.title}</strong>
+                                            <span>
+                                                {entry.date} {entry.time}
+                                            </span>
+                                            <span>
+                                                {getShortTimelineAddress(entry.displayAddress || entry.address) ||
+                                                    '위치 정보 없음'}
+                                            </span>
+                                        </div>
+                                        <span className="timeline-map-entry-state">
+                                            {isMappable ? '지도 보기' : '위치 없음'}
                                         </span>
-                                        <span>
-                                            {getShortTimelineAddress(entry.displayAddress || entry.address) ||
-                                                '위치 정보 없음'}
-                                        </span>
-                                    </div>
-                                    <span className="timeline-map-entry-state">
-                                        {isMappable ? '지도 보기' : '위치 없음'}
-                                    </span>
-                                </button>
-                            );
-                        })}
+                                    </button>
+                                );
+                            })
+                        )}
                     </div>
 
-                    {hiddenLocationCount > 0 && (
+                    {hiddenLocationCount > 0 && !isEntriesLoading && (
                         <p className="timeline-map-filter-note">
                             좌표가 없는 게시글 {hiddenLocationCount}개는 지도와 경로에서 제외됩니다.
                         </p>
@@ -1345,19 +1491,17 @@ const TimelineMapPage = () => {
                 </div>
             </section>
 
-            {!isMapReady && !mapError && (
-                <div className="timeline-map-floating-state">
-                    <p>지도를 불러오는 중입니다.</p>
+            {shouldShowFloatingState && (
+                <div
+                    className={`timeline-map-floating-state${
+                        shouldShowFloatingErrorState ? ' is-error' : ''
+                    }`}
+                >
+                    <p>{floatingStateMessage}</p>
                 </div>
             )}
 
-            {mapError && (
-                <div className="timeline-map-floating-state is-error">
-                    <p>{mapError}</p>
-                </div>
-            )}
-
-            {isMapReady && visibleEntries.length === 0 && !mapError && (
+            {shouldShowMapEmptyState && (
                 <div className="timeline-map-empty-state">
                     <div className="timeline-map-empty-icon">
                         <MapPin size={22} />

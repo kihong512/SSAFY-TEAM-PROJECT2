@@ -23,6 +23,11 @@
 
 .transaction-filters {
     margin-bottom: 24px;
+    margin-top: 10px;
+    max-width: 460px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
 }
 
 .category-chip-row {
@@ -33,6 +38,10 @@
     margin-bottom: 16px;
     -ms-overflow-style: none;
     scrollbar-width: none;
+    max-width: 460px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
 }
 
 .category-chip-row::-webkit-scrollbar {
@@ -61,7 +70,7 @@
     color: white;
 }
 
-.empty-state {
+.expense-empty-state {
     padding: 28px 20px;
     border-radius: 18px;
     background: white;
@@ -84,6 +93,12 @@
     margin-left: -8px;
     border-radius: 8px;
     transition: all 0.2s ease;
+}
+
+.type-selector-header span {
+    font-size: 16px;
+    font-weight: 800;
+    color: #1A1A1A;
 }
 
 .type-selector-header:hover {
@@ -244,10 +259,16 @@
 }
 
 
+.calendar-header {
+    margin-bottom: 12px;
+}
+
 .month-selector {
     display: flex;
     align-items: center;
     gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 16px;
 }
 
 .calendar-month {
@@ -325,7 +346,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 4px;
+    width: 32px;
+    height: 32px;
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
     border-radius: 50%;
     transition: background-color 0.2s;
 }
@@ -345,30 +370,14 @@
     font-size: 12px;
     font-weight: 600;
     color: #BBB;
-    padding-bottom: 2px;
 }
 
 .grid-day-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    position: relative;
     padding: 4px 0;
     cursor: pointer;
-    transition: transform 0.1s ease;
-}
-
-.grid-day-item:active {
-    transform: scale(0.9);
-}
-
-.grid-day-item.disabled {
-    cursor: default;
-    opacity: 0.5;
-}
-
-.grid-day-item.disabled:active {
-    transform: none;
 }
 
 .date-circle {
@@ -379,7 +388,6 @@
     justify-content: center;
     font-size: 12px;
     font-weight: 600;
-    color: #444;
     border-radius: 50%;
 }
 
@@ -391,50 +399,26 @@
 .grid-day-item.selected:not(.today) .date-circle {
     background-color: #E6F3EA;
     color: var(--color-primary);
-    font-weight: 800;
 }
 
 .daily-amounts-box {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1px;
     margin-top: 2px;
     min-height: 24px;
 }
 
 .daily-expense {
-    font-size: 10.5px;
+    font-size: 10px;
     color: #444;
     font-weight: 700;
-    line-height: 1.2;
 }
 
 .daily-income {
-    font-size: 11px;
+    font-size: 10px;
     color: #2A8C57;
     font-weight: 700;
-    line-height: 1.2;
-}
-
-.grid-empty {
-    height: 44px;
-}
-
-@media (min-width: 1024px) {
-    .calendar-grid {
-        gap: 4px 2px;
-    }
-
-    .date-circle {
-        width: 28px;
-        height: 28px;
-        font-size: 13.5px;
-    }
-
-    .daily-amounts-box {
-        min-height: 20px;
-    }
 }
 
 .category-insights {
@@ -604,8 +588,13 @@
     .summary-card {
         border-radius: 20px;
         margin: 0;
-        padding: 16px 18px;
-        box-shadow: 0 8px 24px rgba(31, 110, 67, 0.25);
+        padding: 25px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        min-height: 220px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
     }
 }
 
@@ -813,6 +802,14 @@
     display: none !important;
 }
 
+.expense-list {
+    display: flex;
+    flex-direction: column;
+    max-width: 460px;
+    margin: 0 auto;
+    width: 100%;
+}
+
 .expense-group {
     margin-top: 12px;
     margin-bottom: 4px;
@@ -841,9 +838,9 @@
 }
 
 .icon-box {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;

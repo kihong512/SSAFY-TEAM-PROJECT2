@@ -365,12 +365,9 @@ const TransferHistoryPage = () => {
 
                                 <div className="th-card-bottom-group">
                                     <div className="th-card-period-label">
-                                        {`${currentYear}년 ${currentMonth}월 총 이체 금액`}
+                                        잔액
                                     </div>
-                                    <div className="th-card-balance">₩ {totalOutAmount}</div>
-                                    <div className="th-card-balance-label">
-                                        통장 잔액: ₩ {formatNumber(selectedAccount?.accountBalance || 0)}
-                                    </div>
+                                    <div className="th-card-balance">₩ {formatNumber(selectedAccount?.accountBalance || 0)}</div>
                                 </div>
 
                                 <img src={cardImg} alt="" className="th-card-deco" />
@@ -397,14 +394,11 @@ const TransferHistoryPage = () => {
                                 </div>
                             </div>
                             <div className="th-summary-title">
-                                {`${currentYear}년 ${currentMonth}월 총 이체 금액`}
+                                내 통장 잔액
                             </div>
                             <div className="th-summary-amount">
                                 <span>₩ </span>
-                                {totalOutAmount}
-                            </div>
-                            <div className="th-summary-balance">
-                                {`통장 잔고: ₩ ${formatNumber(selectedAccount?.accountBalance || 0)}`}
+                                {formatNumber(selectedAccount?.accountBalance || 0)}
                             </div>
                             <img src={cardImg} alt="Character" className="th-card-char-illustration" />
                         </div>

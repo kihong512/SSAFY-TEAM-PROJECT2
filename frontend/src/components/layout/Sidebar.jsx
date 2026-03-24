@@ -1,17 +1,33 @@
 import React from 'react';
 import { NavLink, useParams, useLocation } from 'react-router-dom';
-import { Home, AlignLeft, PieChart, User, PlusSquare, Wallet, Shield } from 'lucide-react';
+import { Home, AlignLeft, PieChart, User, LayoutDashboard, Wallet, Shield } from 'lucide-react';
 
 const Sidebar = () => {
     const { id } = useParams();
     const location = useLocation();
 
-    // Derive groupId from params or URL path
-    const groupId = id || location.pathname.split('/')[2] || '1';
+    // Robust parameter extraction for group IDs
+    const queryParams = new URL(document.location).searchParams;
+    let pathGroupId = id;
+
+    if (!pathGroupId) {
+        const pathParts = location.pathname.split('/');
+        if (pathParts[1] === 'groups' && pathParts[2] && !isNaN(Number(pathParts[2]))) {
+            pathGroupId = pathParts[2];
+        } else if (queryParams.has('groupId') && !isNaN(Number(queryParams.get('groupId')))) {
+            pathGroupId = queryParams.get('groupId');
+        }
+    }
+
+    if (pathGroupId && !isNaN(Number(pathGroupId))) {
+        localStorage.setItem('lastVisitedGroupId', pathGroupId);
+    }
+
+    const groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId') || '1';
 
     const navItems = [
         { name: '홈', path: '/groups', icon: <Home size={20} /> },
-        { name: '모임 생성', path: '/create', icon: <PlusSquare size={20} /> },
+        { name: '대쉬보드', path: `/groups/${groupId}`, icon: <LayoutDashboard size={20} /> },
         { name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
         { name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
         { name: 'N빵하기', path: `/groups/${groupId}/split`, icon: <PieChart size={20} /> },

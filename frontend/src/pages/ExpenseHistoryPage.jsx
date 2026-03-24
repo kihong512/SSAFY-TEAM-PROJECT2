@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import {
     Bed,
     Car,
@@ -19,7 +20,7 @@ import {
     getMeetingTransactions,
 } from '../api/accounts';
 import { getMeetingDashboard } from '../api/dashboard';
-import { getMeetingDetail } from '../api/meetings';
+import { getMeetingDetail, getMeetings } from '../api/meetings';
 import { formatNumber } from '../lib/formatters';
 import { isDepositTransaction } from '../lib/transactions';
 import charHighfive from '../assets/char-highfive.png';
@@ -81,39 +82,39 @@ function getCategoryName(transaction) {
 
 function getCategoryIcon(category) {
     switch (category) {
-    case '식사':
-        return <Utensils size={24} />;
-    case '카페':
-        return <Coffee size={24} />;
-    case '교통':
-        return <Car size={24} />;
-    case '숙소':
-        return <Bed size={24} />;
-    case '관광':
-        return <Ticket size={24} />;
-    case '쇼핑':
-        return <ShoppingBag size={24} />;
-    default:
-        return <Receipt size={24} />;
+        case '식사':
+            return <Utensils size={24} />;
+        case '카페':
+            return <Coffee size={24} />;
+        case '교통':
+            return <Car size={24} />;
+        case '숙소':
+            return <Bed size={24} />;
+        case '관광':
+            return <Ticket size={24} />;
+        case '쇼핑':
+            return <ShoppingBag size={24} />;
+        default:
+            return <Receipt size={24} />;
     }
 }
 
 function getIconClass(category) {
     switch (category) {
-    case '카페':
-        return 'cafe';
-    case '식사':
-        return 'meal';
-    case '교통':
-        return 'transport';
-    case '숙소':
-        return 'accommodation';
-    case '관광':
-        return 'tour';
-    case '쇼핑':
-        return 'shopping';
-    default:
-        return 'etc';
+        case '카페':
+            return 'cafe';
+        case '식사':
+            return 'meal';
+        case '교통':
+            return 'transport';
+        case '숙소':
+            return 'accommodation';
+        case '관광':
+            return 'tour';
+        case '쇼핑':
+            return 'shopping';
+        default:
+            return 'etc';
     }
 }
 
@@ -165,6 +166,12 @@ const ExpenseHistoryPage = () => {
     const groupRefs = useRef({});
     const loadMoreRef = useRef(null);
 
+    const [myMeetings, setMyMeetings] = useState([]);
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+    const titleRefMobile = useRef(null);
+    const titleRefDesktop = useRef(null);
+
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (!event.target.closest('.type-selector-container')) {
@@ -190,7 +197,7 @@ const ExpenseHistoryPage = () => {
             setErrorMessage('');
 
             try {
-                const [detailResponse, dashboardResponse, transactionsResponse, calendarResponse] = await Promise.all([
+                const [detailResponse, dashboardResponse, transactionsResponse, calendarResponse, meetingsResponse] = await Promise.all([
                     getMeetingDetail(id),
                     getMeetingDashboard(id),
                     getMeetingTransactions(id, {
@@ -201,6 +208,7 @@ const ExpenseHistoryPage = () => {
                         year: String(currentYear),
                         month: String(currentMonth).padStart(2, '0'),
                     }),
+                    getMeetings(),
                 ]);
 
                 if (!isMounted) {
@@ -211,6 +219,7 @@ const ExpenseHistoryPage = () => {
                 setMeetingBalance(Number(dashboardResponse?.meetingSummary?.balance || 0));
                 setTransactions(Array.isArray(transactionsResponse) ? transactionsResponse : []);
                 setCalendarItems(Array.isArray(calendarResponse) ? calendarResponse : []);
+                setMyMeetings(Array.isArray(meetingsResponse) ? meetingsResponse : []);
             } catch (error) {
                 if (isMounted) {
                     setErrorMessage(error.message || '모임 지출 내역을 불러오지 못했습니다.');
@@ -233,7 +242,7 @@ const ExpenseHistoryPage = () => {
         const existingCategories = new Set(transactions.map(getCategoryName));
 
         return CATEGORY_PRESETS.filter((category) =>
-            category.name === '전체' || existingCategories.has(category.name),
+            existingCategories.has(category.name),
         );
     }, [transactions]);
 
@@ -341,9 +350,47 @@ const ExpenseHistoryPage = () => {
         }
     };
 
+    useEffect(() => {
+        if (!isDropdownOpen) return undefined;
+        
+        const handleClickOutside = (event) => {
+            if (!event.target.closest('.header-title-dropdown')) {
+                setIsDropdownOpen(false);
+            }
+        };
+
+        const handleCloseDropdown = () => {
+            if (isDropdownOpen) setIsDropdownOpen(false);
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        window.addEventListener('scroll', handleCloseDropdown, { passive: true });
+        window.addEventListener('resize', handleCloseDropdown, { passive: true });
+        
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            window.removeEventListener('scroll', handleCloseDropdown);
+            window.removeEventListener('resize', handleCloseDropdown);
+        };
+    }, [isDropdownOpen]);
+
+    const handleDropdownToggle = (e, ref) => {
+        e.stopPropagation();
+        if (!isDropdownOpen && ref.current) {
+            const rect = ref.current.getBoundingClientRect();
+            setDropdownPos({
+                top: rect.bottom + window.scrollY,
+                left: rect.left + window.scrollX
+            });
+            setIsDropdownOpen(true);
+        } else {
+            setIsDropdownOpen(false);
+        }
+    };
+
     const renderStickyHeader = () => (
         <div className="dynamic-sticky-header visible">
-            <div className="header-title" style={{ margin: 0, fontSize: '1.1rem', color: 'white' }}>
+            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => handleDropdownToggle(e, titleRefMobile)}>
                 {meetingName} <ChevronDown size={20} color="white" />
             </div>
             <div className="header-actions">
@@ -370,8 +417,9 @@ const ExpenseHistoryPage = () => {
                         <div className="card-top-info">
                             <div className="card-title-area">
                                 <div className="card-header-group desktop-only">
-                                    <div className="group-selector-header">
-                                        <span className="group-name">{meetingName}</span>
+                                    <div ref={titleRefDesktop} className="group-selector-header header-title-dropdown" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => handleDropdownToggle(e, titleRefDesktop)}>
+                                        <span className="group-name" style={{ color: 'white' }}>{meetingName}</span>
+                                        <ChevronDown size={24} color="white" />
                                     </div>
                                 </div>
                                 <span className="card-info-badge">실시간 계좌 연동</span>
@@ -384,7 +432,7 @@ const ExpenseHistoryPage = () => {
                             {formatNumber(monthlyWithdrawal)}
                         </div>
                         <div className="summary-balance">
-                            {`통장 잔고: ₩${formatNumber(meetingBalance)}`}
+                            {`통장 잔고: ₩ ${formatNumber(meetingBalance)}`}
                         </div>
 
                         <img src={charHighfive} alt="Character" className="card-char-illustration" />
@@ -524,7 +572,7 @@ const ExpenseHistoryPage = () => {
                                 key={category.name}
                                 type="button"
                                 className={`category-chip ${activeCategory === category.name ? 'active' : ''}`}
-                                onClick={() => setActiveCategory(category.name)}
+                                onClick={() => setActiveCategory(prev => prev === category.name ? '전체' : category.name)}
                             >
                                 {category.icon}
                                 <span>{category.name}</span>
@@ -533,9 +581,9 @@ const ExpenseHistoryPage = () => {
                     </div>
 
                     <section className="expense-list">
-                        {errorMessage && <div className="empty-state">{errorMessage}</div>}
+                        {errorMessage && <div className="expense-empty-state">{errorMessage}</div>}
                         {!errorMessage && isLoading && (
-                            <div className="empty-state">지출 내역을 불러오는 중입니다.</div>
+                            <div className="expense-empty-state">지출 내역을 불러오는 중입니다.</div>
                         )}
 
                         {!errorMessage && !isLoading && displayedGroups.map((group) => (
@@ -561,10 +609,10 @@ const ExpenseHistoryPage = () => {
 
                                             <div className="item-amount-col">
                                                 <div className={`item-amount ${item.isDeposit ? 'deposit' : ''}`}>
-                                                    <span>{item.isDeposit ? '+' : '-'} ₩</span>
+                                                    <span>{item.isDeposit ? '+' : '-'} ₩ </span>
                                                     {item.amount}
                                                 </div>
-                                                <div className="item-after-balance">잔액 ₩{item.balance}</div>
+                                                <div className="item-after-balance">잔액 ₩ {item.balance}</div>
                                             </div>
                                         </div>
 
@@ -599,11 +647,56 @@ const ExpenseHistoryPage = () => {
                         )}
 
                         {!errorMessage && !isLoading && filteredExpenses.length === 0 && (
-                            <div className="empty-state">지출 내역이 없습니다.</div>
+                            <div className="expense-empty-state">지출 내역이 없습니다.</div>
                         )}
                     </section>
                 </main>
             </div>
+
+            {isDropdownOpen && createPortal(
+                <div
+                    style={{
+                        position: 'absolute',
+                        top: dropdownPos.top + 8,
+                        left: dropdownPos.left,
+                        background: 'white',
+                        borderRadius: '12px',
+                        boxShadow: '0 8px 32px rgba(0, 0, 0, 0.15)',
+                        zIndex: 9999,
+                        minWidth: '160px',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        flexDirection: 'column',
+                    }}
+                >
+                    <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
+                        {myMeetings.map((m, idx) => (
+                            <div
+                                key={m.meetingId}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsDropdownOpen(false);
+                                    navigate(`/expense-history/${m.meetingId}`);
+                                }}
+                                style={{
+                                    padding: '14px 20px',
+                                    fontSize: '1rem',
+                                    borderBottom: idx === myMeetings.length - 1 ? 'none' : '1px solid #f0f0f0',
+                                    cursor: 'pointer',
+                                    fontWeight: m.meetingId === Number(id) ? '800' : '500',
+                                    color: m.meetingId === Number(id) ? '#2A8C57' : '#333',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    transition: 'background-color 0.2s',
+                                }}
+                            >
+                                {m.title}
+                            </div>
+                        ))}
+                    </div>
+                </div>,
+                document.body
+            )}
         </div>
     );
 };
