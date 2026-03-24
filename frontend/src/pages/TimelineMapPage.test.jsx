@@ -34,6 +34,7 @@ function createDeferred() {
 function createMockKakao({ mountOverlays = false } = {}) {
     const state = {
         mapInstances: [],
+        overlays: [],
     };
 
     class LatLng {
@@ -105,6 +106,9 @@ function createMockKakao({ mountOverlays = false } = {}) {
         constructor(options) {
             this.content = options.content;
             this.map = null;
+            this.position = options.position;
+            this.zIndex = options.zIndex;
+            state.overlays.push(this);
         }
 
         setMap(map) {
@@ -514,5 +518,81 @@ describe('TimelineMapPage', () => {
             ][0];
 
         expect(lastLevelCall).toBe(3);
+    });
+
+    it('아래쪽에 있는 핀이 더 높은 레이어를 가져 겹침이 덜 어색하다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 10,
+                authorId: 1,
+                authorName: '김싸피',
+                title: '위쪽 핀',
+                postDate: '2026-03-18T13:20:00',
+                roadAddress: '부산 수영구 광안해변로 219',
+                address: '부산 수영구 광안해변로 219',
+                content: '위쪽 위치',
+                spentAmount: 15000,
+                latitude: 35.8,
+                longitude: 129.1,
+                images: [],
+                hashtags: ['#위'],
+                comments: [],
+            },
+            {
+                postId: 11,
+                authorId: 2,
+                authorName: '이싸피',
+                title: '아래쪽 핀',
+                postDate: '2026-03-18T15:00:00',
+                roadAddress: '부산 해운대구 달맞이길 12',
+                address: '부산 해운대구 달맞이길 12',
+                content: '아래쪽 위치',
+                spentAmount: 22000,
+                latitude: 35.1,
+                longitude: 129.3,
+                images: [],
+                hashtags: ['#아래'],
+                comments: [],
+            },
+        ]);
+
+        const kakao = createMockKakao({ mountOverlays: true });
+        loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(kakao.__state.overlays.length).toBeGreaterThanOrEqual(4);
+        });
+
+        const upperOverlay = kakao.__state.overlays.find(
+            (overlay) =>
+                overlay.position?.getLat?.() === 35.8
+                && overlay.content?.querySelector?.('.timeline-map-marker-bubble'),
+        );
+        const lowerOverlay = kakao.__state.overlays.find(
+            (overlay) =>
+                overlay.position?.getLat?.() === 35.1
+                && overlay.content?.querySelector?.('.timeline-map-marker-bubble'),
+        );
+
+        expect(upperOverlay).toBeDefined();
+        expect(lowerOverlay).toBeDefined();
+        expect(lowerOverlay.zIndex).toBeGreaterThan(upperOverlay.zIndex);
     });
 });

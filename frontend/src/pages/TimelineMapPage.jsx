@@ -179,13 +179,22 @@ function clusterTimelineEntries(entries, map, kakaoMaps) {
     });
 }
 
-function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
+function createMarkerPinContent({ isSelected = false, isCluster = false } = {}) {
     const root = document.createElement('div');
-    root.className = `timeline-map-marker${isSelected ? ' is-selected' : ''}`;
+    root.className = `timeline-map-marker is-pin-layer${isSelected ? ' is-selected' : ''}${
+        isCluster ? ' is-cluster' : ''
+    }`;
 
     const pin = document.createElement('span');
     pin.className = 'timeline-map-marker-pin';
     root.appendChild(pin);
+
+    return root;
+}
+
+function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
+    const root = document.createElement('div');
+    root.className = `timeline-map-marker is-bubble-layer${isSelected ? ' is-selected' : ''}`;
 
     const bubble = document.createElement('div');
     bubble.className = 'timeline-map-marker-bubble';
@@ -285,11 +294,7 @@ function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
 
 function createClusterContent(cluster, { onZoomIn }) {
     const root = document.createElement('div');
-    root.className = 'timeline-map-marker is-cluster';
-
-    const pin = document.createElement('span');
-    pin.className = 'timeline-map-marker-pin';
-    root.appendChild(pin);
+    root.className = 'timeline-map-marker is-cluster is-bubble-layer';
 
     const bubble = document.createElement('div');
     bubble.className = 'timeline-map-marker-bubble is-cluster';
@@ -368,6 +373,20 @@ function getEntriesCenter(entries) {
         lat: (minLat + maxLat) / 2,
         lng: (minLng + maxLng) / 2,
     };
+}
+
+function getMarkerOverlayZIndex(position, isSelected) {
+    const lat = typeof position?.getLat === 'function' ? position.getLat() : position?.lat ?? 0;
+    const baseZIndex = Math.round((90 - lat) * 1000);
+
+    return isSelected ? baseZIndex + 200000 : baseZIndex + 100000;
+}
+
+function getMarkerPinOverlayZIndex(position, isSelected) {
+    const lat = typeof position?.getLat === 'function' ? position.getLat() : position?.lat ?? 0;
+    const baseZIndex = Math.round((90 - lat) * 1000);
+
+    return isSelected ? baseZIndex + 50000 : baseZIndex;
 }
 
 function clampNumber(value, min, max) {
@@ -924,14 +943,30 @@ const TimelineMapPage = () => {
             const position =
                 group.position ??
                 new kakaoMapsApi.LatLng(group.entry.location.lat, group.entry.location.lng);
+            const isSelectedSingle =
+                group.type === 'single' && activeSelectedEntryId === group.entry.id;
+
+            const pinOverlay = new kakaoMapsApi.CustomOverlay({
+                position,
+                clickable: false,
+                xAnchor: 0.5,
+                yAnchor: 1,
+                zIndex: getMarkerPinOverlayZIndex(position, isSelectedSingle),
+                content: createMarkerPinContent({
+                    isSelected: isSelectedSingle,
+                    isCluster: group.type === 'cluster',
+                }),
+            });
+
+            pinOverlay.setMap(mapInstance);
+            markerOverlaysRef.current.push(pinOverlay);
 
             const overlay = new kakaoMapsApi.CustomOverlay({
                 position,
                 clickable: true,
                 xAnchor: 0.5,
                 yAnchor: 1,
-                zIndex:
-                    group.type === 'single' && activeSelectedEntryId === group.entry.id ? 30 : 12,
+                zIndex: getMarkerOverlayZIndex(position, isSelectedSingle),
                 content:
                     group.type === 'cluster'
                         ? createClusterContent(group, {
@@ -944,7 +979,7 @@ const TimelineMapPage = () => {
                               },
                           })
                         : createMarkerContent(group.entry, {
-                              isSelected: activeSelectedEntryId === group.entry.id,
+                              isSelected: isSelectedSingle,
                               onSelect: () => setSelectedEntryId(group.entry.id),
                               onClose: () => setSelectedEntryId(null),
                           }),
