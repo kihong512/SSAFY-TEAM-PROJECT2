@@ -23,6 +23,7 @@ import {
     updateTimelineComment,
     updateTimelinePost,
 } from '../api/timeline';
+import { generateAiContent } from '../api/ai';
 import { formatMoney } from '../lib/formatters';
 import { normalizeTimelinePosts, toTimelinePayload } from '../lib/timelineEntries';
 import {
@@ -120,6 +121,7 @@ const TimelinePage = () => {
     const [errorMessage, setErrorMessage] = useState('');
     const [isGroupDropdownOpen, setIsGroupDropdownOpen] = useState(false);
     const [isKakaoReady, setIsKakaoReady] = useState(false);
+    const [isAiLoading, setIsAiLoading] = useState(false);
     const [isImgModalOpen, setIsImgModalOpen] = useState(false);
     const [modalImages, setModalImages] = useState([]);
     const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -708,6 +710,23 @@ const TimelinePage = () => {
             ...prev,
             images: prev.images.filter((_, imageIndex) => imageIndex !== index),
         }));
+    };
+
+    const handleAiGenerate = async () => {
+        if (editorState.images.length === 0) return;
+        setIsAiLoading(true);
+        try {
+            const result = await generateAiContent(editorState.images);
+            setEditorState((prev) => ({
+                ...prev,
+                content: result.content,
+                hashtagsText: result.hashtags.join(', '),
+            }));
+        } catch (e) {
+            console.error('AI 글 생성 실패', e);
+        } finally {
+            setIsAiLoading(false);
+        }
     };
 
     const reloadTimeline = async () => {
@@ -1514,7 +1533,18 @@ const TimelinePage = () => {
                             </div>
 
                             <div className="edit-input-group">
-                                <label>상세 내용</label>
+                                <div className="edit-label-row">
+                                    <label>상세 내용</label>
+                                    <button
+                                        type="button"
+                                        className={`ai-generate-btn ${isAiLoading ? 'loading' : ''}`}
+                                        onClick={handleAiGenerate}
+                                        disabled={editorState.images.length === 0 || isAiLoading}
+                                        title={editorState.images.length === 0 ? '사진을 먼저 업로드하세요' : 'AI로 글 생성'}
+                                    >
+                                        {isAiLoading ? '✨ 생성 중...' : '✨ AI 글 생성'}
+                                    </button>
+                                </div>
                                 <textarea
                                     value={editorState.content}
                                     onChange={(event) => handleEditorFieldChange('content', event.target.value)}
