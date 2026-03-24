@@ -52,6 +52,12 @@ const GroupDetailPage = () => {
     const [errorMessage, setErrorMessage] = useState('');
 
     useEffect(() => {
+        if (id) {
+            localStorage.setItem('lastViewedGroupId', id);
+        }
+    }, [id]);
+
+    useEffect(() => {
         let isMounted = true;
 
         async function loadMeetingBundle() {

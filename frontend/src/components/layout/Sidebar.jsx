@@ -7,7 +7,7 @@ const Sidebar = () => {
     const location = useLocation();
 
     // Derive groupId from params or URL path
-    const groupId = id || location.pathname.split('/')[2] || '1';
+    const groupId = id || location.pathname.split('/')[2] || localStorage.getItem('lastViewedGroupId') || '1';
 
     const navItems = [
         { name: '홈', path: '/groups', icon: <Home size={20} /> },
