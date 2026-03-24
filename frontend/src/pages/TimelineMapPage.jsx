@@ -1248,7 +1248,7 @@ const TimelineMapPage = () => {
                     <button
                         type="button"
                         className="timeline-map-back-button"
-                        onClick={() => navigate('/timeline')}
+                        onClick={() => navigate(`/timeline?groupId=${selectedMeetingId}`)}
                     >
                         <ArrowLeft size={18} />
                         <span>타임라인</span>

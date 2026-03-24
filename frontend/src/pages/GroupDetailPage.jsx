@@ -441,6 +441,9 @@ const GroupDetailPage = () => {
                     <Card className="dashboard-widget map-widget desktop-only" padding="none">
                         <div className="widget-header custom-map-header">
                             <h3>지도 보기</h3>
+                            <Link to={`/timeline/map?groupId=${id}`} className="text-btn">
+                                더 보기 <ArrowRight size={16} />
+                            </Link>
                         </div>
                         <div style={{ position: 'relative', width: '100%', height: '180px', backgroundColor: 'var(--color-background)' }}>
                             <div id="map" ref={mapRef} style={{ width: '100%', height: '100%' }}></div>
@@ -567,8 +570,8 @@ const GroupDetailPage = () => {
                                     fontSize: '1rem',
                                     borderBottom: idx === myMeetings.length - 1 ? 'none' : '1px solid #f0f0f0',
                                     cursor: 'pointer',
-                                    fontWeight: m.meetingId === Number(id) ? '800' : '500',
-                                    color: m.meetingId === Number(id) ? '#2A8C57' : '#333',
+                                    fontWeight: Number(m.meetingId || m.id) === Number(id) ? '800' : '500',
+                                    color: Number(m.meetingId || m.id) === Number(id) ? '#2A8C57' : '#333',
                                     display: 'flex',
                                     alignItems: 'center',
                                     transition: 'background-color 0.2s',
