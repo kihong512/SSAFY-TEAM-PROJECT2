@@ -455,7 +455,7 @@ const GroupDetailPage = () => {
                                 <div className="expense-item">
                                     <div className="expense-details">
                                         <div className="expense-name">지출 내역이 없습니다</div>
-                                        <div className="expense-date">새 지출이 등록되면 여기에 표시됩니다</div>
+                                        <div className="expense-date" style={{ marginTop: '8px' }}>새 지출이 등록되면 여기에 표시됩니다</div>
                                     </div>
                                 </div>
                             )}
