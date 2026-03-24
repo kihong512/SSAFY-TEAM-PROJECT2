@@ -15,7 +15,6 @@ import com.backend.domain.meeting.entity.MeetingRole;
 import com.backend.domain.meeting.repository.MeetingMemberRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
-import com.backend.domain.user.entity.User;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.SsafyApiClient;
@@ -136,7 +135,16 @@ public class FeeService {
         if (depositAccount == null) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "모임에 연결된 공용 계좌가 없습니다.");
         }
-        User ownerUser = depositAccount.getUser();
+        
+        // --- [중요] 지연 로딩 문제 방지를 위해 필요한 정보를 트랜잭션 내에서 미리 로드 ---
+        String memberUserKey = memberFee.getMeetingMember().getUser().getUserKey();
+        String ownerUserKey = depositAccount.getUser().getUserKey();
+        Long ownerUserId = depositAccount.getUser().getUserId();
+        String meetingTitle = caller.getMeeting().getTitle();
+        String depositAccountNo = depositAccount.getAccountNo();
+        String depositBankCode = depositAccount.getBankCode();
+        Long totalAmount = memberFee.getAmount() + memberFee.getInterestAmount();
+        // -----------------------------------------------------------------------
 
         // 3. 중복 처리 방지를 위한 상태 선점 (PENDING -> PROCESSING)
         int updated = memberFeeRepository.markAsProcessing(memberFee.getMemberFeeId());
@@ -150,12 +158,12 @@ public class FeeService {
         SsafyApiClient.TransferResult transferResult;
         try {
             transferResult = ssafyApiClient.transfer(
-                    memberFee.getMeetingMember().getUser().getUserKey(),
-                    withdrawalAccount.getAccountNo(),
-                    depositAccount.getBankCode(),
-                    depositAccount.getAccountNo(),
-                    memberFee.getAmount() + memberFee.getInterestAmount(),
-                    "정산 납부: " + caller.getMeeting().getTitle()
+                    memberUserKey,
+                    withdrawalAccountNo,
+                    depositBankCode,
+                    depositAccountNo,
+                    totalAmount,
+                    "정산 납부: " + meetingTitle
             );
             log.info("SSAFY 이체 성공: transactionUniqueNo={}", transferResult.transactionUniqueNo());
         } catch (Exception e) {
@@ -169,12 +177,12 @@ public class FeeService {
             feeTransactionService.saveMemberPaidStatus(
                     memberFee.getMemberFeeId(),
                     transferResult,
-                    ownerUser.getUserId(),
+                    ownerUserId,
                     meetingId,
-                    withdrawalAccount.getAccountNo(),
-                    depositAccount.getAccountNo(),
-                    ownerUser.getUserKey(),
-                    memberFee.getMeetingMember().getUser().getUserKey()
+                    withdrawalAccountNo,
+                    depositAccountNo,
+                    ownerUserKey,
+                    memberUserKey
             );
         } catch (Exception e) {
             log.error("로컬 DB 저장 실패(SSAFY 이체는 성공): {}", e.getMessage());
