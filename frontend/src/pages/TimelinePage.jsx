@@ -1436,7 +1436,7 @@ const TimelinePage = () => {
             )}
 
             {isEditorOpen && (
-                <div className="edit-modal-overlay" onClick={closeEditor}>
+                <div className="edit-modal-overlay">
                     <div className="edit-modal-content" onClick={(event) => event.stopPropagation()}>
                         <div className="edit-modal-header">
                             <h2 className="edit-modal-title">
