@@ -66,14 +66,20 @@ function createMockKakao({ mountOverlays = false } = {}) {
             this.container = container;
             this.center = options.center;
             this.level = options.level;
+            this.listeners = {
+                click: [],
+                idle: [],
+            };
             this.setLevel = vi.fn((level) => {
                 this.level = level;
+                this.listeners.idle.forEach((listener) => listener());
             });
             this.setCenter = vi.fn((center) => {
                 this.center = center;
             });
             this.setBounds = vi.fn((bounds) => {
                 this.bounds = bounds;
+                this.listeners.idle.forEach((listener) => listener());
             });
             state.mapInstances.push(this);
         }
@@ -85,8 +91,12 @@ function createMockKakao({ mountOverlays = false } = {}) {
         relayout() {}
 
         getProjection() {
+            const scale = Math.max(1, 9 - this.level) * 100;
             return {
-                containerPointFromCoords: () => ({ x: 0, y: 0 }),
+                containerPointFromCoords: (latLng) => ({
+                    x: latLng.getLat() * scale,
+                    y: latLng.getLng() * scale,
+                }),
             };
         }
     }
@@ -127,7 +137,13 @@ function createMockKakao({ mountOverlays = false } = {}) {
             CustomOverlay,
             Polyline,
             event: {
-                addListener: vi.fn(),
+                addListener: vi.fn((target, eventName, listener) => {
+                    if (!target?.listeners?.[eventName]) {
+                        return;
+                    }
+
+                    target.listeners[eventName].push(listener);
+                }),
             },
         },
     };
@@ -332,15 +348,171 @@ describe('TimelineMapPage', () => {
 
         await waitFor(() => {
             expect(kakao.__state.mapInstances[0].setCenter).toHaveBeenCalled();
-            expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledWith(7);
+            expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalled();
         });
 
         const lastCenterCall =
             kakao.__state.mapInstances[0].setCenter.mock.calls[
                 kakao.__state.mapInstances[0].setCenter.mock.calls.length - 1
             ][0];
+        const lastLevelCall =
+            kakao.__state.mapInstances[0].setLevel.mock.calls[
+                kakao.__state.mapInstances[0].setLevel.mock.calls.length - 1
+            ][0];
 
         expect(lastCenterCall.getLat()).toBeCloseTo(35.2);
         expect(lastCenterCall.getLng()).toBeCloseTo(129.2);
+        expect(lastLevelCall).toBe(6);
+    });
+
+    it('검색 결과 항목을 누르면 해당 위치로 확대되고 상세 정보가 열린다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 10,
+                authorId: 1,
+                authorName: '김싸피',
+                title: '광안리 산책',
+                postDate: '2026-03-18T13:20:00',
+                roadAddress: '부산 수영구 광안해변로 219',
+                address: '부산 수영구 광안해변로 219',
+                content: '바다 보면서 산책했어요.',
+                spentAmount: 15000,
+                latitude: 35.1,
+                longitude: 129.1,
+                images: [],
+                hashtags: ['#봄'],
+                comments: [],
+            },
+            {
+                postId: 11,
+                authorId: 2,
+                authorName: '이싸피',
+                title: '카페 수다',
+                postDate: '2026-03-18T15:00:00',
+                roadAddress: '부산 해운대구 달맞이길 12',
+                address: '부산 해운대구 달맞이길 12',
+                content: '디저트가 맛있었어요.',
+                spentAmount: 22000,
+                latitude: 35.3,
+                longitude: 129.3,
+                images: [],
+                hashtags: ['#카페'],
+                comments: [],
+            },
+        ]);
+
+        const kakao = createMockKakao({ mountOverlays: true });
+        loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        const targetEntryButton = await waitFor(() => screen.getByRole('button', { name: /광안리 산책/ }));
+
+        fireEvent.click(targetEntryButton);
+
+        await waitFor(() => {
+            expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalled();
+            expect(document.querySelector('.timeline-map-marker-details')).not.toBeNull();
+        });
+
+        const lastCenterCall =
+            kakao.__state.mapInstances[0].setCenter.mock.calls[
+                kakao.__state.mapInstances[0].setCenter.mock.calls.length - 1
+            ][0];
+        const lastLevelCall =
+            kakao.__state.mapInstances[0].setLevel.mock.calls[
+                kakao.__state.mapInstances[0].setLevel.mock.calls.length - 1
+            ][0];
+
+        expect(lastCenterCall.getLat()).toBeCloseTo(35.1);
+        expect(lastCenterCall.getLng()).toBeCloseTo(129.1);
+        expect(lastLevelCall).toBe(4);
+    });
+
+    it('검색 결과 항목이 4레벨에서도 군집이면 군집이 풀릴 때까지 더 확대한다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 10,
+                authorId: 1,
+                authorName: '김싸피',
+                title: '광안리 산책',
+                postDate: '2026-03-18T13:20:00',
+                roadAddress: '부산 수영구 광안해변로 219',
+                address: '부산 수영구 광안해변로 219',
+                content: '바다 보면서 산책했어요.',
+                spentAmount: 15000,
+                latitude: 35.1,
+                longitude: 129.1,
+                images: [],
+                hashtags: ['#봄'],
+                comments: [],
+            },
+            {
+                postId: 11,
+                authorId: 2,
+                authorName: '이싸피',
+                title: '카페 수다',
+                postDate: '2026-03-18T15:00:00',
+                roadAddress: '부산 해운대구 달맞이길 12',
+                address: '부산 해운대구 달맞이길 12',
+                content: '디저트가 맛있었어요.',
+                spentAmount: 22000,
+                latitude: 35.16,
+                longitude: 129.16,
+                images: [],
+                hashtags: ['#카페'],
+                comments: [],
+            },
+        ]);
+
+        const kakao = createMockKakao({ mountOverlays: true });
+        loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        const targetEntryButton = await waitFor(() => screen.getByRole('button', { name: /광안리 산책/ }));
+
+        fireEvent.click(targetEntryButton);
+
+        await waitFor(() => {
+            expect(document.querySelector('.timeline-map-marker-details')).not.toBeNull();
+        });
+
+        const lastLevelCall =
+            kakao.__state.mapInstances[0].setLevel.mock.calls[
+                kakao.__state.mapInstances[0].setLevel.mock.calls.length - 1
+            ][0];
+
+        expect(lastLevelCall).toBe(3);
     });
 });

@@ -25,6 +25,7 @@ const MOBILE_SHEET_COLLAPSED_HEIGHT = 56;
 const MOBILE_SHEET_DEFAULT_TARGET_HEIGHT = 360;
 const MOBILE_SHEET_TOP_GAP = 12;
 const ROUTE_COLORS = ['#f47f52', '#2f7cf6', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444'];
+const ENTRY_FOCUS_LEVEL = 4;
 
 function hasValidLocation(entry) {
     return Number.isFinite(entry.location?.lat) && Number.isFinite(entry.location?.lng);
@@ -672,6 +673,18 @@ const TimelineMapPage = () => {
     const shouldShowMapEmptyState =
         !shouldShowFloatingState && isMapReady && visibleEntries.length === 0;
 
+    const handleEntryCardClick = useCallback((entry) => {
+        if (!hasValidLocation(entry)) {
+            return;
+        }
+
+        setSelectedEntryId(entry.id);
+        setPendingClusterZoom({
+            entryIds: [entry.id],
+            targetLevel: ENTRY_FOCUS_LEVEL,
+        });
+    }, []);
+
     const renderedGroups = useMemo(() => {
         const viewportVersion = mapViewportVersion;
         void viewportVersion;
@@ -787,8 +800,12 @@ const TimelineMapPage = () => {
         const allTargetSinglesVisible = pendingClusterZoom.entryIds.every((entryId) =>
             renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
         );
+        const hasTargetLevel = Number.isInteger(pendingClusterZoom.targetLevel);
+        const hasReachedTargetLevel = hasTargetLevel
+            ? mapInstance.getLevel() <= pendingClusterZoom.targetLevel
+            : false;
 
-        if (allTargetSinglesVisible || mapInstance.getLevel() <= 1) {
+        if ((allTargetSinglesVisible && hasReachedTargetLevel) || mapInstance.getLevel() <= 1) {
             mapInstance.setCenter(targetPosition);
 
             const frameId = window.requestAnimationFrame(() => {
@@ -800,10 +817,26 @@ const TimelineMapPage = () => {
             };
         }
 
+        if (allTargetSinglesVisible && !hasTargetLevel) {
+            mapInstance.setCenter(targetPosition);
+
+            const frameId = window.requestAnimationFrame(() => {
+                setPendingClusterZoom(null);
+            });
+
+            return () => {
+                window.cancelAnimationFrame(frameId);
+            };
+        }
+
+        const nextLevel = allTargetSinglesVisible && hasTargetLevel
+            ? Math.max(mapInstance.getLevel() - 1, pendingClusterZoom.targetLevel)
+            : Math.max(mapInstance.getLevel() - 1, 1);
+
         mapInstance.setCenter(targetPosition);
-        mapInstance.setLevel(Math.max(mapInstance.getLevel() - 1, 1));
+        mapInstance.setLevel(nextLevel);
         return undefined;
-    }, [isMapReady, kakaoMapsApi, mapInstance, pendingClusterZoom, renderedGroups]);
+    }, [isMapReady, kakaoMapsApi, mapInstance, pendingClusterZoom, renderedGroups, visibleEntries]);
 
     useEffect(() => {
         if (!isMapReady || !mapInstance || !kakaoMapsApi) {
@@ -905,6 +938,7 @@ const TimelineMapPage = () => {
                               onZoomIn: () => {
                                   setPendingClusterZoom({
                                       entryIds: group.entries.map((entry) => entry.id),
+                                      targetLevel: null,
                                   });
                                   setSelectedEntryId(null);
                               },
@@ -1386,11 +1420,7 @@ const TimelineMapPage = () => {
                                         className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
                                             !isMappable ? ' is-unmapped' : ''
                                         }`}
-                                        onClick={() => {
-                                            if (isMappable) {
-                                                setSelectedEntryId(entry.id);
-                                            }
-                                        }}
+                                        onClick={() => handleEntryCardClick(entry)}
                                     >
                                         <div className="timeline-map-entry-thumb">
                                             {entry.images?.[0] ? (
