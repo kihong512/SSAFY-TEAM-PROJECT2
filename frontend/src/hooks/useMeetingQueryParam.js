@@ -57,25 +57,24 @@ export function useMeetingQueryParam(parameterName = 'groupId') {
 
         localStorage.setItem('lastVisitedGroupId', String(selectedMeetingId));
 
-        if (String(selectedMeetingId) === rawMeetingId) {
-            return;
+        // URL에 groupId가 없거나 현재 선택된 ID와 다를 때만 업데이트
+        if (rawMeetingId !== String(selectedMeetingId)) {
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.set(parameterName, String(selectedMeetingId));
+            setSearchParams(nextParams, { replace: true });
         }
-
-        const nextParams = new URLSearchParams(searchParams);
-        nextParams.set(parameterName, String(selectedMeetingId));
-        setSearchParams(nextParams, { replace: true });
     }, [parameterName, rawMeetingId, searchParams, selectedMeetingId, setSearchParams]);
 
     const setSelectedMeetingId = (meetingId) => {
-        const nextParams = new URLSearchParams(searchParams);
-
         if (!meetingId) {
+            const nextParams = new URLSearchParams(searchParams);
             nextParams.delete(parameterName);
+            setSearchParams(nextParams, { replace: true });
         } else {
+            const nextParams = new URLSearchParams(searchParams);
             nextParams.set(parameterName, String(meetingId));
+            setSearchParams(nextParams, { replace: true });
         }
-
-        setSearchParams(nextParams, { replace: true });
     };
 
     return {
