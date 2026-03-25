@@ -1,8 +1,10 @@
 package com.backend.domain.auth.service;
 
 import com.backend.domain.auth.dto.AuthMeResponse;
+import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.user.entity.MfaEnrollmentStatus;
 import com.backend.domain.user.entity.User;
+import com.backend.domain.user.service.UserCommandService;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
@@ -18,8 +20,10 @@ import org.springframework.util.StringUtils;
 public class AuthFacadeService {
 
     private final UserQueryService userQueryService;
+    private final UserCommandService userCommandService;
     private final AuthSessionService authSessionService;
     private final MfaService mfaService;
+    private final MeetingService meetingService;
 
     @Transactional(readOnly = true)
     public AuthMeResponse getCurrentUser(Long userId) {
@@ -60,6 +64,13 @@ public class AuthFacadeService {
         if (StringUtils.hasText(challengeId)) {
             mfaService.deleteChallenge(challengeId);
         }
+    }
+
+    @Transactional
+    public void withdraw(Long userId, String refreshToken, String challengeId) {
+        meetingService.handleUserWithdraw(userId);
+        userCommandService.withdrawUser(userId);
+        logout(refreshToken, challengeId);
     }
 
     public record CompletedMfaLogin(

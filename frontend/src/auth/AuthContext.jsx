@@ -120,6 +120,13 @@ export function AuthProvider({ children }) {
         setStatus(AUTH_STATUS.UNAUTHENTICATED);
     }
 
+    async function withdrawUser() {
+        await authApi.withdrawUser();
+        setUser(null);
+        setMfaChallenge(null);
+        setStatus(AUTH_STATUS.UNAUTHENTICATED);
+    }
+
     const value = {
         status,
         user,
@@ -138,6 +145,7 @@ export function AuthProvider({ children }) {
         regenerateBackupCodes: authApi.regenerateBackupCodes,
         disableMfa,
         logout,
+        withdrawUser,
     };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

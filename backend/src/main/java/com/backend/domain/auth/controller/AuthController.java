@@ -22,6 +22,7 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -62,6 +63,18 @@ public class AuthController {
         AuthSessionService.TokenBundle tokenBundle = authFacadeService.refreshSession(refreshToken);
         authCookieService.writeAccessToken(response, tokenBundle.accessToken());
         authCookieService.writeRefreshToken(response, tokenBundle.refreshToken());
+        return ApiResponse.success(null);
+    }
+
+    @DeleteMapping("/withdraw")
+    public ApiResponse<Void> withdraw(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @CookieValue(value = CookieNames.REFRESH_TOKEN, required = false) String refreshToken,
+            @CookieValue(value = CookieNames.MFA_CHALLENGE, required = false) String challengeId,
+            HttpServletResponse response
+    ) {
+        authFacadeService.withdraw(principal.userId(), refreshToken, challengeId);
+        authCookieService.clearSessionCookies(response);
         return ApiResponse.success(null);
     }
 

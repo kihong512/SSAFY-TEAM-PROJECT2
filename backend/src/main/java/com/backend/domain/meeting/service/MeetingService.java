@@ -22,6 +22,7 @@ import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyProperties;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -111,9 +112,16 @@ public class MeetingService {
     public JoinResponse joinMeeting(Long userId, String inviteCode) {
         Meeting meeting = meetingRepository.findByInviteCodeAndStatus(inviteCode, "ACTIVE")
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INVITE_CODE));
-        if (meetingMemberRepository.existsByMeetingMeetingIdAndUserUserIdAndStatus(meeting.getMeetingId(), userId, "ACTIVE")) {
-            throw new BusinessException(ErrorCode.DUPLICATE_MEETING_MEMBER);
+
+        Optional<MeetingMember> existing = meetingMemberRepository.findMembership(meeting.getMeetingId(), userId);
+        if (existing.isPresent()) {
+            if ("ACTIVE".equals(existing.get().getStatus())) {
+                throw new BusinessException(ErrorCode.DUPLICATE_MEETING_MEMBER);
+            }
+            existing.get().rejoin();
+            return new JoinResponse(meeting.getMeetingId());
         }
+
         User user = userQueryService.getByIdOrThrow(userId);
         meetingMemberRepository.save(MeetingMember.create(meeting, user, MeetingRole.MEMBER));
         return new JoinResponse(meeting.getMeetingId());
@@ -149,6 +157,36 @@ public class MeetingService {
     public Meeting getMeetingEntity(Long meetingId) {
         return meetingRepository.findByMeetingIdAndStatusNot(meetingId, "DELETED")
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEETING_NOT_FOUND));
+    }
+
+    @Transactional
+    public void handleUserWithdraw(Long userId) {
+        List<MeetingMember> memberships = meetingMemberRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE");
+        for (MeetingMember membership : memberships) {
+            if (membership.getRole() == MeetingRole.OWNER) {
+                handleOwnerWithdraw(membership, userId);
+            } else {
+                membership.leave();
+            }
+        }
+    }
+
+    private void handleOwnerWithdraw(MeetingMember ownerMembership, Long ownerId) {
+        Long meetingId = ownerMembership.getMeeting().getMeetingId();
+        List<MeetingMember> activeMembers = meetingMemberRepository
+                .findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE");
+
+        MeetingMember nextOwner = activeMembers.stream()
+                .filter(m -> !m.getUser().getUserId().equals(ownerId))
+                .findFirst()
+                .orElse(null);
+
+        if (nextOwner != null) {
+            nextOwner.changeRole(MeetingRole.OWNER);
+        } else {
+            ownerMembership.getMeeting().delete();
+        }
+        ownerMembership.leave();
     }
 
     public Meeting ensureActiveMember(Long userId, Long meetingId) {
