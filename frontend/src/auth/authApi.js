@@ -313,6 +313,12 @@ const realAuthApi = {
             throw error;
         }
     },
+
+    async withdrawUser() {
+        await requestJsonWithRefresh('/api/v1/auth/withdraw', {
+            method: 'DELETE',
+        });
+    },
 };
 
 const mockAuthApi = {
@@ -490,6 +496,11 @@ const mockAuthApi = {
     },
 
     async logout() {
+        setMockSession(null);
+        setMockChallenge(null);
+    },
+
+    async withdrawUser() {
         setMockSession(null);
         setMockChallenge(null);
     },

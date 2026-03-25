@@ -58,6 +58,12 @@ public class MeetingMember extends BaseTimeEntity {
         this.status = "LEFT";
     }
 
+    public void rejoin() {
+        this.status = "ACTIVE";
+        this.role = MeetingRole.MEMBER;
+        this.joinedAt = LocalDateTime.now();
+    }
+
     public void changeRole(MeetingRole role) {
         this.role = role;
     }
