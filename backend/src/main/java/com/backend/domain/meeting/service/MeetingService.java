@@ -120,7 +120,7 @@ public class MeetingService {
             if ("ACTIVE".equals(existing.get().getStatus())) {
                 throw new BusinessException(ErrorCode.DUPLICATE_MEETING_MEMBER);
             }
-            existing.get().rejoin();
+            existing.get().rejoin(); // 재참여
             return new JoinResponse(meeting.getMeetingId());
         }
 
