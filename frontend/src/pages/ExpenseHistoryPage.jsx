@@ -153,6 +153,7 @@ const ExpenseHistoryPage = () => {
     const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
     const [selectedDate, setSelectedDate] = useState(() => new Date().getDate());
     const [meetingName, setMeetingName] = useState('모임');
+    const [meetingAccountNo, setMeetingAccountNo] = useState('');
     const [meetingBalance, setMeetingBalance] = useState(0);
     const [calendarItems, setCalendarItems] = useState([]);
     const [transactions, setTransactions] = useState([]);
@@ -217,6 +218,7 @@ const ExpenseHistoryPage = () => {
                 }
 
                 setMeetingName(detailResponse?.title || '모임');
+                setMeetingAccountNo(detailResponse?.accountNo || '');
                 setMeetingBalance(Number(dashboardResponse?.meetingSummary?.balance || 0));
                 setTransactions(Array.isArray(transactionsResponse) ? transactionsResponse : []);
                 setCalendarItems(Array.isArray(calendarResponse) ? calendarResponse : []);
@@ -423,7 +425,9 @@ const ExpenseHistoryPage = () => {
                                         <ChevronDown size={24} color="white" />
                                     </div>
                                 </div>
-                                <span className="card-info-badge">실시간 계좌 연동</span>
+                                 <div className="group-account-number">
+                                     {meetingAccountNo ? `계좌번호 ${meetingAccountNo}` : '계좌번호를 확인할 수 없습니다'}
+                                 </div>
                             </div>
                         </div>
 
