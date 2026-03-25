@@ -6,6 +6,7 @@ import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
 import { formatMoney } from '../lib/formatters';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import { normalizeTimelinePosts } from '../lib/timelineEntries';
+import { determineMobileMarkerDetailsPlacement } from '../lib/timelineMapPlacement';
 import {
     filterTimelineEntries,
     getShortTimelineAddress,
@@ -108,6 +109,46 @@ function getClusterDistance(level) {
     }
 
     return 34;
+}
+
+function normalizeDateRange(startDate, endDate) {
+    if (!startDate || !endDate || startDate <= endDate) {
+        return {
+            startDate,
+            endDate,
+            wasAdjusted: false,
+        };
+    }
+
+    return {
+        startDate: endDate,
+        endDate: startDate,
+        wasAdjusted: true,
+    };
+}
+
+function getNextDateRange(key, value, currentStartDate, currentEndDate) {
+    const nextStartDate = key === 'startDate' ? value : currentStartDate;
+    const nextEndDate = key === 'endDate' ? value : currentEndDate;
+
+    if (!nextStartDate || !nextEndDate || nextStartDate <= nextEndDate) {
+        return {
+            startDate: nextStartDate,
+            endDate: nextEndDate,
+        };
+    }
+
+    if (key === 'startDate') {
+        return {
+            startDate: nextStartDate,
+            endDate: nextStartDate,
+        };
+    }
+
+    return {
+        startDate: nextEndDate,
+        endDate: nextEndDate,
+    };
 }
 
 function clusterTimelineEntries(entries, map, kakaoMaps) {
@@ -410,77 +451,6 @@ function getMobileSelectedMarkerBubbleWidth(viewportWidth) {
         : MOBILE_SELECTED_MARKER_MAX_WIDTH;
 }
 
-function isMarkerBubbleWithinViewport(bounds, viewportWidth, viewportPadding) {
-    return (
-        bounds.start >= viewportPadding
-        && bounds.end <= viewportWidth - viewportPadding
-    );
-}
-
-function getMarkerBubbleOverflow(bounds, viewportWidth, viewportPadding) {
-    return (
-        Math.max(0, viewportPadding - bounds.start)
-        + Math.max(0, bounds.end - (viewportWidth - viewportPadding))
-    );
-}
-
-export function determineMobileMarkerDetailsPlacement({
-    pointX,
-    viewportWidth,
-    bubbleWidth,
-    overlayHalfWidth = MOBILE_MARKER_OVERLAY_HALF_WIDTH,
-    viewportPadding = MOBILE_MARKER_VIEWPORT_PADDING,
-}) {
-    if (
-        !Number.isFinite(pointX)
-        || !Number.isFinite(viewportWidth)
-        || !Number.isFinite(bubbleWidth)
-        || bubbleWidth <= 0
-    ) {
-        return 'center';
-    }
-
-    const placements = {
-        center: {
-            start: pointX - bubbleWidth / 2,
-            end: pointX + bubbleWidth / 2,
-        },
-        right: {
-            start: pointX - overlayHalfWidth,
-            end: pointX - overlayHalfWidth + bubbleWidth,
-        },
-        left: {
-            start: pointX + overlayHalfWidth - bubbleWidth,
-            end: pointX + overlayHalfWidth,
-        },
-    };
-    const preferredPlacements = ['center', 'right', 'left'];
-    const fittingPlacement = preferredPlacements.find((placement) =>
-        isMarkerBubbleWithinViewport(placements[placement], viewportWidth, viewportPadding),
-    );
-
-    if (fittingPlacement) {
-        return fittingPlacement;
-    }
-
-    return preferredPlacements.reduce(
-        (bestPlacement, placement) => {
-            const overflow = getMarkerBubbleOverflow(
-                placements[placement],
-                viewportWidth,
-                viewportPadding,
-            );
-
-            if (overflow < bestPlacement.overflow) {
-                return { placement, overflow };
-            }
-
-            return bestPlacement;
-        },
-        { placement: 'center', overflow: Number.POSITIVE_INFINITY },
-    ).placement;
-}
-
 function getMarkerDetailsPlacement({
     isMobileViewport,
     isSelected,
@@ -547,6 +517,8 @@ const TimelineMapPage = () => {
 
     const topbarRef = useRef(null);
     const toolbarStackRef = useRef(null);
+    const dateFilterToggleButtonRef = useRef(null);
+    const dateFilterPopoverRef = useRef(null);
     const mapContainerRef = useRef(null);
     const mapRef = useRef(null);
     const markerOverlaysRef = useRef([]);
@@ -648,8 +620,16 @@ const TimelineMapPage = () => {
         };
     }, [isMeetingQueryLoading, meetingErrorMessage, selectedMeetingId]);
 
-    const startDate = searchParams.get('startDate') ?? '';
-    const endDate = searchParams.get('endDate') ?? '';
+    const rawStartDate = searchParams.get('startDate') ?? '';
+    const rawEndDate = searchParams.get('endDate') ?? '';
+    const {
+        startDate,
+        endDate,
+        wasAdjusted: wasDateRangeAdjusted,
+    } = useMemo(
+        () => normalizeDateRange(rawStartDate, rawEndDate),
+        [rawEndDate, rawStartDate],
+    );
     const showRoute = searchParams.get('route') !== 'off';
     const maxSheetHeight = Math.max(
         MOBILE_SHEET_COLLAPSED_HEIGHT,
@@ -684,8 +664,6 @@ const TimelineMapPage = () => {
     const isFilterPanelCollapsed = normalizedSheetSnap === 'collapsed';
     const isFilterPanelExpanded = normalizedSheetSnap === 'expanded';
     const backButtonLabel = location.state?.backLabel || '타임라인';
-    const backButtonPath = location.state?.backPath || '/timeline';
-
     const updateSearchParams = useCallback(
         (mutator) => {
             const nextParams = new URLSearchParams(searchParams);
@@ -694,6 +672,52 @@ const TimelineMapPage = () => {
         },
         [searchParams, setSearchParams],
     );
+
+    useEffect(() => {
+        if (!wasDateRangeAdjusted) {
+            return;
+        }
+
+        updateSearchParams((nextParams) => {
+            nextParams.set('startDate', startDate);
+            nextParams.set('endDate', endDate);
+        });
+    }, [endDate, startDate, updateSearchParams, wasDateRangeAdjusted]);
+
+    useEffect(() => {
+        if (!isDateFilterOpen || typeof document === 'undefined') {
+            return undefined;
+        }
+
+        const pointerEventName =
+            typeof window !== 'undefined' && 'PointerEvent' in window
+                ? 'pointerdown'
+                : 'mousedown';
+
+        const handleOutsidePointerDown = (event) => {
+            const target = event.target;
+
+            if (!(target instanceof Node)) {
+                return;
+            }
+
+            if (dateFilterToggleButtonRef.current?.contains(target)) {
+                return;
+            }
+
+            if (dateFilterPopoverRef.current?.contains(target)) {
+                return;
+            }
+
+            setIsDateFilterOpen(false);
+        };
+
+        document.addEventListener(pointerEventName, handleOutsidePointerDown);
+
+        return () => {
+            document.removeEventListener(pointerEventName, handleOutsidePointerDown);
+        };
+    }, [isDateFilterOpen]);
 
     useEffect(() => {
         if (typeof window === 'undefined') {
@@ -1218,15 +1242,23 @@ const TimelineMapPage = () => {
 
     const handleDateChange = useCallback(
         (key, value) => {
+            const nextDateRange = getNextDateRange(key, value, startDate, endDate);
+
             updateSearchParams((nextParams) => {
-                if (value) {
-                    nextParams.set(key, value);
+                if (nextDateRange.startDate) {
+                    nextParams.set('startDate', nextDateRange.startDate);
                 } else {
-                    nextParams.delete(key);
+                    nextParams.delete('startDate');
+                }
+
+                if (nextDateRange.endDate) {
+                    nextParams.set('endDate', nextDateRange.endDate);
+                } else {
+                    nextParams.delete('endDate');
                 }
             });
         },
-        [updateSearchParams],
+        [endDate, startDate, updateSearchParams],
     );
 
     const handleRouteToggle = useCallback(() => {
@@ -1461,6 +1493,7 @@ const TimelineMapPage = () => {
                     </button>
 
                     <button
+                        ref={dateFilterToggleButtonRef}
                         type="button"
                         className={`timeline-map-filter-toggle-button${
                             isDateFilterOpen || hasActiveDateFilters ? ' is-active' : ''
@@ -1495,13 +1528,14 @@ const TimelineMapPage = () => {
                 </div>
 
                 {isDateFilterOpen && (
-                    <div className="timeline-map-date-popover">
+                    <div ref={dateFilterPopoverRef} className="timeline-map-date-popover">
                         <div className="timeline-map-date-row">
                             <label className="timeline-map-date-field">
                                 <span>시작 날짜</span>
                                 <input
                                     type="date"
                                     value={startDate}
+                                    max={endDate || undefined}
                                     onChange={(event) => handleDateChange('startDate', event.target.value)}
                                 />
                             </label>
@@ -1510,6 +1544,7 @@ const TimelineMapPage = () => {
                                 <input
                                     type="date"
                                     value={endDate}
+                                    min={startDate || undefined}
                                     onChange={(event) => handleDateChange('endDate', event.target.value)}
                                 />
                             </label>

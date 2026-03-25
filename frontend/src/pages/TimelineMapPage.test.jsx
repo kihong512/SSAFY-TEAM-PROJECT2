@@ -2,10 +2,11 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import TimelineMapPage, { determineMobileMarkerDetailsPlacement } from './TimelineMapPage';
+import TimelineMapPage from './TimelineMapPage';
 import { getTimelinePosts } from '../api/timeline';
 import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
+import { determineMobileMarkerDetailsPlacement } from '../lib/timelineMapPlacement';
 
 vi.mock('../api/timeline', () => ({
     getTimelinePosts: vi.fn(),
@@ -667,5 +668,169 @@ describe('TimelineMapPage', () => {
         expect(upperOverlay).toBeDefined();
         expect(lowerOverlay).toBeDefined();
         expect(lowerOverlay.zIndex).toBeGreaterThan(upperOverlay.zIndex);
+    });
+
+    it('날짜 필터 입력에 유효한 범위 제한을 건다', async () => {
+        const setSearchParams = vi.fn();
+
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams(
+                'groupId=1&startDate=2026-03-10&endDate=2026-03-20',
+            ),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams,
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([]);
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
+
+        const { container } = render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1&startDate=2026-03-10&endDate=2026-03-20']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        const filterToggleButton = await waitFor(() =>
+            container.querySelector('.timeline-map-filter-toggle-button'),
+        );
+
+        fireEvent.click(filterToggleButton);
+
+        await waitFor(() => {
+            expect(container.querySelectorAll('input[type="date"]')).toHaveLength(2);
+        });
+
+        const [startInput, endInput] = container.querySelectorAll('input[type="date"]');
+
+        expect(startInput).toHaveAttribute('max', '2026-03-20');
+        expect(endInput).toHaveAttribute('min', '2026-03-10');
+    });
+
+    it('날짜 필터가 열린 상태에서 바깥을 누르면 팝오버가 닫힌다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([]);
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
+
+        const { container } = render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        const filterToggleButton = await waitFor(() =>
+            container.querySelector('.timeline-map-filter-toggle-button'),
+        );
+
+        fireEvent.click(filterToggleButton);
+
+        await waitFor(() => {
+            expect(container.querySelector('.timeline-map-date-popover')).not.toBeNull();
+        });
+
+        if (typeof window !== 'undefined' && 'PointerEvent' in window) {
+            fireEvent.pointerDown(document.body);
+        } else {
+            fireEvent.mouseDown(document.body);
+        }
+
+        await waitFor(() => {
+            expect(container.querySelector('.timeline-map-date-popover')).toBeNull();
+        });
+    });
+
+    it('시작 날짜가 종료 날짜보다 늦어지면 종료 날짜를 같은 날로 맞춘다', async () => {
+        const setSearchParams = vi.fn();
+
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams(
+                'groupId=1&startDate=2026-03-10&endDate=2026-03-20',
+            ),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams,
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([]);
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
+
+        const { container } = render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1&startDate=2026-03-10&endDate=2026-03-20']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        const filterToggleButton = await waitFor(() =>
+            container.querySelector('.timeline-map-filter-toggle-button'),
+        );
+
+        fireEvent.click(filterToggleButton);
+
+        await waitFor(() => {
+            expect(container.querySelectorAll('input[type="date"]')).toHaveLength(2);
+        });
+
+        const [startInput] = container.querySelectorAll('input[type="date"]');
+
+        fireEvent.change(startInput, {
+            target: { value: '2026-03-25' },
+        });
+
+        expect(setSearchParams).toHaveBeenCalledTimes(1);
+        expect(setSearchParams.mock.calls[0][0].get('startDate')).toBe('2026-03-25');
+        expect(setSearchParams.mock.calls[0][0].get('endDate')).toBe('2026-03-25');
+        expect(setSearchParams.mock.calls[0][1]).toEqual({ replace: true });
+    });
+
+    it('잘못된 날짜 범위 쿼리가 들어오면 자동으로 정렬한다', async () => {
+        const setSearchParams = vi.fn();
+
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams(
+                'groupId=1&startDate=2026-03-25&endDate=2026-03-20',
+            ),
+            selectedMeeting: { meetingId: 1, title: '또모다치 여름 모임' },
+            selectedMeetingId: 1,
+            setSearchParams,
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([]);
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1&startDate=2026-03-25&endDate=2026-03-20']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(setSearchParams).toHaveBeenCalledTimes(1);
+        });
+
+        expect(setSearchParams.mock.calls[0][0].get('startDate')).toBe('2026-03-20');
+        expect(setSearchParams.mock.calls[0][0].get('endDate')).toBe('2026-03-25');
+        expect(setSearchParams.mock.calls[0][1]).toEqual({ replace: true });
     });
 });
