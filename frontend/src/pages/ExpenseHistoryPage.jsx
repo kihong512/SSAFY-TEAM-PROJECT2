@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
+import Button from '../components/ui/Button';
 import {
     getMeetingTransactionCalendar,
     getMeetingTransactions,
@@ -202,7 +203,11 @@ const ExpenseHistoryPage = () => {
     useEffect(() => {
         let isMounted = true;
 
-        async function loadMeetingData() {
+        async function loadExpenseData() {
+            if (id === 'none') {
+                setIsLoading(false);
+                return;
+            }
             setIsLoading(true);
             setErrorMessage('');
 
@@ -233,7 +238,7 @@ const ExpenseHistoryPage = () => {
                 setMyMeetings(Array.isArray(meetingsResponse) ? meetingsResponse : []);
             } catch (error) {
                 if (isMounted) {
-                    setErrorMessage(error.message || '모임 지출 내역을 불러오지 못했습니다.');
+                    setErrorMessage(error.message || '참여 중인 모임이 없습니다.');
                 }
             } finally {
                 if (isMounted) {
@@ -242,7 +247,7 @@ const ExpenseHistoryPage = () => {
             }
         }
 
-        loadMeetingData();
+        loadExpenseData();
 
         return () => {
             isMounted = false;
@@ -363,7 +368,7 @@ const ExpenseHistoryPage = () => {
 
     useEffect(() => {
         if (!isDropdownOpen) return undefined;
-        
+
         const handleClickOutside = (event) => {
             if (!event.target.closest('.header-title-dropdown')) {
                 setIsDropdownOpen(false);
@@ -377,7 +382,7 @@ const ExpenseHistoryPage = () => {
         document.addEventListener('mousedown', handleClickOutside);
         window.addEventListener('scroll', handleCloseDropdown, { passive: true });
         window.addEventListener('resize', handleCloseDropdown, { passive: true });
-        
+
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
             window.removeEventListener('scroll', handleCloseDropdown);
@@ -402,7 +407,7 @@ const ExpenseHistoryPage = () => {
     const renderStickyHeader = () => (
         <div className="dynamic-sticky-header visible">
             <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => handleDropdownToggle(e, titleRefMobile)}>
-                {meetingName} <ChevronDown size={20} color="white" />
+                {id === 'none' ? '모임 없음' : meetingName} <ChevronDown size={20} color="white" />
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
@@ -410,6 +415,61 @@ const ExpenseHistoryPage = () => {
             </div>
         </div>
     );
+
+    if (errorMessage || id === 'none') {
+        return (
+            <div className="expense-history-container">
+                <header className="detail-header desktop-only-flex">
+                    <div className="header-actions">
+                        <NotificationDropdown />
+                        <GroupContextMenu groupId={id} groupName={meetingName} />
+                    </div>
+                </header>
+                <div className="mobile-only">{renderStickyHeader()}</div>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '80px 20px',
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
+                    }}>🔍</div>
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        {id === 'none' ? '참여 중인 모임이 없습니다.' : '모임 지출 내역을 불러오지 못했습니다.'}
+                    </h3>
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
+                        marginBottom: '32px',
+                        lineHeight: '1.6'
+                    }}>
+                        {id === 'none' ? '먼저 모임에 가입하거나 새 모임을 만들어 주세요.' : errorMessage}
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => id === 'none' ? navigate('/create') : window.location.reload()}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        {id === 'none' ? '새 모임 만들기' : '다시 시도'}
+                    </Button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="expense-history-container">
@@ -433,9 +493,9 @@ const ExpenseHistoryPage = () => {
                                         <ChevronDown size={24} color="white" />
                                     </div>
                                 </div>
-                                 <div className="group-account-number">
-                                     {meetingAccountNo ? `계좌번호 ${meetingAccountNo}` : '계좌번호를 확인할 수 없습니다'}
-                                 </div>
+                                <div className="group-account-number">
+                                    {meetingAccountNo ? `계좌번호 ${meetingAccountNo}` : '계좌번호를 확인할 수 없습니다'}
+                                </div>
                             </div>
                         </div>
 
@@ -660,7 +720,7 @@ const ExpenseHistoryPage = () => {
                         )}
 
                         {!errorMessage && !isLoading && filteredExpenses.length === 0 && (
-                            <div className="expense-empty-state">지출 내역이 없습니다.</div>
+                            <div className="expense-empty-state">입출금 내역이 없습니다.</div>
                         )}
                     </section>
                 </main>
@@ -685,11 +745,11 @@ const ExpenseHistoryPage = () => {
                     <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
                         {myMeetings.map((m, idx) => (
                             <div
-                                key={m.meetingId}
+                                key={m.meetingId || m.id}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDropdownOpen(false);
-                                    navigate(`/expense-history/${m.meetingId}`);
+                                    navigate(`/expense-history/${m.meetingId || m.id}`);
                                 }}
                                 style={{
                                     padding: '14px 20px',
