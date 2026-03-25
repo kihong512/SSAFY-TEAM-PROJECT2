@@ -3,7 +3,10 @@ package com.backend.global.exception;
 import com.backend.global.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
+import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.SsafyApiException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -37,12 +40,29 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ErrorCode.INVALID_INPUT, details));
     }
 
+    @ExceptionHandler(SsafyApiException.class)
+    public ResponseEntity<ApiResponse<?>> handleSsafyApiException(SsafyApiException e) {
+        log.warn("SSAFY API Exception: code={}, message={}", e.getCode(), e.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ErrorCode.SSAFY_API_ERROR, e.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<?>> handleException(Exception e) {
-        log.error("처리하지 못한 예외가 발생했습니다. message={}", e.getMessage(), e);
+        log.error("Unhandled Exception: 처리하지 못한 예외가 발생했습니다. message={}", e.getMessage(), e);
+        
+        try (java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter("error.txt", true))) {
+            pw.println("--- ERROR ---");
+            e.printStackTrace(pw);
+            pw.println();
+        } catch (java.io.IOException io) {
+            log.error("Failed to write error to file", io);
+        }
+
+        String debugMessage = String.format("[%s] %s", e.getClass().getSimpleName(), e.getMessage());
         return ResponseEntity
                 .internalServerError()
-                .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR, "예상하지 못한 서버 오류입니다."));
+                .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR, debugMessage));
     }
 
     private boolean isRefreshRequest(HttpServletRequest request) {
