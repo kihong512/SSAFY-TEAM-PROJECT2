@@ -6,6 +6,7 @@ import com.backend.domain.account.dto.response.CalendarItem;
 import com.backend.domain.account.dto.response.TransactionItem;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountTransaction;
+import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
 import com.backend.domain.meeting.entity.Meeting;
@@ -181,7 +182,8 @@ public class AccountService {
                     item.accountBalance(),
                     1000000L, // dailyTransferLimit
                     1000000L, // oneTimeTransferLimit
-                    item.accountExpiryDate()
+                    item.accountExpiryDate(),
+                    AccountType.PERSONAL
             );
 
             accountRepository.save(account);
