@@ -10,11 +10,11 @@ import {
     markNotificationAsRead,
 } from '../api/notifications';
 import { formatDateTime } from '../lib/formatters';
-import { getNotificationMeta } from '../lib/notifications';
+import { getNotificationMeta, resolveNotificationTarget } from '../lib/notifications';
 import './PushNotificationPage.css';
 
 function getNotificationCardType(type) {
-    if (['DUES_PAID', 'TRANSFER', 'AUTO_TRANSFER_SUCCESS'].includes(type)) return 'deposit';
+    if (['DUES_PAID', 'TRANSFER', 'REMITTANCE', 'AUTO_TRANSFER_SUCCESS'].includes(type)) return 'deposit';
     if (['MOIM_PAID', 'CARD_ISSUED'].includes(type)) return 'payment';
     if (['DUES_REQUEST', 'SETTLEMENT', 'PHOTO_REQUEST'].includes(type)) return 'split';
     if (['OVERDUE', 'AUTO_TRANSFER_FAIL'].includes(type)) return 'cancel';
@@ -141,7 +141,9 @@ const PushNotificationPage = () => {
         });
     };
 
-    const handleMarkAsRead = async (notificationId) => {
+    const handleMarkAsRead = async (notificationId, event) => {
+        event?.stopPropagation();
+
         const previousNotifications = notifications;
         setNotifications((prev) =>
             prev.map((notification) =>
@@ -157,6 +159,23 @@ const PushNotificationPage = () => {
             setNotifications(previousNotifications);
             setErrorMessage(error.message || '알림을 읽음 처리하지 못했습니다.');
         }
+    };
+
+    const handleNotificationClick = async (notification) => {
+        if (!notification.isRead) {
+            await handleMarkAsRead(notification.notificationId);
+        }
+
+        navigate(resolveNotificationTarget(notification));
+    };
+
+    const handleNotificationKeyDown = (event, notification) => {
+        if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+
+        event.preventDefault();
+        handleNotificationClick(notification);
     };
 
     const handleMarkAllAsRead = async () => {
@@ -310,7 +329,14 @@ const PushNotificationPage = () => {
                                 const typeClassName = getNotificationCardType(notification.type);
 
                                 return (
-                                    <div key={notification.notificationId} className="notification-card">
+                                    <div
+                                        key={notification.notificationId}
+                                        className="notification-card"
+                                        onClick={() => handleNotificationClick(notification)}
+                                        onKeyDown={(event) => handleNotificationKeyDown(event, notification)}
+                                        role="button"
+                                        tabIndex={0}
+                                    >
                                         <div className="noti-header">
                                             <span className={`noti-type type-${typeClassName}`}>{meta.label}</span>
                                             <span className="noti-date">{formatDateTime(notification.createdAt)}</span>
@@ -322,7 +348,7 @@ const PushNotificationPage = () => {
                                                 type="button"
                                                 className="group-list-more-btn"
                                                 style={{ width: 'auto', marginTop: '12px', padding: '8px 12px', borderTop: 'none' }}
-                                                onClick={() => handleMarkAsRead(notification.notificationId)}
+                                                onClick={(event) => handleMarkAsRead(notification.notificationId, event)}
                                             >
                                                 <Check size={16} />
                                                 읽음 처리
