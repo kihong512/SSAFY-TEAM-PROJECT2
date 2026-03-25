@@ -37,52 +37,34 @@ public class FeeTransactionService {
         // 2. 출금 계좌 처리 (멤버 계좌)
         accountRepository.findByAccountNoAndStatus(withdrawalAccountNo, "ACTIVE")
                 .ifPresent(account -> {
-                    try {
-                        // 실시간 잔액 조회 (불확실한 result.transactionAfterBalance 대신 명시적 조회)
-                        Long currentBalance = ssafyApiClient.fetchBalance(memberUserKey, withdrawalAccountNo);
-                        account.updateBalance(currentBalance);
-                        // 거래 내역 저장
-                        accountTransactionRepository.save(AccountTransaction.create(
-                                account,
-                                result.transactionUniqueNo(),
-                                result.transactionDate(),
-                                result.transactionTime(),
-                                "2", // 출금
-                                "출금",
-                                depositAccountNo,
-                                result.transactionBalance(),
-                                currentBalance,
-                                result.transactionSummary(),
-                                "회비",
-                                memberFee.getFeeEvent().getMeeting().getTitle()
-                        ));
-                    } catch (Exception e) {
-                        // 잔액 조회 오류 시 기존 balance 사용 (최소한 0으로 덮어씌워지는 것 방지)
-                        accountTransactionRepository.save(AccountTransaction.create(
-                                account,
-                                result.transactionUniqueNo(),
-                                result.transactionDate(),
-                                result.transactionTime(),
-                                "2",
-                                "출금",
-                                depositAccountNo,
-                                result.transactionBalance(),
-                                account.getAccountBalance(), // 기존 잔액 유지
-                                result.transactionSummary(),
-                                "회비",
-                                memberFee.getFeeEvent().getMeeting().getTitle()
-                        ));
-                    }
+                    // 이체 결과에 포함된 잔액(transactionAfterBalance)을 즉시 활용하여 성능 최적화
+                    Long afterBalance = result.transactionAfterBalance();
+                    account.updateBalance(afterBalance);
+                    
+                    // 거래 내역 저장
+                    accountTransactionRepository.save(AccountTransaction.create(
+                            account,
+                            result.transactionUniqueNo(),
+                            result.transactionDate(),
+                            result.transactionTime(),
+                            "2", // 출금
+                            "출금",
+                            depositAccountNo,
+                            result.transactionBalance(),
+                            afterBalance,
+                            result.transactionSummary(),
+                            "회비",
+                            memberFee.getFeeEvent().getMeeting().getTitle()
+                    ));
                 });
 
         // 3. 입금 계좌 처리 (모임 계좌)
         accountRepository.findByAccountNoAndStatus(depositAccountNo, "ACTIVE")
                 .ifPresent(account -> {
                     try {
-                        // 실시간 잔액 조회
+                        // 입금 계좌는 정보 부족으로 잔액 조회가 불가피할 수 있으나, 실패 시에도 거래내역은 남김
                         Long depositBalance = ssafyApiClient.fetchBalance(ownerUserKey, depositAccountNo);
                         account.updateBalance(depositBalance);
-                        // 거래 내역 저장
                         accountTransactionRepository.save(AccountTransaction.create(
                                 account,
                                 result.transactionUniqueNo(),
@@ -98,8 +80,23 @@ public class FeeTransactionService {
                                 memberFee.getMeetingMember().getUser().getName()
                         ));
                     } catch (Exception e) {
-                        // 잔액 조회 실패 시에도 입금 내역은 남김 (잔액은 추측하거나 이전 잔액 유지)
-                        // 여기서는 안전하게 내역만이라도 남기도록 함. (단, afterBalance는 부정확할 수 있음)
+                        // 잔액 조회 실패 시 기존 잔액 + 입금액으로 추측하여 저장 (사용자 경험 개선)
+                        Long estimatedBalance = account.getAccountBalance() + result.transactionBalance();
+                        account.updateBalance(estimatedBalance);
+                        accountTransactionRepository.save(AccountTransaction.create(
+                                account,
+                                result.transactionUniqueNo(),
+                                result.transactionDate(),
+                                result.transactionTime(),
+                                "1",
+                                "입금",
+                                withdrawalAccountNo,
+                                result.transactionBalance(),
+                                estimatedBalance,
+                                result.transactionSummary(),
+                                "회비",
+                                memberFee.getMeetingMember().getUser().getName()
+                        ));
                     }
                 });
 

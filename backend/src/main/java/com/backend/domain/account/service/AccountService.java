@@ -65,7 +65,7 @@ public class AccountService {
 
 
     public void transfer(Long userId, Long accountId, TransferRequest request) {
-        Account account = getOwnedAccount(userId, accountId);
+        getOwnedAccount(userId, accountId);
         User user = userQueryService.getByIdOrThrow(userId);
         SsafyApiClient.TransferResult result = null;
         try {
@@ -78,14 +78,6 @@ public class AccountService {
                     "송금"
             );
             accountTransactionService.saveTransferResult(accountId, request, result);
-
-            // [FIX] 송금 후 실제 잔액을 다시 조회하여 로컬 DB 동기화 (SSAFY 응답 파싱 실패 대비)
-            try {
-                Long actualBalance = ssafyApiClient.fetchBalance(user.getUserKey(), account.getAccountNo());
-                accountTransactionService.updateAccountBalance(accountId, actualBalance);
-            } catch (Exception e) {
-                log.warn("송금 후 잔액 동기화 실패: accountId={}", accountId);
-            }
 
             notificationService.send(userId, "REMITTANCE", "송금 완료", request.depositAccountNo() + " 계좌로 송금이 완료되었습니다.", "/account/transfer");
         } catch (SsafyApiException e) {

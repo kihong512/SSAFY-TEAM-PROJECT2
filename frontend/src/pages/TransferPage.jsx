@@ -250,12 +250,6 @@ const TransferPage = () => {
                 <h2 className="content-title">이체하기</h2>
                 {errorMessage && <p className="transfer-error-message">{errorMessage}</p>}
                 
-                <div style={{ padding: '10px', backgroundColor: '#fee', borderRadius: '4px', marginBottom: '16px', fontSize: '12px' }}>
-                    <strong>시스템 디버깅용 메시지 (유저님 확인용)</strong><br />
-                    - 전달받은 meetingId: {meetingId || '없음'}<br />
-                    - 전달받은 meetingAccountNo: {meetingAccountNo || '없음'}<br />
-                    - 현재 state(depositAccountNo): {depositAccountNo || '비어있음'}
-                </div>
 
                 <div className="transfer-form-layout">
                     <section className="form-section">
