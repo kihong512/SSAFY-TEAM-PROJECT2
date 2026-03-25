@@ -77,12 +77,14 @@ public class SsafyApiClient {
                 "transactionBalance", amount,
                 "transactionSummary", transactionSummary
         )));
+        JsonNode withdrawalRec = resolveFirstRec(root);
+        Long afterBalance = fetchBalance(userKey, withdrawalAccountNo);
         return new TransferResult(
-                firstText(root, "REC.transactionUniqueNo", "transactionUniqueNo", "Header.institutionTransactionUniqueNo"),
-                firstTextOrDefault(root, DATE_FORMAT.format(LocalDateTime.now()), "REC.transactionDate", "transactionDate"),
-                firstTextOrDefault(root, TIME_FORMAT.format(LocalDateTime.now()), "REC.transactionTime", "transactionTime"),
+                firstText(withdrawalRec, "transactionUniqueNo"),
+                firstTextOrDefault(withdrawalRec, DATE_FORMAT.format(LocalDateTime.now()), "transactionDate"),
+                firstTextOrDefault(withdrawalRec, TIME_FORMAT.format(LocalDateTime.now()), "transactionTime"),
                 amount,
-                firstLong(root, "REC.transactionAfterBalance", "transactionAfterBalance"),
+                afterBalance,
                 transactionSummary
         );
     }
@@ -298,6 +300,14 @@ public class SsafyApiClient {
             }
         }
         return 0L;
+    }
+
+    private JsonNode resolveFirstRec(JsonNode root) {
+        JsonNode rec = root.path("REC");
+        if (rec.isArray() && !rec.isEmpty()) {
+            return rec.get(0);
+        }
+        return rec;
     }
 
     private JsonNode read(JsonNode node, String dottedPath) {
