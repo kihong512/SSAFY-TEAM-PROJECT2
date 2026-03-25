@@ -238,7 +238,7 @@ const ExpenseHistoryPage = () => {
                 setMyMeetings(Array.isArray(meetingsResponse) ? meetingsResponse : []);
             } catch (error) {
                 if (isMounted) {
-                    setErrorMessage(error.message || '모임 지출 내역을 불러오지 못했습니다.');
+                    setErrorMessage(error.message || '참여 중인 모임이 없습니다.');
                 }
             } finally {
                 if (isMounted) {
@@ -368,7 +368,7 @@ const ExpenseHistoryPage = () => {
 
     useEffect(() => {
         if (!isDropdownOpen) return undefined;
-        
+
         const handleClickOutside = (event) => {
             if (!event.target.closest('.header-title-dropdown')) {
                 setIsDropdownOpen(false);
@@ -382,7 +382,7 @@ const ExpenseHistoryPage = () => {
         document.addEventListener('mousedown', handleClickOutside);
         window.addEventListener('scroll', handleCloseDropdown, { passive: true });
         window.addEventListener('resize', handleCloseDropdown, { passive: true });
-        
+
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
             window.removeEventListener('scroll', handleCloseDropdown);
@@ -426,41 +426,41 @@ const ExpenseHistoryPage = () => {
                     </div>
                 </header>
                 <div className="mobile-only">{renderStickyHeader()}</div>
-                <div style={{ 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    padding: '80px 20px', 
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '80px 20px',
                     textAlign: 'center',
                     backgroundColor: 'white',
                     borderRadius: '24px',
                     margin: '32px 16px',
                     boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
                 }}>
-                    <div style={{ 
-                        fontSize: '3rem', 
-                        marginBottom: '24px' 
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
                     }}>🔍</div>
-                    <h3 style={{ 
-                        fontSize: '1.25rem', 
-                        fontWeight: '700', 
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
                         color: '#1A1A1A',
                         marginBottom: '12px',
                         lineHeight: '1.4'
                     }}>
                         {id === 'none' ? '참여 중인 모임이 없습니다.' : '모임 지출 내역을 불러오지 못했습니다.'}
                     </h3>
-                    <p style={{ 
-                        fontSize: '1rem', 
-                        color: '#666', 
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
                         marginBottom: '32px',
                         lineHeight: '1.6'
                     }}>
-                        {id === 'none' ? '먼저 모임에 가입하거나새 모임을 만들어 주세요.' : errorMessage}
+                        {id === 'none' ? '먼저 모임에 가입하거나 새 모임을 만들어 주세요.' : errorMessage}
                     </p>
-                    <Button 
-                        variant="primary" 
+                    <Button
+                        variant="primary"
                         onClick={() => id === 'none' ? navigate('/create') : window.location.reload()}
                         style={{ padding: '12px 32px' }}
                     >
@@ -493,9 +493,9 @@ const ExpenseHistoryPage = () => {
                                         <ChevronDown size={24} color="white" />
                                     </div>
                                 </div>
-                                 <div className="group-account-number">
-                                     {meetingAccountNo ? `계좌번호 ${meetingAccountNo}` : '계좌번호를 확인할 수 없습니다'}
-                                 </div>
+                                <div className="group-account-number">
+                                    {meetingAccountNo ? `계좌번호 ${meetingAccountNo}` : '계좌번호를 확인할 수 없습니다'}
+                                </div>
                             </div>
                         </div>
 
@@ -720,7 +720,7 @@ const ExpenseHistoryPage = () => {
                         )}
 
                         {!errorMessage && !isLoading && filteredExpenses.length === 0 && (
-                            <div className="expense-empty-state">지출 내역이 없습니다.</div>
+                            <div className="expense-empty-state">입출금 내역이 없습니다.</div>
                         )}
                     </section>
                 </main>
