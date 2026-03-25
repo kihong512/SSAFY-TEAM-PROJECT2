@@ -53,9 +53,10 @@ const MeetingCardMenu = ({ meetingId, meetingTitle, onDeleteSuccess }) => {
                 }
 
                 // Track deleted IDs on frontend because backend might still return them in list API
-                const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]');
-                if (!deletedIds.includes(meetingId)) {
-                    deletedIds.push(meetingId);
+                const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]').map(String);
+                const strId = String(meetingId);
+                if (!deletedIds.includes(strId)) {
+                    deletedIds.push(strId);
                     localStorage.setItem('deletedGroupIds', JSON.stringify(deletedIds));
                 }
 

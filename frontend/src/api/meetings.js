@@ -5,8 +5,13 @@ export async function getMeetings() {
     const meetingsList = Array.isArray(response) ? response : [];
     
     // Filter out IDs that were deleted on frontend (backend might still return them)
-    const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]');
-    return meetingsList.filter(m => !deletedIds.includes(m.meetingId));
+    // Convert all IDs to string to avoid type mismatch (number vs string)
+    const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]').map(String);
+    
+    return meetingsList.filter(m => {
+        const mid = m.meetingId !== undefined && m.meetingId !== null ? String(m.meetingId) : String(m.id || '');
+        return mid && !deletedIds.includes(mid);
+    });
 }
 
 export function getMeetingDetail(meetingId) {
