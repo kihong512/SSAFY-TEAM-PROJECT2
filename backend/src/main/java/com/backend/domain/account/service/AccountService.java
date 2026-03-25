@@ -65,7 +65,7 @@ public class AccountService {
 
 
     public void transfer(Long userId, Long accountId, TransferRequest request) {
-        Account account = getOwnedAccount(userId, accountId);
+        getOwnedAccount(userId, accountId);
         User user = userQueryService.getByIdOrThrow(userId);
         SsafyApiClient.TransferResult result = null;
         try {
@@ -78,6 +78,7 @@ public class AccountService {
                     "송금"
             );
             accountTransactionService.saveTransferResult(accountId, request, result);
+
             notificationService.send(userId, "REMITTANCE", "송금 완료", request.depositAccountNo() + " 계좌로 송금이 완료되었습니다.", "/account/transfer");
         } catch (SsafyApiException e) {
             if ("TIMEOUT".equalsIgnoreCase(e.getCode())) {

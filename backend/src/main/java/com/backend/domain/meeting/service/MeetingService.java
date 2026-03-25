@@ -206,7 +206,8 @@ public class MeetingService {
                 meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountBalance() : 0L,
                 previews,
                 Math.max(totalMemberCount - previews.size(), 0),
-                member.getRole().name()
+                member.getRole().name(),
+                meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountNo() : null
         );
     }
 }

@@ -19,6 +19,16 @@ public interface MemberFeeRepository extends JpaRepository<MemberFee, Long> {
             """)
     List<MemberFee> findMeetingFees(Long meetingId);
 
+    @Query("""
+            select mf from MemberFee mf
+            join fetch mf.meetingMember mm
+            join fetch mm.user u
+            join fetch mf.feeEvent fe
+            join fetch fe.meeting m
+            left join fetch m.meetingAccount ma
+            where fe.feeEventId = :feeEventId
+              and u.userId = :userId
+            """)
     Optional<MemberFee> findByFeeEventFeeEventIdAndMeetingMemberUserUserId(Long feeEventId, Long userId);
 
     List<MemberFee> findAllByDueDateBeforeAndStatus(LocalDate dueDate, FeeStatus status);
@@ -32,12 +42,22 @@ public interface MemberFeeRepository extends JpaRepository<MemberFee, Long> {
             """)
     List<MemberFee> findByMeetingAndDueDateRange(Long meetingId, LocalDate start, LocalDate end);
 
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Modifying(flushAutomatically = true)
     @Query("""
             update MemberFee mf
-            set mf.status = PROCESSING
+            set mf.status = com.backend.domain.fee.entity.FeeStatus.PROCESSING
             where mf.memberFeeId = :memberFeeId
-              and mf.status = PENDING
+              and mf.status = com.backend.domain.fee.entity.FeeStatus.PENDING
             """)
     int markAsProcessing(Long memberFeeId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update MemberFee mf
+            set mf.status = com.backend.domain.fee.entity.FeeStatus.PENDING
+            where mf.memberFeeId = :memberFeeId
+              and mf.status = com.backend.domain.fee.entity.FeeStatus.PROCESSING
+            """)
+    void markAsPending(Long memberFeeId);
+    boolean existsByFeeEventFeeEventIdAndStatus(Long feeEventId, FeeStatus status);
 }

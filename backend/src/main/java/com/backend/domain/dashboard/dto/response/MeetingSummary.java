@@ -4,6 +4,7 @@ public record MeetingSummary(
         String meetingName,
         Long balance,
         String duesType,
-        Long duesAmount
+        Long duesAmount,
+        String accountNo
 ) {
 }
