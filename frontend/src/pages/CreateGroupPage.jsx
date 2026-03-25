@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
@@ -94,7 +94,7 @@ const CreateGroupPage = () => {
             </header>
 
             <div className="transfer-content">
-                <h2 className="content-title">{isEditMode ? '모임 정보 수정' : '새 모임 만들기'}</h2>
+                <h2 className="content-title">{isEditMode ? '모임 정보 수정' : '모임 생성하기'}</h2>
                 {isLoading ? (
                     <div style={{ padding: '40px', textAlign: 'center', color: '#666' }}>정보를 불러오는 중...</div>
                 ) : (
@@ -102,93 +102,93 @@ const CreateGroupPage = () => {
                         {errorMessage && <p className="create-group-error">{errorMessage}</p>}
 
                         <form className="create-group-form" onSubmit={handleSubmit}>
-                    <div className="transfer-form-layout">
-                        <section className="form-section">
-                            <label className="section-label">모임 이름</label>
-                            <input
-                                className="styled-input w-full"
-                                type="text"
-                                name="title"
-                                placeholder="예: 강남 풋살 모임, 주말 맛집 탐방 등"
-                                value={formData.title}
-                                onChange={handleChange}
-                                required
-                            />
-                        </section>
+                            <div className="transfer-form-layout">
+                                <section className="form-section">
+                                    <label className="section-label">모임 이름</label>
+                                    <input
+                                        className="styled-input w-full"
+                                        type="text"
+                                        name="title"
+                                        placeholder="예: 강남 풋살 모임, 주말 맛집 탐방 등"
+                                        value={formData.title}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </section>
 
-                        <section className="form-section">
-                            <label className="section-label">모임 설명 (선택)</label>
-                            <textarea
-                                className="styled-input w-full"
-                                name="description"
-                                placeholder="어떤 모임인지 간단히 설명해주세요."
-                                rows="3"
-                                value={formData.description}
-                                onChange={handleChange}
-                            ></textarea>
-                        </section>
+                                <section className="form-section">
+                                    <label className="section-label">모임 설명 (선택)</label>
+                                    <textarea
+                                        className="styled-input w-full"
+                                        name="description"
+                                        placeholder="어떤 모임인지 간단히 설명해주세요."
+                                        rows="3"
+                                        value={formData.description}
+                                        onChange={handleChange}
+                                    ></textarea>
+                                </section>
 
-                        <section className="form-section">
-                            <label className="section-label">기본 회비 (선택)</label>
-                            <div className="amount-input-wrapper w-full">
-                                <input
-                                    type="number"
-                                    className="amount-input w-full"
-                                    name="duesAmount"
-                                    placeholder="0"
-                                    value={formData.duesAmount}
-                                    onChange={handleChange}
-                                />
-                                <span className="currency-unit">원</span>
+                                <section className="form-section">
+                                    <label className="section-label">기본 회비 (선택)</label>
+                                    <div className="amount-input-wrapper w-full">
+                                        <input
+                                            type="number"
+                                            className="amount-input w-full"
+                                            name="duesAmount"
+                                            placeholder="0"
+                                            value={formData.duesAmount}
+                                            onChange={handleChange}
+                                        />
+                                        <span className="currency-unit">원</span>
+                                    </div>
+                                    <p className="form-feedback">나중에 변경할 수 있습니다.</p>
+                                </section>
+
+                                <section className="form-section">
+                                    <label className="section-label">회비 납부일 (선택)</label>
+                                    <input
+                                        className="styled-input w-full"
+                                        type="number"
+                                        min="1"
+                                        max="31"
+                                        name="duesDay"
+                                        placeholder="매월 몇 일인지 입력해주세요"
+                                        value={formData.duesDay}
+                                        onChange={handleChange}
+                                    />
+                                </section>
+
+                                <section className="form-section">
+                                    <label className="section-label">연체 이자율 (선택)</label>
+                                    <div className="amount-input-wrapper w-full">
+                                        <input
+                                            type="number"
+                                            className="amount-input w-full"
+                                            name="lateInterestRate"
+                                            placeholder="0"
+                                            step="0.1"
+                                            value={formData.lateInterestRate}
+                                            onChange={handleChange}
+                                        />
+                                        <span className="currency-unit">%</span>
+                                    </div>
+                                </section>
                             </div>
-                            <p className="form-feedback">나중에 변경할 수 있습니다.</p>
-                        </section>
 
-                        <section className="form-section">
-                            <label className="section-label">회비 납부일 (선택)</label>
-                            <input
-                                className="styled-input w-full"
-                                type="number"
-                                min="1"
-                                max="31"
-                                name="duesDay"
-                                placeholder="매월 몇 일인지 입력해주세요"
-                                value={formData.duesDay}
-                                onChange={handleChange}
-                            />
-                        </section>
-
-                        <section className="form-section">
-                            <label className="section-label">연체 이자율 (선택)</label>
-                            <div className="amount-input-wrapper w-full">
-                                <input
-                                    type="number"
-                                    className="amount-input w-full"
-                                    name="lateInterestRate"
-                                    placeholder="0"
-                                    step="0.1"
-                                    value={formData.lateInterestRate}
-                                    onChange={handleChange}
-                                />
-                                <span className="currency-unit">%</span>
+                            <div className="transfer-footer">
+                                <button
+                                    className="main-transfer-btn"
+                                    type="submit"
+                                    disabled={!formData.title.trim() || isSubmitting}
+                                >
+                                    {isSubmitting ? `${isEditMode ? '수정' : '생성'} 중...` : (isEditMode ? '정보 수정하기' : '모임 만들기')}
+                                </button>
                             </div>
-                        </section>
-                    </div>
-
-                    <div className="transfer-footer">
-                        <button
-                            className="main-transfer-btn"
-                            type="submit"
-                            disabled={!formData.title.trim() || isSubmitting}
-                        >
-                            {isSubmitting ? `${isEditMode ? '수정' : '생성'} 중...` : (isEditMode ? '정보 수정하기' : '모임 만들기')}
-                        </button>
-                    </div>
-                </form>
-            </>
-        )}
-    </div>
-</div>
+                        </form>
+                    </>
+                )}
+            </div>
+        </div>
     );
 };
 
