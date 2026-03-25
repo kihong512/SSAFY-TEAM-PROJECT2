@@ -1408,8 +1408,90 @@ const TimelineMapPage = () => {
         });
     }, [isMobileViewport]);
 
+    if (!selectedMeetingId && !isMeetingQueryLoading) {
+        return (
+            <div className="timeline-map-root" style={{ background: '#F8F9FA', minHeight: '100vh' }}>
+                <header style={{ 
+                    position: 'fixed', 
+                    top: 0, 
+                    left: 0, 
+                    right: 0, 
+                    height: '60px', 
+                    backgroundColor: '#2A8C57', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    padding: '0 20px', 
+                    zIndex: 100,
+                    boxShadow: '0 2px 10px rgba(0,0,0,0.1)'
+                }}>
+                    <button 
+                        onClick={() => navigate('/groups')}
+                        style={{ background: 'transparent', border: 'none', color: 'white', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                    >
+                        <ArrowLeft size={20} />
+                        <span style={{ fontWeight: 700 }}>홈</span>
+                    </button>
+                    <div style={{ flex: 1, textAlign: 'center', color: 'white', fontWeight: 800, fontSize: '1.1rem', marginRight: '28px' }}>
+                        지도
+                    </div>
+                </header>
+                <div style={{ 
+                    display: 'flex', 
+                    flexDirection: 'column', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    padding: '40px 20px', 
+                    textAlign: 'center',
+                    marginTop: '80px',
+                    height: 'calc(100vh - 80px)'
+                }}>
+                    <div style={{ 
+                        fontSize: '4rem', 
+                        marginBottom: '24px',
+                        filter: 'drop-shadow(0 10px 15px rgba(0,0,0,0.1))'
+                    }}>🗺️</div>
+                    <h3 style={{ 
+                        fontSize: '1.5rem', 
+                        fontWeight: '800', 
+                        color: '#1A1A1A',
+                        marginBottom: '16px',
+                        lineHeight: '1.3'
+                    }}>
+                        참여 중인 모임이 없습니다.
+                    </h3>
+                    <p style={{ 
+                        fontSize: '1.1rem', 
+                        color: '#666', 
+                        marginBottom: '40px',
+                        lineHeight: '1.6',
+                        maxWidth: '280px'
+                    }}>
+                        지도를 확인하려면 먼저<br/>모임에 가입하거나 새로 만들어보세요!
+                    </p>
+                    <button 
+                        onClick={() => navigate('/create')}
+                        className="btn btn-primary"
+                        style={{ 
+                            padding: '16px 48px', 
+                            borderRadius: '16px', 
+                            background: '#F28C4B', 
+                            color: 'white', 
+                            border: 'none', 
+                            fontWeight: '800',
+                            fontSize: '1.1rem',
+                            boxShadow: '0 8px 24px rgba(242, 140, 75, 0.4)',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        새 모임 만들기
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="timeline-map-page">
+        <div className="timeline-map-root">
             <div ref={mapContainerRef} className="timeline-map-canvas" />
 
             <div ref={topbarRef} className="timeline-map-topbar">

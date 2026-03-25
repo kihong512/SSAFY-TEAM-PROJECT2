@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
+import Button from '../components/ui/Button';
 import {
     getMeetingTransactionCalendar,
     getMeetingTransactions,
@@ -202,7 +203,11 @@ const ExpenseHistoryPage = () => {
     useEffect(() => {
         let isMounted = true;
 
-        async function loadMeetingData() {
+        async function loadExpenseData() {
+            if (id === 'none') {
+                setIsLoading(false);
+                return;
+            }
             setIsLoading(true);
             setErrorMessage('');
 
@@ -242,7 +247,7 @@ const ExpenseHistoryPage = () => {
             }
         }
 
-        loadMeetingData();
+        loadExpenseData();
 
         return () => {
             isMounted = false;
@@ -401,15 +406,69 @@ const ExpenseHistoryPage = () => {
 
     const renderStickyHeader = () => (
         <div className="dynamic-sticky-header visible">
-            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => handleDropdownToggle(e, titleRefMobile)}>
-                {meetingName} <ChevronDown size={20} color="white" />
+            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => id !== 'none' && handleDropdownToggle(e, titleRefMobile)}>
+                {id === 'none' ? '모임 없음' : meetingName} {id !== 'none' && <ChevronDown size={20} color="white" />}
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
-                <GroupContextMenu iconColor="white" groupId={id} groupName={meetingName} />
+                {id !== 'none' && <GroupContextMenu iconColor="white" groupId={id} groupName={meetingName} />}
             </div>
         </div>
     );
+
+    if (errorMessage || id === 'none') {
+        return (
+            <div className="expense-history-container">
+                <header className="detail-header desktop-only-flex">
+                    <div className="header-actions">
+                        <NotificationDropdown />
+                    </div>
+                </header>
+                <div className="mobile-only">{renderStickyHeader()}</div>
+                <div style={{ 
+                    display: 'flex', 
+                    flexDirection: 'column', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    padding: '80px 20px', 
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{ 
+                        fontSize: '3rem', 
+                        marginBottom: '24px' 
+                    }}>🔍</div>
+                    <h3 style={{ 
+                        fontSize: '1.25rem', 
+                        fontWeight: '700', 
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        {id === 'none' ? '참여 중인 모임이 없습니다.' : '모임 지출 내역을 불러오지 못했습니다.'}
+                    </h3>
+                    <p style={{ 
+                        fontSize: '1rem', 
+                        color: '#666', 
+                        marginBottom: '32px',
+                        lineHeight: '1.6'
+                    }}>
+                        {id === 'none' ? '먼저 모임에 가입하거나새 모임을 만들어 주세요.' : errorMessage}
+                    </p>
+                    <Button 
+                        variant="primary" 
+                        onClick={() => id === 'none' ? navigate('/create') : window.location.reload()}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        {id === 'none' ? '새 모임 만들기' : '다시 시도'}
+                    </Button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="expense-history-container">

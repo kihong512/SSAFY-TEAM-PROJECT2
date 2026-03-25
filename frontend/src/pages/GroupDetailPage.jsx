@@ -68,6 +68,10 @@ const GroupDetailPage = () => {
         let isMounted = true;
 
         async function loadMeetingBundle() {
+            if (id === 'none') {
+                setIsLoading(false);
+                return;
+            }
             setIsLoading(true);
             setErrorMessage('');
 
@@ -204,19 +208,74 @@ const GroupDetailPage = () => {
 
     const renderStickyHeader = () => (
         <div className="dynamic-sticky-header visible">
-            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', position: 'relative' }} onClick={(e) => handleDropdownToggle(e, titleRefMobile)}>
-                {renderTitleContent(20)}
+            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', position: 'relative' }} onClick={(e) => id !== 'none' && handleDropdownToggle(e, titleRefMobile)}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {id === 'none' ? '모임 없음' : (meeting?.title || '모임')} {id !== 'none' && <ChevronDown size={20} color="white" />}
+                </div>
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
-                <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
+                {id !== 'none' && <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />}
             </div>
         </div>
     );
 
+    if (id === 'none') {
+        return (
+            <div className="group-detail-page" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+                <header className="detail-header desktop-only-flex">
+                    <div className="header-actions">
+                        <NotificationDropdown />
+                    </div>
+                </header>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flex: 1,
+                    padding: '20px',
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
+                    }}>🔍</div>
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        참여 중인 모임이 없습니다.
+                    </h3>
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
+                        marginBottom: '32px',
+                    }}>
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => navigate('/create')}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        새 모임 만들기
+                    </Button>
+                </div>
+            </div>
+        );
+    }
+
     if (isLoading) {
         return (
-            <div className="group-detail-page">
+            <div className="group-detail-page" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
@@ -233,32 +292,60 @@ const GroupDetailPage = () => {
 
     if (errorMessage) {
         return (
-            <div className="group-detail-page">
+            <div className="group-detail-page" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
-                        <GroupContextMenu groupId={id} groupName="모임" />
                     </div>
                 </header>
-                <Card className="dashboard-widget">
-                    <div className="widget-header"><h3>모임 상세</h3></div>
-                    <div style={{ padding: '20px 0', textAlign: 'center' }}>
-                        <p style={{ marginBottom: '20px', color: '#666' }}>{errorMessage}</p>
-                        <Button 
-                            variant="primary" 
-                            onClick={() => navigate('/groups')}
-                            style={{ margin: '0 auto' }}
-                        >
-                            홈으로 돌아가기
-                        </Button>
-                    </div>
-                </Card>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flex: 1,
+                    padding: '20px',
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
+                    }}>🔍</div>
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        참여 중인 모임이 없습니다.
+                    </h3>
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
+                        marginBottom: '32px',
+                        lineHeight: '1.6'
+                    }}>
+                        먼저 모임에 가입하거나<br/>새 모임을 만들어 주세요.
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => navigate('/create')}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        새 모임 만들기
+                    </Button>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="group-detail-page">
+        <div className="group-detail-page" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <header className="detail-header desktop-only-flex">
                 <div className="header-actions">
                     <NotificationDropdown />

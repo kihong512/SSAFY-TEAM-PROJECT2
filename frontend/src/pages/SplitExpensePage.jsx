@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, Life
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Avatar from '../components/ui/Avatar';
+import Button from '../components/ui/Button';
 import { useAuth } from '../auth/useAuth';
 import './SplitExpensePage.css';
 import { createSettlement } from '../api/fees';
@@ -53,6 +54,7 @@ const SplitExpensePage = () => {
     const [meetingName, setMeetingName] = useState('모임');
     const [members, setMembers] = useState([]);
     const [errorMessage, setErrorMessage] = useState('');
+    const [isLoading, setIsLoading] = useState(true);
 
     const handleLoadTestData = () => {
         // Preserve the first member (usually the current user) if available
@@ -120,7 +122,12 @@ const SplitExpensePage = () => {
         let isMounted = true;
 
         async function loadMeetingData() {
+            if (id === 'none') {
+                setIsLoading(false);
+                return;
+            }
             try {
+                setIsLoading(true); // Set loading to true before API calls
                 const [detailResponse, membersResponse, meetingsResponse] = await Promise.all([
                     getMeetingDetail(id),
                     getMeetingMembers(id),
@@ -145,6 +152,10 @@ const SplitExpensePage = () => {
             } catch (error) {
                 if (isMounted) {
                     setErrorMessage(error.message || '정산할 멤버를 불러오지 못했습니다.');
+                }
+            } finally { // Added finally block
+                if (isMounted) {
+                    setIsLoading(false); // Set loading to false after API calls
                 }
             }
         }
@@ -254,23 +265,12 @@ const SplitExpensePage = () => {
             setSpinTransition('none');
 
             // --- REFACTORED RESULT CALCULATION ---
-            // N members at fixed positions: 0, 360/N, 720/N, ...
-            // The wheel has N panels with amounts P_0, P_1, ...
-            // When the wheel rotates by R degrees clockwise,
-            // the panel P_j at initial angle phi_j moves to (phi_j + R) mod 360.
-            // Member i is at fixed angle alpha_i = (i * 360) / N.
-            // We want to find which panel j is now at alpha_i.
-            // (phi_j + R) mod 360 = alpha_i  => phi_j = (alpha_i - R) mod 360.
-            // Since phi_j = (j * 360) / N, 
-            // j = ((alpha_i - R) / (360 / N)) mod N.
-
             const n = activeMembers.length;
             const sliceAngle = 360 / n;
             const normalizedRotation = rotation % 360;
 
             const finalResults = memberPositions.map((mid, i) => {
                 const memberAngle = i * sliceAngle;
-                // The formula remains panelIndex = floor((memberAngle - rotation) / sliceAngle)
                 let panelIndex = Math.floor(((memberAngle - normalizedRotation) % 360 + 360) % 360 / sliceAngle);
 
                 const member = activeMembers.find(m => m.id === mid);
@@ -318,7 +318,7 @@ const SplitExpensePage = () => {
             } finally {
                 setIsSaving(false);
             }
-        }, duration + 100); // duration + start delay
+        }, duration + 100); 
     };
 
     const handleSendRequest = async (overrideRescueIds = null) => {
@@ -548,7 +548,6 @@ const SplitExpensePage = () => {
         const isHighDensity = n > 12;
         const isVeryHighDensity = n > 20;
 
-        // Use n for gradient regardless of whether panelAmounts is sync'd yet
         const gradientParts = Array.from({ length: n }).map((_, i) => {
             const start = i * sliceAngle;
             const end = (i + 1) * sliceAngle;
@@ -577,7 +576,6 @@ const SplitExpensePage = () => {
                             className={`roulette-wheel-inner ${isSpinning ? 'is-spinning' : ''}`}
                             style={hubStyle}
                         >
-                            {/* Panel Amounts */}
                             {Array.from({ length: n }).map((_, i) => {
                                 const angle = i * sliceAngle;
                                 const amt = panelAmounts[i] || 0;
@@ -606,7 +604,6 @@ const SplitExpensePage = () => {
                         </div>
                     </div>
 
-                    {/* Member Avatars positioned outside */}
                     <div className={`roulette-member-points ${isHighDensity ? 'high-density' : ''} ${isVeryHighDensity ? 'very-high-density' : ''} ${saveStatus === 'success' ? 'fade-out' : ''}`}>
                         {memberPositions.map((mid, i) => {
                             const member = activeMembers.find(m => m.id === mid);
@@ -633,7 +630,6 @@ const SplitExpensePage = () => {
                         })}
                     </div>
 
-                    {/* My Result Highlight */}
                     <div className={`my-result-highlight ${saveStatus === 'success' ? 'show' : ''}`}>
                         <span className="highlight-label">나의 정산 금액</span>
                         <div className="highlight-amount">
@@ -693,7 +689,7 @@ const SplitExpensePage = () => {
                 )}
                 <div className={`sophisticated-results-list ${isSpinning ? 'spinning-suspense' : ''}`}>
                     {members.map((m, index) => {
-                        const isSelected = selectedMemberIds.includes(m.id); // Changed from m.memberId to m.id
+                        const isSelected = selectedMemberIds.includes(m.id);
                         const splitAmount = isSelected ? getMemberDisplayAmount(m) : 0;
                         const percentage = (isSelected && amount > 0) ? Math.round((splitAmount / amount) * 100) : 0;
                         const isHighWeight = percentage >= 40;
@@ -705,7 +701,7 @@ const SplitExpensePage = () => {
 
                         return (
                             <div
-                                key={m.id} // Changed from m.memberId to m.id
+                                key={m.id}
                                 className={`premium-result-card ${!isSelected ? 'unselected-member' : (amount === 0 ? 'placeholder' : '')}`}
                                 style={{ animationDelay: `${index * 0.05}s` }}
                             >
@@ -715,7 +711,7 @@ const SplitExpensePage = () => {
                                             <Avatar src={m.avatar?.startsWith('http') ? m.avatar : null} name={m.avatar?.startsWith('http') ? m.name : (m.avatar || m.name)} size="md" />
                                         </div>
                                         <div className="name-box">
-                                            <span className="member-name">{m.name}</span> {/* Changed from m.memberName to m.name */}
+                                            <span className="member-name">{m.name}</span>
                                             <span className="member-contribution">
                                                 {!isSelected ? '이번 정산 제외' : (splitMode === 'RESCUE' && exemptMembers.includes(m.id) ? '면제 🎉' : (isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`))}
                                             </span>
@@ -753,7 +749,6 @@ const SplitExpensePage = () => {
         const payingMembersCount = activeMembers.length - exemptMembers.length;
         const amountPerPerson = payingMembersCount > 0 ? Math.floor(amount / payingMembersCount) : 0;
 
-        // Preview calculation for pre-selection state
         const previewPayingCount = activeMembers.length - (Number(rescueCount) || 0);
         const previewAmountPerPerson = previewPayingCount > 0 ? Math.floor(amount / previewPayingCount) : amount;
 
@@ -920,7 +915,7 @@ const SplitExpensePage = () => {
     };
 
     const handleAmountChange = (e) => {
-        let val = e.target.value.replace(/[^0-9]/g, ''); // 숫자만 허용
+        let val = e.target.value.replace(/[^0-9]/g, '');
         if (val === '') val = '0';
         setAmount(parseInt(val, 10));
     };
@@ -962,14 +957,8 @@ const SplitExpensePage = () => {
     );
 
 
-    // --- Main Layout Wrappers ---
-
-
-    // --- Main Layout Wrappers ---
-
     const renderMobileLayout = () => (
         <div className="mobile-view-wrapper">
-            {/* 고정된 모바일 전용 헤더 (Group Detail Page와 스타일 통일) */}
             <header className="mobile-header">
                 <div className="header-title-area">
                     <span className="header-group-name">
@@ -982,7 +971,6 @@ const SplitExpensePage = () => {
                 </div>
             </header>
 
-            {/* 고정된 상단 요약 섹션 */}
             <section className="mobile-sticky-summary">
                 <div className="summary-content-wrap">
                     <div className="summary-label">TOTAL SPENT</div>
@@ -1017,7 +1005,6 @@ const SplitExpensePage = () => {
                 </div>
             </section>
 
-            {/* 위로 스크롤되는 카드 섹션 */}
             <div className="mobile-scrolling-sheet">
                 <div className="sheet-content">
                     <ModeNavigation />
@@ -1095,6 +1082,59 @@ const SplitExpensePage = () => {
             </>
         );
     };
+
+    if (id === 'none') {
+        return (
+            <div className="split-expense-container ultimate-responsive">
+                <header className="detail-header web-only-flex">
+                    <div className="header-actions">
+                        <NotificationDropdown />
+                    </div>
+                </header>
+                <div style={{ 
+                    display: 'flex', 
+                    flexDirection: 'column', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    padding: '80px 20px', 
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{ 
+                        fontSize: '3rem', 
+                        marginBottom: '24px' 
+                    }}>🔍</div>
+                    <h3 style={{ 
+                        fontSize: '1.25rem', 
+                        fontWeight: '700', 
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        참여 중인 모임이 없습니다.
+                    </h3>
+                    <p style={{ 
+                        fontSize: '1rem', 
+                        color: '#666', 
+                        marginBottom: '32px',
+                        lineHeight: '1.6'
+                    }}>
+                        먼저 모임에 가입하거나<br/>새 모임을 만들어 주세요.
+                    </p>
+                    <Button 
+                        variant="primary" 
+                        onClick={() => navigate('/create')}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        새 모임 만들기
+                    </Button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="split-expense-container ultimate-responsive">
