@@ -64,7 +64,8 @@ public class FeeService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEETING_MEMBER)))
                 .toList();
         List<MemberAmount> allocations = allocateAmounts(feeType, request, targets);
-        FeeEvent feeEvent = feeEventRepository.save(FeeEvent.create(meeting, feeType, request.totalAmount(), request.description()));
+        FeeEvent feeEvent = feeEventRepository
+                .save(FeeEvent.create(meeting, feeType, request.totalAmount(), request.description()));
         LocalDate dueDate = resolveDueDate(meeting.getDuesDay());
         for (MemberAmount allocation : allocations) {
             MeetingMember target = targets.stream()
@@ -78,8 +79,7 @@ public class FeeService {
                 "DUES_REQUEST",
                 "회비 납부 요청",
                 meeting.getTitle() + " 정산 요청이 생성되었습니다.",
-                "/meeting/" + meetingId + "/dues"
-        );
+                "/meeting/" + meetingId + "/dues");
         return new SettlementResponse(feeEvent.getFeeEventId(), allocations);
     }
 
@@ -100,26 +100,28 @@ public class FeeService {
                 "SETTLEMENT",
                 "정산 완료",
                 owner.getMeeting().getTitle() + " 정산이 완료되었습니다.",
-                "/meeting/" + meetingId + "/settlement"
-        );
+                "/meeting/" + meetingId + "/settlement");
     }
 
     /**
      * 특정 멤버의 정산을 완료 처리합니다. (실제 계좌 이체 수행)
      */
     @Transactional
-    public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId, String withdrawalAccountNo) {
-        log.info("정산 멤버 완료 처리 시작: meetingId={}, feeEventId={}, memberId={}, accountNo={}", meetingId, feeEventId, memberId, withdrawalAccountNo);
+    public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId,
+            String withdrawalAccountNo) {
+        log.info("정산 멤버 완료 처리 시작: meetingId={}, feeEventId={}, memberId={}, accountNo={}", meetingId, feeEventId,
+                memberId, withdrawalAccountNo);
 
         // 1. 권한 및 대상 확인
         MeetingMember caller = meetingService.getMembership(userId, meetingId);
-        
+
         // 권한 체크: 모임장이거나, 납부 대상 본인이어야 함
         if (caller.getRole() != MeetingRole.OWNER && !userId.equals(memberId)) {
             throw new BusinessException(ErrorCode.NOT_MEETING_OWNER, "모임장이거나 본인만 납부할 수 있습니다.");
         }
 
-        MemberFee memberFee = memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)
+        MemberFee memberFee = memberFeeRepository
+                .findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_FEE_NOT_FOUND));
 
         // 2. 계좌 정보 조회 (출금: 멤버의 개인 계좌, 입금: 모임 전용 계좌)
@@ -135,7 +137,7 @@ public class FeeService {
         if (depositAccount == null) {
             throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "모임에 연결된 공용 계좌가 없습니다.");
         }
-        
+
         // --- [중요] 지연 로딩 문제 방지를 위해 필요한 정보를 트랜잭션 내에서 미리 로드 ---
         String memberUserKey = memberFee.getMeetingMember().getUser().getUserKey();
         String ownerUserKey = depositAccount.getUser().getUserKey();
@@ -163,8 +165,7 @@ public class FeeService {
                     depositBankCode,
                     depositAccountNo,
                     totalAmount,
-                    "정산 납부: " + meetingTitle
-            );
+                    "정산 납부: " + meetingTitle);
             log.info("SSAFY 이체 성공: transactionUniqueNo={}", transferResult.transactionUniqueNo());
         } catch (Exception e) {
             log.error("SSAFY 이체 실패: {}", e.getMessage());
@@ -182,11 +183,10 @@ public class FeeService {
                     withdrawalAccountNo,
                     depositAccountNo,
                     ownerUserKey,
-                    memberUserKey
-            );
+                    memberUserKey);
         } catch (Exception e) {
             log.error("로컬 DB 저장 실패(SSAFY 이체는 성공): {}", e.getMessage());
-            String requestData = String.format("출금계좌: %s, 입금계좌: %s, 금액: %d", 
+            String requestData = String.format("출금계좌: %s, 입금계좌: %s, 금액: %d",
                     withdrawalAccount.getAccountNo(), depositAccount.getAccountNo(), memberFee.getAmount());
             feeTransactionService.saveFailedTransaction(memberFee, transferResult, requestData, e.getMessage());
             throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "이체는 성공했으나 상태 반영에 실패했습니다. 곧 자동 복구됩니다.");
@@ -201,44 +201,46 @@ public class FeeService {
         if (!hasPending) {
             FeeEvent feeEvent = feeEventRepository.findById(feeEventId)
                     .orElseThrow(() -> new BusinessException(ErrorCode.FEE_EVENT_NOT_FOUND));
-            
+
             if (feeEvent.getStatus() != FeeEventStatus.COMPLETED) {
                 feeEvent.complete();
                 log.info("모든 멤버 납부 완료 - 정산 이벤트 자동 종료: feeEventId={}", feeEventId);
-                
+
                 // 모든 멤버에게 정산 완료 알림 발송
                 notificationService.sendBulk(
-                        meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
+                        meetingMemberRepository
+                                .findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
                                 .stream()
                                 .map(member -> member.getUser().getUserId())
                                 .toList(),
                         "SETTLEMENT",
                         "정산 완료",
                         meetingTitle + " 정산이 자동으로 완료되었습니다.",
-                        "/meeting/" + meetingId + "/settlement"
-                );
+                        "/meeting/" + meetingId + "/settlement");
             }
         }
     }
 
     @Transactional
     public void applyOverdueInterest() {
-        List<MemberFee> overdueFees = memberFeeRepository.findAllByDueDateBeforeAndStatus(LocalDate.now(), FeeStatus.PENDING);
+        List<MemberFee> overdueFees = memberFeeRepository.findAllByDueDateBeforeAndStatus(LocalDate.now(),
+                FeeStatus.PENDING);
         for (MemberFee memberFee : overdueFees) {
             Meeting meeting = memberFee.getFeeEvent().getMeeting();
-            long nextInterest = memberFee.getInterestAmount() + Math.round(memberFee.getAmount() * meeting.getLateInterestRate() / 365 / 100);
+            long nextInterest = memberFee.getInterestAmount()
+                    + Math.round(memberFee.getAmount() * meeting.getLateInterestRate() / 365 / 100);
             memberFee.updateInterest(nextInterest);
             notificationService.send(
                     memberFee.getMeetingMember().getUser().getUserId(),
                     "OVERDUE",
                     "회비 연체 알림",
                     "회비 납부 기한이 지났습니다. 빠른 납부 부탁드립니다.",
-                    "/meeting/" + meeting.getMeetingId() + "/dues"
-            );
+                    "/meeting/" + meeting.getMeetingId() + "/dues");
         }
     }
 
-    private List<MemberAmount> allocateAmounts(FeeType feeType, SettlementRequest request, List<MeetingMember> targets) {
+    private List<MemberAmount> allocateAmounts(FeeType feeType, SettlementRequest request,
+            List<MeetingMember> targets) {
         return switch (feeType) {
             case EQUAL -> equalAllocation(request.totalAmount(), targets);
             case RANDOM -> randomAllocation(request);
