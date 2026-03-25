@@ -26,7 +26,20 @@ const MainPage = () => {
 
         try {
             const response = await getMeetings();
-            setMeetings(Array.isArray(response) ? response : emptyList);
+            const activeMeetings = Array.isArray(response) ? response : emptyList;
+            
+            setMeetings(activeMeetings);
+
+            // Sync lastVisitedGroupId if it's missing or invalid
+            const currentLastId = localStorage.getItem('lastVisitedGroupId');
+            if (activeMeetings.length > 0) {
+                const isValid = activeMeetings.some(m => String(m.meetingId) === String(currentLastId));
+                if (!isValid) {
+                    localStorage.setItem('lastVisitedGroupId', String(activeMeetings[0].meetingId));
+                }
+            } else if (currentLastId) {
+                localStorage.removeItem('lastVisitedGroupId');
+            }
         } catch (error) {
             setErrorMessage(error.message || '모임 목록을 불러오지 못했습니다.');
         } finally {

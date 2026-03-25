@@ -45,6 +45,20 @@ const MeetingCardMenu = ({ meetingId, meetingTitle, onDeleteSuccess }) => {
             setIsDeleting(true);
             try {
                 await deleteMeeting(meetingId);
+                
+                // If this was the last visited group, clear it to avoid navigation errors
+                const lastId = localStorage.getItem('lastVisitedGroupId');
+                if (String(lastId) === String(meetingId)) {
+                    localStorage.removeItem('lastVisitedGroupId');
+                }
+
+                // Track deleted IDs on frontend because backend might still return them in list API
+                const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]');
+                if (!deletedIds.includes(meetingId)) {
+                    deletedIds.push(meetingId);
+                    localStorage.setItem('deletedGroupIds', JSON.stringify(deletedIds));
+                }
+
                 window.alert('모임이 삭제되었습니다.');
                 if (onDeleteSuccess) onDeleteSuccess();
             } catch (error) {
