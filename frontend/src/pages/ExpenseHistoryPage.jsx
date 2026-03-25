@@ -406,12 +406,12 @@ const ExpenseHistoryPage = () => {
 
     const renderStickyHeader = () => (
         <div className="dynamic-sticky-header visible">
-            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => id !== 'none' && handleDropdownToggle(e, titleRefMobile)}>
-                {id === 'none' ? '모임 없음' : meetingName} {id !== 'none' && <ChevronDown size={20} color="white" />}
+            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }} onClick={(e) => handleDropdownToggle(e, titleRefMobile)}>
+                {id === 'none' ? '모임 없음' : meetingName} <ChevronDown size={20} color="white" />
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
-                {id !== 'none' && <GroupContextMenu iconColor="white" groupId={id} groupName={meetingName} />}
+                <GroupContextMenu iconColor="white" groupId={id} groupName={meetingName} />
             </div>
         </div>
     );
@@ -422,6 +422,7 @@ const ExpenseHistoryPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
+                        <GroupContextMenu groupId={id} groupName={meetingName} />
                     </div>
                 </header>
                 <div className="mobile-only">{renderStickyHeader()}</div>
@@ -744,11 +745,11 @@ const ExpenseHistoryPage = () => {
                     <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
                         {myMeetings.map((m, idx) => (
                             <div
-                                key={m.meetingId}
+                                key={m.meetingId || m.id}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDropdownOpen(false);
-                                    navigate(`/expense-history/${m.meetingId}`);
+                                    navigate(`/expense-history/${m.meetingId || m.id}`);
                                 }}
                                 style={{
                                     padding: '14px 20px',

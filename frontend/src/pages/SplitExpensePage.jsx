@@ -1068,10 +1068,10 @@ const SplitExpensePage = () => {
                         <div style={{ padding: '12px 20px', fontSize: '0.875rem', color: '#999', textAlign: 'center' }}>가입된 모임이 없습니다.</div>
                     ) : myMeetings.map(group => (
                         <div
-                            key={group.meetingId}
-                            className={`dropdown-item ${group.meetingId === currentId ? 'active' : ''}`}
+                            key={group.meetingId || group.id}
+                            className={`dropdown-item ${(group.meetingId || group.id) === currentId ? 'active' : ''}`}
                             onClick={() => {
-                                if (group.meetingId !== currentId) navigate(`/groups/${group.meetingId}/split`);
+                                if ((group.meetingId || group.id) !== currentId) navigate(`/groups/${group.meetingId || group.id}/split`);
                                 setIsGroupModalOpen(false);
                             }}
                         >
@@ -1086,11 +1086,26 @@ const SplitExpensePage = () => {
     if (id === 'none') {
         return (
             <div className="split-expense-container ultimate-responsive">
-                <header className="detail-header web-only-flex">
-                    <div className="header-actions">
-                        <NotificationDropdown />
-                    </div>
-                </header>
+                {isMobile ? (
+                    <header className="mobile-header">
+                        <div className="header-title-area">
+                            <span className="header-group-name">
+                                모임 없음
+                            </span>
+                        </div>
+                        <div className="header-actions">
+                            <NotificationDropdown iconColor="white" />
+                            <GroupContextMenu iconColor="white" groupId={id} groupName={meetingName} extraActions={extraActions} />
+                        </div>
+                    </header>
+                ) : (
+                    <header className="detail-header web-only-flex">
+                        <div className="header-actions">
+                            <NotificationDropdown />
+                            <GroupContextMenu groupId={id} groupName={meetingName} extraActions={extraActions} />
+                        </div>
+                    </header>
+                )}
                 <div style={{ 
                     display: 'flex', 
                     flexDirection: 'column', 

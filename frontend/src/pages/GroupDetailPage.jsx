@@ -208,14 +208,14 @@ const GroupDetailPage = () => {
 
     const renderStickyHeader = () => (
         <div className="dynamic-sticky-header visible">
-            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', position: 'relative' }} onClick={(e) => id !== 'none' && handleDropdownToggle(e, titleRefMobile)}>
+            <div ref={titleRefMobile} className="header-title header-title-dropdown" style={{ margin: 0, fontSize: '1.1rem', color: 'white', cursor: 'pointer', position: 'relative' }} onClick={(e) => handleDropdownToggle(e, titleRefMobile)}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {id === 'none' ? '모임 없음' : (meeting?.title || '모임')} {id !== 'none' && <ChevronDown size={20} color="white" />}
+                    {id === 'none' ? '모임 없음' : (meeting?.title || '모임')} <ChevronDown size={20} color="white" />
                 </div>
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
-                {id !== 'none' && <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />}
+                <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
             </div>
         </div>
     );
@@ -226,6 +226,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
+                        <GroupContextMenu groupId={id} groupName="모임" />
                     </div>
                 </header>
                 <div style={{
@@ -258,6 +259,7 @@ const GroupDetailPage = () => {
                         fontSize: '1rem',
                         color: '#666',
                         marginBottom: '32px',
+                        lineHeight: '1.6'
                     }}>
                         먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
                     </p>
@@ -296,6 +298,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
+                        <GroupContextMenu groupId={id} groupName="모임" />
                     </div>
                 </header>
                 <div style={{
@@ -650,19 +653,19 @@ const GroupDetailPage = () => {
                             <div style={{ padding: '12px 20px', fontSize: '0.875rem', color: '#999', textAlign: 'center' }}>모임이 없습니다.</div>
                         ) : myMeetings.map((m, idx) => (
                             <div
-                                key={m.meetingId}
+                                key={m.id || m.meetingId}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDropdownOpen(false);
-                                    navigate(`/groups/${m.meetingId}`);
+                                    navigate(`/groups/${m.id || m.meetingId}`);
                                 }}
                                 style={{
                                     padding: '14px 20px',
                                     fontSize: '1rem',
                                     borderBottom: idx === myMeetings.length - 1 ? 'none' : '1px solid #f0f0f0',
                                     cursor: 'pointer',
-                                    fontWeight: Number(m.meetingId || m.id) === Number(id) ? '800' : '500',
-                                    color: Number(m.meetingId || m.id) === Number(id) ? '#2A8C57' : '#333',
+                                    fontWeight: Number(m.id || m.meetingId) === Number(id) ? '800' : '500',
+                                    color: Number(m.id || m.meetingId) === Number(id) ? '#2A8C57' : '#333',
                                     display: 'flex',
                                     alignItems: 'center',
                                     transition: 'background-color 0.2s',
