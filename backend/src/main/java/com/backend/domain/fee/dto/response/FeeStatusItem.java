@@ -4,6 +4,10 @@ import com.backend.domain.fee.entity.MemberFee;
 
 public record FeeStatusItem(
         Long feeEventId,
+        String feeEventTitle,
+        String feeEventType,
+        String feeEventDueDate,
+        String feeEventCreatedAt,
         Long memberId,
         String userName,
         Long amount,
@@ -13,6 +17,10 @@ public record FeeStatusItem(
         String status = "PAID".equals(memberFee.getStatus().name()) ? "COMPLETED" : memberFee.getStatus().name();
         return new FeeStatusItem(
                 memberFee.getFeeEvent().getFeeEventId(),
+                memberFee.getFeeEvent().getDescription(),
+                memberFee.getFeeEvent().getType().name(),
+                memberFee.getDueDate().toString(),
+                memberFee.getFeeEvent().getCreatedAt().toString(),
                 memberFee.getMeetingMember().getUser().getUserId(),
                 memberFee.getMeetingMember().getUser().getName(),
                 memberFee.getAmount(),

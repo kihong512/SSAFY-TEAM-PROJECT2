@@ -1,4 +1,4 @@
-﻿.billing-status-page {
+.billing-status-page {
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -7,12 +7,13 @@
 .billing-page-actions {
     position: sticky;
     top: 0;
-    z-index: 3;
+    z-index: 500;
     display: flex;
     justify-content: flex-end;
     align-items: center;
     gap: 10px;
-    padding-top: 2px;
+    padding: 8px var(--spacing-md);
+    background: #f4f6f8;
 }
 
 .billing-icon-btn {
@@ -106,6 +107,30 @@
     font-family: inherit;
     cursor: pointer;
     appearance: none;
+}
+
+.group-select-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: #fff;
+}
+
+.group-select-text {
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.3;
+    color: #fff;
+}
+
+.group-select-icon {
+    transition: transform 0.2s;
+    color: #e5f7ed;
+}
+
+.rotate-180 {
+    transform: rotate(180deg);
 }
 
 .billing-hero-caret {
@@ -639,10 +664,10 @@
 }
 
 .billing-page-actions {
-    z-index: 50;
+    z-index: 500;
     background-color: #f4f6f8;
-    padding: var(--spacing-sm) 0;
-    margin-bottom: -16px;
+    padding: 8px var(--spacing-md);
+    margin-bottom: 0;
 }
 
 .billing-icon-btn {
@@ -727,9 +752,9 @@
     }
 
     .billing-page-actions {
-        z-index: 3;
-        background-color: transparent;
-        padding: 2px 0 0;
+        z-index: 500;
+        background-color: #f4f6f8;
+        padding: 8px var(--spacing-xl);
         margin-bottom: 0;
     }
 
