@@ -53,6 +53,13 @@ public class Account extends BaseTimeEntity {
     @Column(nullable = false, length = 20)
     private String status; // ACTIVE, DELETED
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private AccountType accountType;
+
+    @Column(nullable = false)
+    private boolean isVerified = false;
+
     @Builder
     private Account(
             User user,
@@ -64,7 +71,8 @@ public class Account extends BaseTimeEntity {
             Long dailyTransferLimit,
             Long oneTimeTransferLimit,
             String accountExpiryDate,
-            String currency
+            String currency,
+            AccountType accountType
     ) {
         this.user = user;
         this.bankCode = bankCode;
@@ -77,9 +85,10 @@ public class Account extends BaseTimeEntity {
         this.accountExpiryDate = accountExpiryDate;
         this.currency = currency != null ? currency : "KRW";
         this.status = "ACTIVE";
+        this.accountType = accountType != null ? accountType : AccountType.PERSONAL;
     }
 
-    public static Account create(User user, String accountNo, String bankCode, String bankName, String accountName, Long accountBalance, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate) {
+    public static Account create(User user, String accountNo, String bankCode, String bankName, String accountName, Long accountBalance, Long dailyTransferLimit, Long oneTimeTransferLimit, String accountExpiryDate, AccountType accountType) {
         return Account.builder()
                 .user(user)
                 .bankCode(bankCode)
@@ -90,6 +99,7 @@ public class Account extends BaseTimeEntity {
                 .dailyTransferLimit(dailyTransferLimit)
                 .oneTimeTransferLimit(oneTimeTransferLimit)
                 .accountExpiryDate(accountExpiryDate)
+                .accountType(accountType)
                 .build();
     }
 
