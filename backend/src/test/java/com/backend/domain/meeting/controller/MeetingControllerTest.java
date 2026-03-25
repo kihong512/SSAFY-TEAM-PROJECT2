@@ -2,6 +2,7 @@ package com.backend.domain.meeting.controller;
 
 import com.backend.domain.meeting.dto.request.CreateRequest;
 import com.backend.domain.meeting.dto.response.CreateResponse;
+import com.backend.domain.meeting.dto.response.DetailResponse;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -12,6 +13,7 @@ import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.support.security.TestSecurityConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -23,6 +25,7 @@ import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static com.backend.support.web.TestRequestBuilders.authenticatedDelete;
+import static com.backend.support.web.TestRequestBuilders.authenticatedGet;
 import static com.backend.support.web.TestRequestBuilders.authenticatedJsonPost;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
@@ -60,7 +63,7 @@ class MeetingControllerTest {
     @Test
     void 모임_생성은_success_data_message를_함께_반환한다() throws Exception {
         // 준비: 모임 생성 요청과 서비스 응답을 구성한다.
-        CreateRequest request = new CreateRequest("봄 소풍", "설명", null, 30_000L, 15, 3.5, 10L);
+        CreateRequest request = new CreateRequest("봄 소풍", "설명", null, 30_000L, 15, 3.5);
         when(meetingService.createMeeting(1L, request)).thenReturn(new CreateResponse(100L, "ABCDEFGH"));
 
         // 실행: 인증된 사용자가 모임 생성을 요청한다.
@@ -95,5 +98,19 @@ class MeetingControllerTest {
                 // 검증: 403과 도메인 에러 코드가 내려와야 한다.
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("MEETING_002"));
+    }
+
+    @Test
+    void 모임_상세조회는_accountNo를_포함한다() throws Exception {
+        // 준비: 서비스 응답에 계좌번호를 포함시킨다.
+        DetailResponse response = new DetailResponse("봄 소풍", "ABCDEFGH", "123-456-789", List.of());
+        when(meetingService.getMeeting(1L, 100L)).thenReturn(response);
+
+        // 실행: 인증된 사용자가 모임 상세 조회를 요청한다.
+        mockMvc.perform(authenticatedGet("/api/v1/meetings/{meetingId}", 100L))
+                // 검증: 응답 데이터에 accountNo가 포함되어야 한다.
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.accountNo").value("123-456-789"))
+                .andExpect(jsonPath("$.data.inviteCode").value("ABCDEFGH"));
     }
 }

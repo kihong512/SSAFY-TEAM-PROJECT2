@@ -1,13 +1,12 @@
 package com.backend.domain.fee.service;
 
+import com.backend.domain.account.entity.Account;
+import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.fee.dto.request.SettlementRequest;
 import com.backend.domain.fee.dto.response.FeeStatusItem;
 import com.backend.domain.fee.dto.response.MemberAmount;
 import com.backend.domain.fee.dto.response.SettlementResponse;
-import com.backend.domain.fee.entity.FeeEvent;
-import com.backend.domain.fee.entity.FeeStatus;
-import com.backend.domain.fee.entity.FeeType;
-import com.backend.domain.fee.entity.MemberFee;
+import com.backend.domain.fee.entity.*;
 import com.backend.domain.fee.repository.FeeEventRepository;
 import com.backend.domain.fee.repository.MemberFeeRepository;
 import com.backend.domain.meeting.entity.Meeting;
@@ -18,15 +17,19 @@ import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.SsafyApiClient;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -37,6 +40,9 @@ public class FeeService {
     private final MeetingMemberRepository meetingMemberRepository;
     private final MeetingService meetingService;
     private final NotificationService notificationService;
+    private final SsafyApiClient ssafyApiClient;
+    private final AccountRepository accountRepository;
+    private final FeeTransactionService feeTransactionService;
 
     public List<FeeStatusItem> getFees(Long userId, Long meetingId) {
         meetingService.ensureActiveMember(userId, meetingId);
@@ -98,20 +104,121 @@ public class FeeService {
         );
     }
 
+    /**
+     * 특정 멤버의 정산을 완료 처리합니다. (실제 계좌 이체 수행)
+     */
     @Transactional
-    public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId) {
-        MeetingMember owner = meetingService.getMembership(userId, meetingId);
-        if (owner.getRole() != MeetingRole.OWNER) {
-            throw new BusinessException(ErrorCode.NOT_MEETING_OWNER);
+    public void completeMember(Long userId, Long meetingId, Long feeEventId, Long memberId, String withdrawalAccountNo) {
+        log.info("정산 멤버 완료 처리 시작: meetingId={}, feeEventId={}, memberId={}, accountNo={}", meetingId, feeEventId, memberId, withdrawalAccountNo);
+
+        // 1. 권한 및 대상 확인
+        MeetingMember caller = meetingService.getMembership(userId, meetingId);
+        
+        // 권한 체크: 모임장이거나, 납부 대상 본인이어야 함
+        if (caller.getRole() != MeetingRole.OWNER && !userId.equals(memberId)) {
+            throw new BusinessException(ErrorCode.NOT_MEETING_OWNER, "모임장이거나 본인만 납부할 수 있습니다.");
         }
+
         MemberFee memberFee = memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBER_FEE_NOT_FOUND));
+
+        // 2. 계좌 정보 조회 (출금: 멤버의 개인 계좌, 입금: 모임 전용 계좌)
+        Account withdrawalAccount = accountRepository.findByAccountNoAndStatus(withdrawalAccountNo, "ACTIVE")
+                .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "활성화된 출금 계좌를 찾을 수 없습니다."));
+
+        // 출금 계좌 소유주 확인
+        if (!withdrawalAccount.getUser().getUserId().equals(memberId)) {
+            throw new BusinessException(ErrorCode.ACCOUNT_NOT_OWNED, "출금 계좌의 소유주가 일치하지 않습니다.");
+        }
+
+        Account depositAccount = memberFee.getFeeEvent().getMeeting().getMeetingAccount();
+        if (depositAccount == null) {
+            throw new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND, "모임에 연결된 공용 계좌가 없습니다.");
+        }
+        
+        // --- [중요] 지연 로딩 문제 방지를 위해 필요한 정보를 트랜잭션 내에서 미리 로드 ---
+        String memberUserKey = memberFee.getMeetingMember().getUser().getUserKey();
+        String ownerUserKey = depositAccount.getUser().getUserKey();
+        Long ownerUserId = depositAccount.getUser().getUserId();
+        String meetingTitle = caller.getMeeting().getTitle();
+        String depositAccountNo = depositAccount.getAccountNo();
+        String depositBankCode = depositAccount.getBankCode();
+        Long totalAmount = memberFee.getAmount() + memberFee.getInterestAmount();
+        // -----------------------------------------------------------------------
+
+        // 3. 중복 처리 방지를 위한 상태 선점 (PENDING -> PROCESSING)
         int updated = memberFeeRepository.markAsProcessing(memberFee.getMemberFeeId());
         if (updated == 0) {
             throw new BusinessException(ErrorCode.FEE_ALREADY_PROCESSING);
         }
-        memberFee.markAsPaid("MANUAL-" + System.currentTimeMillis());
-        notificationService.send(owner.getUser().getUserId(), "DUES_PAID", "회비 납부 완료", memberFee.getMeetingMember().getUser().getName() + "님이 회비를 납부했습니다.", "/meeting/" + meetingId + "/dues");
+        // DB와 영속성 컨텍스트 동기화 (Entity 상태 수동 업데이트)
+        memberFee.markAsProcessing();
+
+        // 4. SSAFY API 이체 호출 (트랜잭션 밖에서 수행)
+        SsafyApiClient.TransferResult transferResult;
+        try {
+            transferResult = ssafyApiClient.transfer(
+                    memberUserKey,
+                    withdrawalAccountNo,
+                    depositBankCode,
+                    depositAccountNo,
+                    totalAmount,
+                    "정산 납부: " + meetingTitle
+            );
+            log.info("SSAFY 이체 성공: transactionUniqueNo={}", transferResult.transactionUniqueNo());
+        } catch (Exception e) {
+            log.error("SSAFY 이체 실패: {}", e.getMessage());
+            feeTransactionService.rollbackStatus(memberFee.getMemberFeeId());
+            throw e;
+        }
+
+        // 5. 로컬 DB 상태 반영 (별도 트랜잭션)
+        try {
+            feeTransactionService.saveMemberPaidStatus(
+                    memberFee.getMemberFeeId(),
+                    transferResult,
+                    ownerUserId,
+                    meetingId,
+                    withdrawalAccountNo,
+                    depositAccountNo,
+                    ownerUserKey,
+                    memberUserKey
+            );
+        } catch (Exception e) {
+            log.error("로컬 DB 저장 실패(SSAFY 이체는 성공): {}", e.getMessage());
+            String requestData = String.format("출금계좌: %s, 입금계좌: %s, 금액: %d", 
+                    withdrawalAccount.getAccountNo(), depositAccount.getAccountNo(), memberFee.getAmount());
+            feeTransactionService.saveFailedTransaction(memberFee, transferResult, requestData, e.getMessage());
+            throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "이체는 성공했으나 상태 반영에 실패했습니다. 곧 자동 복구됩니다.");
+        }
+
+        // 6. 전체 정산 자동 종료 체크 (트리거)
+        checkAndCompleteEvent(feeEventId, meetingId, caller.getMeeting().getTitle());
+    }
+
+    private void checkAndCompleteEvent(Long feeEventId, Long meetingId, String meetingTitle) {
+        boolean hasPending = memberFeeRepository.existsByFeeEventFeeEventIdAndStatus(feeEventId, FeeStatus.PENDING);
+        if (!hasPending) {
+            FeeEvent feeEvent = feeEventRepository.findById(feeEventId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.FEE_EVENT_NOT_FOUND));
+            
+            if (feeEvent.getStatus() != FeeEventStatus.COMPLETED) {
+                feeEvent.complete();
+                log.info("모든 멤버 납부 완료 - 정산 이벤트 자동 종료: feeEventId={}", feeEventId);
+                
+                // 모든 멤버에게 정산 완료 알림 발송
+                notificationService.sendBulk(
+                        meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE")
+                                .stream()
+                                .map(member -> member.getUser().getUserId())
+                                .toList(),
+                        "SETTLEMENT",
+                        "정산 완료",
+                        meetingTitle + " 정산이 자동으로 완료되었습니다.",
+                        "/meeting/" + meetingId + "/settlement"
+                );
+            }
+        }
     }
 
     @Transactional

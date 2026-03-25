@@ -48,6 +48,12 @@ public class AccountTransactionService {
                 null
         ));
         account.updateBalance(result.transactionAfterBalance());
+
+        // 수신 계좌가 우리 시스템에 존재하면 잔액을 즉시 반영
+        accountRepository.findByAccountNoAndStatus(request.depositAccountNo(), "ACTIVE")
+                .ifPresent(depositAccount ->
+                        depositAccount.updateBalance(depositAccount.getAccountBalance() + result.transactionBalance())
+                );
     }
 
     @Transactional
