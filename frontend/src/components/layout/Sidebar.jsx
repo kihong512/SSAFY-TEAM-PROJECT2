@@ -19,7 +19,13 @@ const Sidebar = () => {
         }
     }
 
-    const groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId');
+    let groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId');
+    
+    // Safety check for deleted groups
+    const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]').map(String);
+    if (groupId && deletedIds.includes(String(groupId))) {
+        groupId = null;
+    }
 
     const hasGroup = Boolean(groupId);
  

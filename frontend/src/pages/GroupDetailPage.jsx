@@ -37,6 +37,14 @@ function getExpenseIcon(categoryName) {
 const GroupDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+
+    // Navigation guard for deleted groups
+    useEffect(() => {
+        const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]').map(String);
+        if (id && deletedIds.includes(String(id))) {
+            navigate('/groups', { replace: true });
+        }
+    }, [id, navigate]);
     const [meeting, setMeeting] = useState(null);
     const [members, setMembers] = useState([]);
     const [dashboard, setDashboard] = useState(null);

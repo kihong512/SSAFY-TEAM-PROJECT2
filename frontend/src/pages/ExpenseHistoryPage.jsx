@@ -148,6 +148,14 @@ function buildExpenseGroups(transactions) {
 const ExpenseHistoryPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+
+    // Navigation guard for deleted groups
+    useEffect(() => {
+        const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]').map(String);
+        if (id && deletedIds.includes(String(id))) {
+            navigate('/groups', { replace: true });
+        }
+    }, [id, navigate]);
     const [activeCategory, setActiveCategory] = useState('전체');
     const [transactionType, setTransactionType] = useState('전체');
     const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
