@@ -82,7 +82,7 @@ public class SsafyApiClient {
                 firstTextOrDefault(root, DATE_FORMAT.format(LocalDateTime.now()), "REC.transactionDate", "transactionDate"),
                 firstTextOrDefault(root, TIME_FORMAT.format(LocalDateTime.now()), "REC.transactionTime", "transactionTime"),
                 amount,
-                firstLong(root, "REC.transactionAfterBalance", "transactionAfterBalance"),
+                firstLong(root, "REC.transactionAfterBalance", "transactionAfterBalance", "REC.withdrawalAccountAfterBalance", "withdrawalAccountAfterBalance", "REC.accountBalance", "accountBalance"),
                 transactionSummary
         );
     }
@@ -157,7 +157,7 @@ public class SsafyApiClient {
                         firstText(item, "transactionType"),
                         firstText(item, "transactionAccountNo"),
                         firstLong(item, "transactionBalance"),
-                        firstLong(item, "transactionAfterBalance"),
+                        firstLong(item, "transactionAfterBalance", "withdrawalAccountAfterBalance", "depositAccountAfterBalance", "accountBalance"),
                         firstText(item, "transactionSummary")
                 ))
                 .toList();

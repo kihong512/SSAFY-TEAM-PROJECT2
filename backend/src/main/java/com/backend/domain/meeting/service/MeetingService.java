@@ -1,6 +1,7 @@
 package com.backend.domain.meeting.service;
 
 import com.backend.domain.account.entity.Account;
+import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.meeting.dto.request.CreateRequest;
 import com.backend.domain.meeting.dto.request.UpdateRequest;
@@ -58,7 +59,8 @@ public class MeetingService {
                 item.accountBalance(),
                 null,
                 null,
-                item.accountExpiryDate()
+                item.accountExpiryDate(),
+                AccountType.MEETING
         ));
 
         Meeting meeting = meetingRepository.save(Meeting.create(

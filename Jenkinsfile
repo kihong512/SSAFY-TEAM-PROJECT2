@@ -6,8 +6,7 @@ pipeline {
             triggerOnPush: true,
             triggerOnMergeRequest: true,
             branchFilterType: 'NameBasedFilter',
-            includeBranchesSpec: 'master',
-            secretToken: "${env.GITLAB_WEBHOOK_SECRET}"
+            includeBranchesSpec: 'dev',
         )
     }
 
