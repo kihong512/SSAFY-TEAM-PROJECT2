@@ -15,10 +15,11 @@ const emptyAccounts = [];
 
 const ProfilePage = () => {
     const navigate = useNavigate();
-    const { logout, user } = useAuth();
+    const { logout, withdrawUser, user } = useAuth();
     const [accounts, setAccounts] = useState(emptyAccounts);
     const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
+    const [isWithdrawing, setIsWithdrawing] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
 
     useEffect(() => {
@@ -68,6 +69,24 @@ const ProfilePage = () => {
             setErrorMessage(error.message || '로그아웃하지 못했습니다.');
         } finally {
             setIsLoggingOut(false);
+        }
+    };
+
+    const handleWithdraw = async () => {
+        if (!window.confirm('정말 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) {
+            return;
+        }
+
+        setIsWithdrawing(true);
+        setErrorMessage('');
+
+        try {
+            await withdrawUser();
+            navigate('/login', { replace: true });
+        } catch (error) {
+            setErrorMessage(error.message || '회원 탈퇴에 실패했습니다.');
+        } finally {
+            setIsWithdrawing(false);
         }
     };
 
@@ -203,10 +222,10 @@ const ProfilePage = () => {
                                 <h4>{isLoggingOut ? '로그아웃 중...' : '로그아웃'}</h4>
                             </div>
                         </div>
-                        <div className="settings-item border-none">
+                        <div className="settings-item border-none" onClick={!isWithdrawing ? handleWithdraw : undefined}>
                             <div className="item-icon-wrapper text-danger"><UserX size={20} /></div>
                             <div className="item-content">
-                                <h4>회원 탈퇴</h4>
+                                <h4>{isWithdrawing ? '탈퇴 처리 중...' : '회원 탈퇴'}</h4>
                             </div>
                         </div>
                     </Card>

@@ -9,14 +9,166 @@ export const NOTIFICATION_META = {
     AUTO_TRANSFER_FAIL: { label: '자동이체 실패', color: '#dc2626' },
     DOCK_CHOCK: { label: '입출금 알림', color: '#ea580c' },
     MOIM_PAID: { label: '모임 결제', color: '#0891b2' },
+    REMITTANCE: { label: '송금', color: '#0f766e' },
     TRANSFER: { label: '이체', color: '#0f766e' },
     NEW_MEMBER: { label: '새 멤버', color: '#9333ea' },
     CARD_ISSUED: { label: '카드 발급', color: '#e11d48' },
 };
+
+const CURRENT_ROUTE_PATTERNS = [
+    /^\/groups$/,
+    /^\/groups\/[^/?#]+$/,
+    /^\/groups\/[^/?#]+\/edit$/,
+    /^\/groups\/[^/?#]+\/expenses$/,
+    /^\/groups\/[^/?#]+\/split$/,
+    /^\/profile$/,
+    /^\/profile\/security$/,
+    /^\/profile\/transfer$/,
+    /^\/profile\/auto-transfer$/,
+    /^\/profile\/auto-transfer\/setup$/,
+    /^\/profile\/history$/,
+    /^\/profile\/push-history$/,
+    /^\/timeline$/,
+    /^\/timeline\/map$/,
+    /^\/billing$/,
+    /^\/create$/,
+    /^\/split$/,
+    /^\/join\/[^/?#]+$/,
+    /^\/mfa\/(?:verify|intro|setup)$/,
+    /^\/login$/,
+    /^\/onboarding$/,
+    /^\/auth\/callback$/,
+];
+
+const BILLING_NOTIFICATION_TYPES = new Set([
+    'DUES_REQUEST',
+    'DUES_PAID',
+    'OVERDUE',
+    'SETTLEMENT',
+    'DOCK_CHOCK',
+]);
+
+const TIMELINE_NOTIFICATION_TYPES = new Set([
+    'PHOTO_REQUEST',
+    'MOIM_PAID',
+]);
+
+function parseTargetUrl(targetUrl) {
+    if (typeof targetUrl !== 'string') {
+        return null;
+    }
+
+    const trimmedUrl = targetUrl.trim();
+    if (!trimmedUrl) {
+        return null;
+    }
+
+    try {
+        return new URL(trimmedUrl, 'https://notification.local');
+    } catch {
+        return null;
+    }
+}
+
+function toInternalPath(parsedUrl) {
+    return `${parsedUrl.pathname}${parsedUrl.search}${parsedUrl.hash}`;
+}
+
+function isCurrentAppRoute(pathname) {
+    return CURRENT_ROUTE_PATTERNS.some((pattern) => pattern.test(pathname));
+}
+
+function extractMeetingId(pathname) {
+    const match = pathname.match(/^\/(?:meeting|moim)\/(\d+)(?:\/|$)/);
+    return match?.[1] ?? null;
+}
+
+function buildQueryPath(basePath, meetingId) {
+    return meetingId ? `${basePath}?groupId=${meetingId}` : basePath;
+}
+
+function resolveLegacyNotificationTarget(targetUrl) {
+    const parsedUrl = parseTargetUrl(targetUrl);
+    if (!parsedUrl) {
+        return null;
+    }
+
+    const { pathname } = parsedUrl;
+    const meetingId = extractMeetingId(pathname);
+
+    if (/^\/(?:meeting|moim)\/\d+\/(?:dues|settlement)(?:\/.*)?$/.test(pathname)) {
+        return buildQueryPath('/billing', meetingId);
+    }
+
+    if (/^\/(?:meeting|moim)\/\d+\/payment(?:\/.*)?$/.test(pathname)) {
+        return buildQueryPath('/timeline', meetingId);
+    }
+
+    if (/^\/(?:meeting|moim)\/\d+\/members(?:\/.*)?$/.test(pathname)) {
+        return meetingId ? `/groups/${meetingId}` : '/groups';
+    }
+
+    if (/^\/(?:meeting|moim)\/\d+(?:\/.*)?$/.test(pathname)) {
+        return meetingId ? `/groups/${meetingId}` : '/groups';
+    }
+
+    if (pathname === '/account/transfer') {
+        return '/profile/transfer';
+    }
+
+    if (pathname.startsWith('/mypage/auto-transfer')) {
+        return '/profile/auto-transfer';
+    }
+
+    if (pathname === '/mypage/cards') {
+        return '/profile';
+    }
+
+    return null;
+}
+
+function resolveNotificationFallback(type) {
+    if (BILLING_NOTIFICATION_TYPES.has(type)) {
+        return '/billing';
+    }
+
+    if (TIMELINE_NOTIFICATION_TYPES.has(type)) {
+        return '/timeline';
+    }
+
+    if (type === 'REMITTANCE' || type === 'TRANSFER') {
+        return '/profile/transfer';
+    }
+
+    if (type === 'AUTO_TRANSFER_SUCCESS' || type === 'AUTO_TRANSFER_FAIL') {
+        return '/profile/auto-transfer';
+    }
+
+    if (type === 'CARD_ISSUED') {
+        return '/profile';
+    }
+
+    if (type === 'MEETING_INVITE' || type === 'NEW_MEMBER') {
+        return '/groups';
+    }
+
+    return '/profile/push-history';
+}
 
 export function getNotificationMeta(type) {
     return NOTIFICATION_META[type] ?? {
         label: '알림',
         color: '#6b7280',
     };
+}
+
+export function resolveNotificationTarget(notification) {
+    const parsedUrl = parseTargetUrl(notification?.targetUrl);
+
+    if (parsedUrl && isCurrentAppRoute(parsedUrl.pathname)) {
+        return toInternalPath(parsedUrl);
+    }
+
+    return resolveLegacyNotificationTarget(notification?.targetUrl)
+        ?? resolveNotificationFallback(notification?.type);
 }

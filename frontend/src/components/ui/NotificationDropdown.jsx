@@ -7,7 +7,7 @@ import {
     markNotificationAsRead,
 } from '../../api/notifications';
 import { formatRelativeTime } from '../../lib/formatters';
-import { getNotificationMeta } from '../../lib/notifications';
+import { getNotificationMeta, resolveNotificationTarget } from '../../lib/notifications';
 import './NotificationDropdown.css';
 
 const emptyList = [];
@@ -122,10 +122,8 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
             await handleMarkAsRead(notification.notificationId);
         }
 
-        if (notification.targetUrl) {
-            navigate(notification.targetUrl);
-            setIsOpen(false);
-        }
+        navigate(resolveNotificationTarget(notification));
+        setIsOpen(false);
     };
 
     return (

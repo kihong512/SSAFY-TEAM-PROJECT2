@@ -1,5 +1,5 @@
 const KAKAO_MAP_APP_KEY =
-    import.meta.env.VITE_KAKAO_MAP_APP_KEY ?? '02a6d797564dc39607bf845d519992b8';
+    import.meta.env.VITE_KAKAO_MAP_APP_KEY ?? '50017facbaa0933eceb640f0a8eed0ff';
 
 const DEFAULT_LIBRARIES = ['services'];
 const SCRIPT_ID = 'kakao-maps-sdk';

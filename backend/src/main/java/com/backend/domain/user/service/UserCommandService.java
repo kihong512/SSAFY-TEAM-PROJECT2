@@ -25,7 +25,17 @@ public class UserCommandService {
                 .orElseGet(() -> createUser(socialUserInfo, userKey));
     }
 
+    @Transactional
+    public void withdrawUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        user.softDelete();
+    }
+
     private User updateExistingUser(User user, SocialUserInfo socialUserInfo, String userKey) {
+        if (user.isDeleted()) {
+            user.restore();
+        }
         user.updateOAuthProfile(socialUserInfo.email(), socialUserInfo.name(), socialUserInfo.profileImg());
         if (user.getUserKey() == null || user.getUserKey().isBlank()) {
             user.assignUserKey(userKey);
