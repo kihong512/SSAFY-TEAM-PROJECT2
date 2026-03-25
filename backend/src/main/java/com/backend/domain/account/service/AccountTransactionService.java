@@ -28,33 +28,50 @@ public class AccountTransactionService {
 
     @Transactional
     public void saveTransferResult(Long accountId, TransferRequest request, SsafyApiClient.TransferResult result) {
-        Account account = accountRepository.findById(accountId)
+        Account senderAccount = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
-        if (accountTransactionRepository.existsByTransactionUniqueNo(result.transactionUniqueNo())) {
-            account.updateBalance(result.transactionAfterBalance());
-            return;
-        }
-        accountTransactionRepository.save(AccountTransaction.create(
-                account,
-                result.transactionUniqueNo(),
-                result.transactionDate(),
-                result.transactionTime(),
-                "2",
-                "출금",
-                request.depositAccountNo(),
-                result.transactionBalance(),
-                result.transactionAfterBalance(),
-                result.transactionSummary(),
-                null,
-                null
-        ));
-        account.updateBalance(result.transactionAfterBalance());
 
-        // 수신 계좌가 우리 시스템에 존재하면 SSAFY에서 실제 잔액을 조회하여 반영
+        // 1. 보내는 사람(출금) 내역 저장
+        if (!accountTransactionRepository.existsByAccountAndTransactionUniqueNo(senderAccount, result.transactionUniqueNo())) {
+            accountTransactionRepository.save(AccountTransaction.create(
+                    senderAccount,
+                    result.transactionUniqueNo(),
+                    result.transactionDate(),
+                    result.transactionTime(),
+                    "2",
+                    "출금",
+                    request.depositAccountNo(),
+                    result.transactionBalance(),
+                    result.transactionAfterBalance(),
+                    result.transactionSummary(),
+                    null,
+                    null
+            ));
+        }
+        senderAccount.updateBalance(result.transactionAfterBalance());
+
+        // 2. 받는 사람(입금) 내역 저장 (우리 시스템 계좌인 경우)
         accountRepository.findByAccountNoAndStatusWithUser(request.depositAccountNo(), "ACTIVE")
                 .ifPresent(depositAccount -> {
                     Long depositBalance = ssafyApiClient.fetchBalance(
                             depositAccount.getUser().getUserKey(), depositAccount.getAccountNo());
+
+                    if (!accountTransactionRepository.existsByAccountAndTransactionUniqueNo(depositAccount, result.transactionUniqueNo())) {
+                        accountTransactionRepository.save(AccountTransaction.create(
+                                depositAccount,
+                                result.transactionUniqueNo(),
+                                result.transactionDate(),
+                                result.transactionTime(),
+                                "1",
+                                "입금",
+                                senderAccount.getAccountNo(),
+                                result.transactionBalance(),
+                                depositBalance,
+                                result.transactionSummary(),
+                                null,
+                                null
+                        ));
+                    }
                     depositAccount.updateBalance(depositBalance);
                 });
     }
