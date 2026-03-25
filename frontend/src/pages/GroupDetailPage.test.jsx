@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import GroupDetailPage from './GroupDetailPage';
@@ -171,5 +171,62 @@ describe('GroupDetailPage', () => {
         expect(screen.getByText('이번 달 납부 현황')).toBeInTheDocument();
         expect(screen.getAllByText(/초대 코드 JOIN777/).length).toBeGreaterThan(0);
         expect(screen.getByText('지도')).toBeInTheDocument();
+    });
+
+    it('회비가 없으면 메인 카드에 회비 안내 문구와 배지를 노출하지 않는다', async () => {
+        getMeetingDetail.mockResolvedValueOnce({
+            meetingId: 8,
+            title: '회비 없는 모임',
+            inviteCode: 'JOIN888',
+            members: [],
+        });
+
+        getMeetingMembers.mockResolvedValueOnce([
+            { meetingMemberId: 21, userId: 1, userName: '김커피', profileImg: '', role: 'OWNER' },
+        ]);
+
+        getMeetings.mockResolvedValueOnce([
+            { meetingId: 8, title: '회비 없는 모임' },
+        ]);
+
+        getMeetingDashboard.mockResolvedValueOnce({
+            meetingSummary: {
+                meetingName: '회비 없는 모임',
+                balance: 120000,
+                duesAmount: null,
+            },
+            expenses: [],
+            timelines: [],
+            feeStatus: {
+                totalMemberCount: 1,
+                paidMemberCount: 0,
+                members: [
+                    { userId: 1, userName: '김커피', profileImg: '', status: 'PENDING' },
+                ],
+            },
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([]);
+        loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
+
+        const { container } = render(
+            <MemoryRouter initialEntries={['/groups/8']}>
+                <Routes>
+                    <Route path="/groups/:id" element={<GroupDetailPage />} />
+                </Routes>
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getAllByText('회비 없는 모임').length).toBeGreaterThan(0);
+        });
+
+        const mainCard = container.querySelector('.dashboard-main-card');
+        expect(mainCard).not.toBeNull();
+
+        expect(screen.queryByText('회비 납부 0/1명 완료')).not.toBeInTheDocument();
+        expect(
+            within(mainCard).queryByText('이번 달 회비가 아직 설정되지 않았습니다'),
+        ).not.toBeInTheDocument();
     });
 });
