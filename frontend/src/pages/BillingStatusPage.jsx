@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
@@ -9,18 +9,20 @@ import Button from '../components/ui/Button';
 import characterStanding from '../assets/character-standing.png';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingFees } from '../api/fees';
-import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
+import { getMeetings } from '../api/meetings';
 import { formatMoney, formatNumber } from '../lib/formatters';
+import { resolveMeetingIdFromQuery, findMeetingById } from '../lib/meetingSelection';
+import { useSearchParams } from 'react-router-dom';
 import './BillingStatusPage.css';
 
 function getStatusLabel(status) {
     switch (status) {
-    case 'COMPLETED':
-        return '납부 완료';
-    case 'PROCESSING':
-        return '처리 중';
-    default:
-        return '미납';
+        case 'COMPLETED':
+            return '납부 완료';
+        case 'PROCESSING':
+            return '처리 중';
+        default:
+            return '미납';
     }
 }
 
@@ -30,20 +32,31 @@ function getStatusChipClass(status) {
 
 const BillingStatusPage = () => {
     const navigate = useNavigate();
-    const {
-        meetings,
-        isLoading: isLoadingMeetings,
-        errorMessage: meetingError,
-        selectedMeeting,
-        selectedMeetingId,
-        setSelectedMeetingId,
-    } = useMeetingQueryParam('groupId');
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // 모임 목록 및 선택 상태 직접 관리
+    const [meetings, setMeetings] = useState([]);
+    const [isLoadingMeetings, setIsLoadingMeetings] = useState(true);
+    const [meetingError, setMeetingError] = useState('');
+
+    const rawMeetingId = searchParams.get('groupId');
+
+    const selectedMeetingId = useMemo(
+        () => resolveMeetingIdFromQuery(rawMeetingId, meetings),
+        [meetings, rawMeetingId]
+    );
+
+    const selectedMeeting = useMemo(
+        () => findMeetingById(meetings, selectedMeetingId),
+        [meetings, selectedMeetingId]
+    );
+
     const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
     const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth() + 1);
     const [dashboard, setDashboard] = useState(null);
     const [fees, setFees] = useState([]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
+    const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 0 });
     const selectRefMobile = useRef(null);
     const selectRefDesktop = useRef(null);
     const [isLoading, setIsLoading] = useState(false);
@@ -51,10 +64,41 @@ const BillingStatusPage = () => {
     const [filterTab, setFilterTab] = useState('ALL');
     const [expandedFees, setExpandedFees] = useState({});
 
+    // 모임 목록 로드
     useEffect(() => {
+        let isMounted = true;
+        async function fetchMeetings() {
+            setIsLoadingMeetings(true);
+            try {
+                const response = await getMeetings();
+                if (isMounted) {
+                    setMeetings(Array.isArray(response) ? response : []);
+                }
+            } catch (error) {
+                if (isMounted) setMeetingError(error.message || '모임 목록을 불러오지 못했습니다.');
+            } finally {
+                if (isMounted) setIsLoadingMeetings(false);
+            }
+        }
+        fetchMeetings();
+        return () => { isMounted = false; };
+    }, []);
+
+    // URL 동기화 (groupId가 없으면 기본값 부여)
+    useEffect(() => {
+        if (selectedMeetingId && rawMeetingId !== String(selectedMeetingId)) {
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.set('groupId', String(selectedMeetingId));
+            setSearchParams(nextParams, { replace: true });
+        }
+    }, [selectedMeetingId, rawMeetingId, searchParams, setSearchParams]);
+
+    // 대시보드 데이터 로드
+    useEffect(() => {
+        setDashboard(null);
+        setFees([]);
+
         if (!selectedMeetingId) {
-            setDashboard(null);
-            setFees([]);
             return;
         }
 
@@ -70,9 +114,7 @@ const BillingStatusPage = () => {
                     getMeetingFees(selectedMeetingId),
                 ]);
 
-                if (!isMounted) {
-                    return;
-                }
+                if (!isMounted) return;
 
                 setDashboard(dashboardResponse ?? null);
                 setFees(Array.isArray(feesResponse) ? feesResponse : []);
@@ -81,18 +123,15 @@ const BillingStatusPage = () => {
                     setErrorMessage(error.message || '납부 현황을 불러오지 못했습니다.');
                 }
             } finally {
-                if (isMounted) {
-                    setIsLoading(false);
-                }
+                if (isMounted) setIsLoading(false);
             }
         }
 
         loadBillingData();
 
-        return () => {
-            isMounted = false;
-        };
+        return () => { isMounted = false; };
     }, [currentMonth, currentYear, selectedMeetingId]);
+
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -113,7 +152,7 @@ const BillingStatusPage = () => {
 
     const groupedFees = useMemo(() => {
         const groups = {};
-        
+
         const isDateInCurrentPeriod = (dateStr) => {
             if (!dateStr) return false;
             // YYYY-MM-DD or YYYY-MM-DDTHH:mm:ss
@@ -128,7 +167,7 @@ const BillingStatusPage = () => {
             // 정산일(createdAt) 혹은 마감일(dueDate) 중 하나라도 해당 달에 포함되어야 함
             const createdMatch = isDateInCurrentPeriod(fee.feeEventCreatedAt);
             const dueMatch = isDateInCurrentPeriod(fee.feeEventDueDate);
-            
+
             if (!createdMatch && !dueMatch) {
                 return;
             }
@@ -166,8 +205,8 @@ const BillingStatusPage = () => {
             return y === Number(currentYear) && m === Number(currentMonth);
         };
 
-        return fees.filter(fee => 
-            isDateInCurrentPeriod(fee.feeEventCreatedAt) || 
+        return fees.filter(fee =>
+            isDateInCurrentPeriod(fee.feeEventCreatedAt) ||
             isDateInCurrentPeriod(fee.feeEventDueDate)
         );
     }, [fees, currentYear, currentMonth]);
@@ -175,6 +214,10 @@ const BillingStatusPage = () => {
     const paidMemberCount = currentMonthFees.filter((fee) => fee.status === 'COMPLETED').length;
     const totalFeeAmount = useMemo(
         () => currentMonthFees.reduce((sum, fee) => sum + Number(fee.amount || 0), 0),
+        [currentMonthFees],
+    );
+    const paidFeeAmount = useMemo(
+        () => currentMonthFees.filter(fee => fee.status === 'COMPLETED').reduce((sum, fee) => sum + Number(fee.amount || 0), 0),
         [currentMonthFees],
     );
     const progressRate = currentMonthFees.length > 0
@@ -197,28 +240,40 @@ const BillingStatusPage = () => {
 
     const getBadgeClass = (type) => {
         switch (type) {
-        case 'REGULAR': return 'billing-type-badge billing-type-regular';
-        case 'EQUAL':
-        case 'RESCUE': return 'billing-type-badge billing-type-always';
-        case 'RANDOM': return 'billing-type-badge billing-type-event';
-        default: return 'billing-type-badge';
+            case 'REGULAR': return 'billing-type-badge billing-type-regular';
+            case 'EQUAL':
+            case 'RESCUE': return 'billing-type-badge billing-type-always';
+            case 'RANDOM': return 'billing-type-badge billing-type-event';
+            default: return 'billing-type-badge';
         }
     };
 
     const getTypeName = (type) => {
         switch (type) {
-        case 'REGULAR': return '정기';
-        case 'EQUAL':
-        case 'RESCUE': return '상시';
-        case 'RANDOM': return '랜덤';
-        default: return '기타';
+            case 'REGULAR': return '정기';
+            case 'EQUAL':
+            case 'RESCUE': return '상시';
+            case 'RANDOM': return '랜덤';
+            default: return '기타';
         }
     };
+
+    const renderMeetingName = (fontSize) => (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: `${fontSize}px`, fontWeight: 800 }}>{selectedMeeting?.title || '모임 미선택'}</span>
+            <ChevronDown 
+                size={fontSize + 2} 
+                className={`header-title-icon ${isDropdownOpen ? 'rotate-180' : ''}`}
+                color="white"
+            />
+        </div>
+    );
 
     const renderMeetingSelector = (ref) => (
         <div
             ref={ref}
-            className="group-select-trigger"
+            className="header-title header-title-dropdown cursor-pointer"
+            style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)', position: 'relative' }}
             onClick={(e) => {
                 e.stopPropagation();
                 const rect = e.currentTarget.getBoundingClientRect();
@@ -230,37 +285,49 @@ const BillingStatusPage = () => {
                 setIsDropdownOpen(prev => !prev);
             }}
         >
-            <span className="group-select-text">
-                {selectedMeeting?.title || '모임 미선택'}
-            </span>
-            <ChevronDown size={20} className={`group-select-icon ${isDropdownOpen ? 'rotate-180' : ''}`} />
+            {renderMeetingName(24)}
         </div>
     );
 
     return (
-        <div className="billing-status-page">
-            <div className="billing-dynamic-sticky-header">
-                <div className="billing-sticky-title">
-                    <div className="billing-sticky-name">
-                        {renderMeetingSelector(selectRefMobile)}
-                    </div>
+        <div className="billing-status-page" key={selectedMeetingId}>
+            <div className="billing-dynamic-sticky-header visible">
+                <div
+                    ref={selectRefMobile}
+                    className="billing-sticky-title header-title-dropdown"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setDropdownPos({
+                            top: rect.bottom + window.scrollY,
+                            left: rect.left + window.scrollX,
+                            width: rect.width,
+                        });
+                        setIsDropdownOpen(prev => !prev);
+                    }}
+                >
+                    {renderMeetingName(18)}
                 </div>
-                <div className="billing-sticky-actions">
+                <div className="header-actions">
                     <NotificationDropdown iconColor="white" />
                     <GroupContextMenu
+                        iconColor="white"
                         groupId={selectedMeetingId}
                         groupName={selectedMeeting?.title || ''}
                     />
                 </div>
             </div>
 
-            <div className="billing-page-actions billing-desktop-only-flex">
-                <NotificationDropdown />
-                <GroupContextMenu
-                    groupId={selectedMeetingId}
-                    groupName={selectedMeeting?.title || ''}
-                />
-            </div>
+            <header className="billing-page-actions desktop-only-flex">
+                <div style={{ flex: 1 }}></div>
+                <div className="header-actions">
+                    <NotificationDropdown />
+                    <GroupContextMenu
+                        groupId={selectedMeetingId}
+                        groupName={selectedMeeting?.title || ''}
+                    />
+                </div>
+            </header>
 
             {(meetingError || errorMessage) && (
                 <Card className="billing-status-inline-message" role="alert">
@@ -280,7 +347,7 @@ const BillingStatusPage = () => {
                     <section className="dashboard-main-card">
                         <div className="billing-hero-top">
                             <div className="billing-top-title">
-                                <div className="billing-hero-group-select-wrap">
+                                <div className="billing-hero-group-select-wrap desktop-only">
                                     {renderMeetingSelector(selectRefDesktop)}
                                 </div>
 
@@ -298,7 +365,12 @@ const BillingStatusPage = () => {
 
                         <div className="balance-info">
                             <div className="balance-label">이번 달 회비 현황</div>
-                            <div className="balance-amount">{formatNumber(totalFeeAmount)}</div>
+                            <div className="balance-amount">
+                                {formatNumber(paidFeeAmount)}
+                                <span style={{ fontSize: '0.65em', opacity: 0.8, marginLeft: '10px', fontWeight: 600 }}>
+                                    / {formatNumber(totalFeeAmount)}
+                                </span>
+                            </div>
                             <div className="billing-monthly-summary-row">
                                 <div className="monthly-fee">
                                     총 {groupedFees.length}개 항목 · 납부 {paidMemberCount}/{currentMonthFees.length}명
@@ -333,6 +405,13 @@ const BillingStatusPage = () => {
                                     랜덤 <strong>{groupedFees.filter(g => g.type === 'RANDOM').length}</strong>
                                 </button>
                             </div>
+                            <Button
+                                size="sm"
+                                className="billing-create-settlement-btn"
+                                onClick={() => navigate(`/groups/${selectedMeetingId}/split`)}
+                            >
+                                <Plus size={18} /> <span className="billing-create-btn-text">정산 만들기</span>
+                            </Button>
                         </div>
 
                         <section className="billing-charges-list">
@@ -344,9 +423,9 @@ const BillingStatusPage = () => {
                                 filteredGroups.map((group) => {
                                     const groupPaidCount = group.members.filter(m => m.status === 'COMPLETED').length;
                                     const groupTotalCount = group.members.length;
-                                    const groupProgress = Math.round((groupPaidCount / groupTotalCount) * 100);
+                                    const groupUnpaidCount = groupTotalCount - groupPaidCount;
+                                    const groupProgress = groupTotalCount > 0 ? Math.round((groupPaidCount / groupTotalCount) * 100) : 0;
                                     const groupTotalAmount = group.members.reduce((sum, m) => sum + Number(m.amount), 0);
-                                    const groupPaidAmount = group.members.filter(m => m.status === 'COMPLETED').reduce((sum, m) => sum + Number(m.amount), 0);
 
                                     return (
                                         <Card key={group.id} className="billing-charge-card">
@@ -360,20 +439,20 @@ const BillingStatusPage = () => {
 
                                             <div className="billing-charge-stats">
                                                 <div className="billing-stat-item">
-                                                    <p>이번 달 금액</p>
-                                                    <strong>{formatMoney(groupTotalAmount)}</strong>
-                                                </div>
-                                                <div className="billing-stat-item">
-                                                    <p>이 달 발생분</p>
-                                                    <strong>{formatMoney(groupTotalAmount)}</strong>
-                                                </div>
-                                                <div className="billing-stat-item">
-                                                    <p>납부율</p>
-                                                    <strong>{groupProgress}%</strong>
-                                                </div>
-                                                <div className="billing-stat-item">
                                                     <p>대상 인원</p>
                                                     <strong>{groupTotalCount}명</strong>
+                                                </div>
+                                                <div className="billing-stat-item">
+                                                    <p>납부 인원</p>
+                                                    <strong>{groupPaidCount}명</strong>
+                                                </div>
+                                                <div className="billing-stat-item">
+                                                    <p>미납 인원</p>
+                                                    <strong>{groupUnpaidCount}명</strong>
+                                                </div>
+                                                <div className="billing-stat-item">
+                                                    <p>총 회비 금액</p>
+                                                    <strong>{formatMoney(groupTotalAmount)}</strong>
                                                 </div>
                                             </div>
 
@@ -390,7 +469,7 @@ const BillingStatusPage = () => {
                                                 </div>
                                             </div>
 
-                                            <button 
+                                            <button
                                                 className="billing-member-expand-btn"
                                                 onClick={() => toggleExpand(group.id, 'members')}
                                             >
@@ -412,13 +491,13 @@ const BillingStatusPage = () => {
                                                                     <Button
                                                                         type="button"
                                                                         size="sm"
-                                                                        onClick={() => navigate('/profile/transfer', { 
-                                                                            state: { 
-                                                                                settlementInfo: fee, 
+                                                                        onClick={() => navigate('/profile/transfer', {
+                                                                            state: {
+                                                                                settlementInfo: fee,
                                                                                 meetingId: selectedMeetingId,
                                                                                 meetingAccountNo: dashboard?.meetingSummary?.accountNo || selectedMeeting?.accountNo,
                                                                                 meetingTitle: dashboard?.meetingSummary?.title || selectedMeeting?.title
-                                                                            } 
+                                                                            }
                                                                         })}
                                                                     >
                                                                         납부
@@ -465,19 +544,19 @@ const BillingStatusPage = () => {
                             <div style={{ padding: '12px 20px', fontSize: '0.875rem', color: '#999', textAlign: 'center' }}>모임이 없습니다.</div>
                         ) : meetings.map((m, idx) => (
                             <div
-                                key={m.meetingId}
+                                key={m.meetingId || m.id}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDropdownOpen(false);
-                                    setSelectedMeetingId(m.meetingId);
+                                    navigate(`/billing?groupId=${m.meetingId || m.id}`);
                                 }}
                                 style={{
                                     padding: '14px 20px',
                                     fontSize: '1rem',
                                     borderBottom: idx === meetings.length - 1 ? 'none' : '1px solid #f0f0f0',
                                     cursor: 'pointer',
-                                    fontWeight: String(m.meetingId) === String(selectedMeetingId) ? '800' : '500',
-                                    color: String(m.meetingId) === String(selectedMeetingId) ? '#2A8C57' : '#333',
+                                    fontWeight: String(m.meetingId || m.id) === String(selectedMeetingId) ? '800' : '500',
+                                    color: String(m.meetingId || m.id) === String(selectedMeetingId) ? '#2A8C57' : '#333',
                                     display: 'flex',
                                     alignItems: 'center',
                                     transition: 'background-color 0.2s',
