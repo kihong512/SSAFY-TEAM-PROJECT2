@@ -45,6 +45,10 @@
     margin-right: auto;
 }
 
+.mobile-header-title {
+    display: none;
+}
+
 .tr-header-back:hover {
     background: rgba(0, 0, 0, 0.04);
 }
@@ -85,12 +89,12 @@
         align-items: center;
     }
 
-    .create-group-container .tr-header-back span {
+    .create-group-container .tr-header-back .desktop-back-text {
         display: none;
     }
-
-    .create-group-container .tr-header-back::after {
-        content: '모임 생성하기';
+    
+    .create-group-container .tr-header-back .mobile-header-title {
+        display: block;
         font-weight: 800;
         font-size: 1.25rem;
     }

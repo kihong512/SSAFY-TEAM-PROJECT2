@@ -85,7 +85,10 @@ const CreateGroupPage = () => {
             <header className="detail-header">
                 <div className="tr-header-back" onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} />
-                    <span>뒤로</span>
+                    <span className="desktop-back-text">뒤로</span>
+                    <span className="mobile-header-title">
+                        {isEditMode ? '모임 정보 수정' : '모임 생성'}
+                    </span>
                 </div>
                 <div className="header-actions">
                     <NotificationDropdown />
@@ -94,7 +97,7 @@ const CreateGroupPage = () => {
             </header>
 
             <div className="transfer-content">
-                <h2 className="content-title">{isEditMode ? '모임 정보 수정' : '모임 생성하기'}</h2>
+                <h2 className="content-title">{isEditMode ? '모임 정보 수정' : '모임 생성'}</h2>
                 {isLoading ? (
                     <div style={{ padding: '40px', textAlign: 'center', color: '#666' }}>정보를 불러오는 중...</div>
                 ) : (

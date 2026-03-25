@@ -225,9 +225,8 @@ function clusterTimelineEntries(entries, map, kakaoMaps) {
 
 function createMarkerPinContent({ isSelected = false, isCluster = false } = {}) {
     const root = document.createElement('div');
-    root.className = `timeline-map-marker is-pin-layer${isSelected ? ' is-selected' : ''}${
-        isCluster ? ' is-cluster' : ''
-    }`;
+    root.className = `timeline-map-marker is-pin-layer${isSelected ? ' is-selected' : ''}${isCluster ? ' is-cluster' : ''
+        }`;
 
     const pin = document.createElement('span');
     pin.className = 'timeline-map-marker-pin';
@@ -238,9 +237,8 @@ function createMarkerPinContent({ isSelected = false, isCluster = false } = {}) 
 
 function createMarkerContent(entry, { isSelected, onSelect, onClose, detailsPlacement = 'right' }) {
     const root = document.createElement('div');
-    root.className = `timeline-map-marker is-bubble-layer${isSelected ? ' is-selected' : ''}${
-        isSelected ? ` is-details-placement-${detailsPlacement}` : ''
-    }`;
+    root.className = `timeline-map-marker is-bubble-layer${isSelected ? ' is-selected' : ''}${isSelected ? ` is-details-placement-${detailsPlacement}` : ''
+        }`;
 
     const bubble = document.createElement('div');
     bubble.className = 'timeline-map-marker-bubble';
@@ -1020,7 +1018,7 @@ const TimelineMapPage = () => {
         }
 
         lastAutoFitSignatureRef.current = signature;
-        
+
         // If coming from another page with a specific target, we've already handled it or will handle it separately
         if (location.state?.targetId && location.state?.location) {
             return;
@@ -1062,14 +1060,14 @@ const TimelineMapPage = () => {
 
         if (targetId && targetLocation) {
             const moveLatLng = new kakaoMapsApi.LatLng(targetLocation.lat, targetLocation.lng);
-            
+
             // Move to target
             mapInstance.setCenter(moveLatLng);
             mapInstance.setLevel(4);
-            
+
             // Select the entry
             setSelectedEntryId(targetId);
-            
+
             // Clear location state to prevent refocusing on re-render/interaction
             // window.history.replaceState({}, document.title); // Optional: if we want to clear the state
         }
@@ -1099,12 +1097,12 @@ const TimelineMapPage = () => {
             const detailsPlacement =
                 group.type === 'single'
                     ? getMarkerDetailsPlacement({
-                          isMobileViewport,
-                          isSelected: isSelectedSingle,
-                          map: mapInstance,
-                          position,
-                          viewportWidth: mapViewportWidth,
-                      })
+                        isMobileViewport,
+                        isSelected: isSelectedSingle,
+                        map: mapInstance,
+                        position,
+                        viewportWidth: mapViewportWidth,
+                    })
                     : 'right';
 
             const pinOverlay = new kakaoMapsApi.CustomOverlay({
@@ -1131,20 +1129,20 @@ const TimelineMapPage = () => {
                 content:
                     group.type === 'cluster'
                         ? createClusterContent(group, {
-                              onZoomIn: () => {
-                                  setPendingClusterZoom({
-                                      entryIds: group.entries.map((entry) => entry.id),
-                                      targetLevel: null,
-                                  });
-                                  setSelectedEntryId(null);
-                              },
-                          })
+                            onZoomIn: () => {
+                                setPendingClusterZoom({
+                                    entryIds: group.entries.map((entry) => entry.id),
+                                    targetLevel: null,
+                                });
+                                setSelectedEntryId(null);
+                            },
+                        })
                         : createMarkerContent(group.entry, {
-                              isSelected: isSelectedSingle,
-                              onSelect: () => setSelectedEntryId(group.entry.id),
-                              onClose: () => setSelectedEntryId(null),
-                              detailsPlacement,
-                          }),
+                            isSelected: isSelectedSingle,
+                            onSelect: () => setSelectedEntryId(group.entry.id),
+                            onClose: () => setSelectedEntryId(null),
+                            detailsPlacement,
+                        }),
             });
 
             overlay.setMap(mapInstance);
@@ -1433,9 +1431,8 @@ const TimelineMapPage = () => {
                     </button>
 
                     <div
-                        className={`timeline-map-top-search timeline-map-tag-search${
-                            hashtagQuery.trim() ? ' has-results' : ''
-                        }`}
+                        className={`timeline-map-top-search timeline-map-tag-search${hashtagQuery.trim() ? ' has-results' : ''
+                            }`}
                     >
                         <div className="timeline-map-tag-search-field">
                             <div className="timeline-map-tag-search-input-wrap">
@@ -1495,9 +1492,8 @@ const TimelineMapPage = () => {
                     <button
                         ref={dateFilterToggleButtonRef}
                         type="button"
-                        className={`timeline-map-filter-toggle-button${
-                            isDateFilterOpen || hasActiveDateFilters ? ' is-active' : ''
-                        }`}
+                        className={`timeline-map-filter-toggle-button${isDateFilterOpen || hasActiveDateFilters ? ' is-active' : ''
+                            }`}
                         onClick={() => setIsDateFilterOpen((prev) => !prev)}
                     >
                         <CalendarDays size={16} />
@@ -1577,11 +1573,9 @@ const TimelineMapPage = () => {
             </div>
 
             <section
-                className={`timeline-map-filter-panel${isMobileViewport ? ' is-mobile-sheet' : ''}${
-                    isFilterPanelCollapsed ? ' is-collapsed' : ''
-                }${isFilterPanelExpanded ? ' is-expanded' : ''}${
-                    isFilterPanelDragging ? ' is-dragging' : ''
-                }`}
+                className={`timeline-map-filter-panel${isMobileViewport ? ' is-mobile-sheet' : ''}${isFilterPanelCollapsed ? ' is-collapsed' : ''
+                    }${isFilterPanelExpanded ? ' is-expanded' : ''}${isFilterPanelDragging ? ' is-dragging' : ''
+                    }`}
                 style={isMobileViewport ? { height: `${Math.round(activeSheetHeight)}px` } : undefined}
             >
                 {isMobileViewport && (
@@ -1633,9 +1627,8 @@ const TimelineMapPage = () => {
                                     <button
                                         key={entry.id}
                                         type="button"
-                                        className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${
-                                            !isMappable ? ' is-unmapped' : ''
-                                        }`}
+                                        className={`timeline-map-entry-card${isActive ? ' is-active' : ''}${!isMappable ? ' is-unmapped' : ''
+                                            }`}
                                         onClick={() => handleEntryCardClick(entry)}
                                     >
                                         <div className="timeline-map-entry-thumb">
@@ -1674,9 +1667,8 @@ const TimelineMapPage = () => {
 
             {shouldShowFloatingState && (
                 <div
-                    className={`timeline-map-floating-state${
-                        shouldShowFloatingErrorState ? ' is-error' : ''
-                    }`}
+                    className={`timeline-map-floating-state${shouldShowFloatingErrorState ? ' is-error' : ''
+                        }`}
                 >
                     <p>{floatingStateMessage}</p>
                 </div>
