@@ -51,9 +51,9 @@ const SplitExpensePage = () => {
         const currentUser = members.length > 0 ? members[0] : null;
         const mockRaw = generateMockMembers(29);
         const decoratedMock = decorateMembers(mockRaw);
-        
+
         const finalMembers = currentUser ? [currentUser, ...decoratedMock] : decoratedMock;
-        
+
         setMembers(finalMembers);
         setSelectedMemberIds(finalMembers.map(m => m.id));
         setAmount(300000);
@@ -151,23 +151,23 @@ const SplitExpensePage = () => {
 
 
     // Current active members for split
-    const activeMembers = useMemo(() => 
-        members.filter(m => selectedMemberIds.includes(m.id)), 
-    [members, selectedMemberIds]);
+    const activeMembers = useMemo(() =>
+        members.filter(m => selectedMemberIds.includes(m.id)),
+        [members, selectedMemberIds]);
 
     // --- Utilities ---
 
     const generateRandomSplits = (total, count) => {
         if (count <= 0) return [];
         if (count === 1) return [total];
-        
+
         // Generate n-1 random points
         const points = [];
         for (let i = 0; i < count - 1; i++) {
             points.push(Math.random() * total);
         }
         points.sort((a, b) => a - b);
-        
+
         let result = [];
         let prev = 0;
         for (let i = 0; i < count - 1; i++) {
@@ -178,12 +178,12 @@ const SplitExpensePage = () => {
             prev = points[i];
         }
         result.push(Math.max(0, total - result.reduce((a, b) => a + b, 0)));
-        
+
         // Final adjustment to ensure it matches total exactly
         const currentTotal = result.reduce((a, b) => a + b, 0);
         const diff = total - currentTotal;
         result[result.length - 1] += diff;
-        
+
         return result.sort(() => Math.random() - 0.5); // Shuffle panel order
     };
 
@@ -255,16 +255,16 @@ const SplitExpensePage = () => {
             // (phi_j + R) mod 360 = alpha_i  => phi_j = (alpha_i - R) mod 360.
             // Since phi_j = (j * 360) / N, 
             // j = ((alpha_i - R) / (360 / N)) mod N.
-            
+
             const n = activeMembers.length;
             const sliceAngle = 360 / n;
             const normalizedRotation = rotation % 360;
-            
+
             const finalResults = memberPositions.map((mid, i) => {
                 const memberAngle = i * sliceAngle;
                 // The formula remains panelIndex = floor((memberAngle - rotation) / sliceAngle)
                 let panelIndex = Math.floor(((memberAngle - normalizedRotation) % 360 + 360) % 360 / sliceAngle);
-                
+
                 const member = activeMembers.find(m => m.id === mid);
                 return {
                     id: mid,
@@ -280,7 +280,7 @@ const SplitExpensePage = () => {
             // Automatic Save to Billing Status
             try {
                 setIsSaving(true);
-                
+
                 const isTestData = activeMembers.some(m => m.id >= 1000);
                 if (!isTestData) {
                     await createSettlement(Number(id), {
@@ -318,7 +318,7 @@ const SplitExpensePage = () => {
         try {
             setIsSaving(true);
             const currentExemptIds = overrideRescueIds || exemptMembers;
-            
+
             const isTestData = activeMembers.some(m => m.id >= 1000);
             if (!isTestData) {
                 await createSettlement(Number(id), {
@@ -347,13 +347,13 @@ const SplitExpensePage = () => {
 
     const handleRandomRescue = async () => {
         if (activeMembers.length === 0 || amount <= 0 || isSaving) return;
-        
+
         // Ensure rescueCount is within bounds
         const count = Math.min(Math.max(1, rescueCount), activeMembers.length - 1);
-        
+
         // Shuffle active members
         const shuffled = [...activeMembers].sort(() => 0.5 - Math.random());
-        
+
         // Pick first N
         const chosen = shuffled.slice(0, count).map(m => m.id);
         setExemptMembers(chosen);
@@ -364,7 +364,7 @@ const SplitExpensePage = () => {
     };
 
     const toggleMemberSelection = (memberId) => {
-        setSelectedMemberIds(prev => 
+        setSelectedMemberIds(prev =>
             prev.includes(memberId) ? prev.filter(id => id !== memberId) : [...prev, memberId]
         );
         // Clear previous results when selection changes
@@ -393,7 +393,7 @@ const SplitExpensePage = () => {
                         className={`mode-card-btn ${isActive ? 'active' : ''}`}
                         onClick={() => {
                             setSplitMode(mode.id);
-                            setIsConfirmed(false); 
+                            setIsConfirmed(false);
                             setSaveStatus(null);
                             setRandomSplits([]);
                             setExemptMembers([]);
@@ -420,13 +420,13 @@ const SplitExpensePage = () => {
             <div className="rescue-stage">
                 <div className="rescue-header">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <h4>참여자 선택 ✅</h4>
-                        <button 
+                        <h4>참여자 선택하기</h4>
+                        <button
                             onClick={handleLoadTestData}
-                            style={{ 
-                                fontSize: '0.7rem', 
-                                background: 'rgba(232, 108, 63, 0.1)', 
-                                color: '#E86C3F', 
+                            style={{
+                                fontSize: '0.7rem',
+                                background: 'rgba(232, 108, 63, 0.1)',
+                                color: '#E86C3F',
                                 border: '1px dashed #E86C3F',
                                 borderRadius: '4px',
                                 padding: '2px 8px',
@@ -535,7 +535,7 @@ const SplitExpensePage = () => {
     const renderRouletteHub = () => {
         const n = activeMembers.length;
         if (n === 0) return null;
-        
+
         const sliceAngle = 360 / n;
         const isHighDensity = n > 12;
         const isVeryHighDensity = n > 20;
@@ -547,7 +547,7 @@ const SplitExpensePage = () => {
             const color = i % 2 === 0 ? '#FFD8A8' : '#FFF9F6';
             return `${color} ${start}deg ${end}deg`;
         });
-        
+
         const hubStyle = {
             background: `conic-gradient(from ${-sliceAngle / 2}deg, ${gradientParts.join(', ')})`,
             transform: `rotate(${rotation}deg)`,
@@ -562,10 +562,10 @@ const SplitExpensePage = () => {
                         <span>참여자 다시 선택</span>
                     </button>
                 )}
-                
+
                 <div className="roulette-stage">
                     <div className={`roulette-3d-frame ${saveStatus === 'success' ? 'fade-out' : ''}`}>
-                        <div 
+                        <div
                             className={`roulette-wheel-inner ${isSpinning ? 'is-spinning' : ''}`}
                             style={hubStyle}
                         >
@@ -574,7 +574,7 @@ const SplitExpensePage = () => {
                                 const angle = i * sliceAngle;
                                 const amt = panelAmounts[i] || 0;
                                 return (
-                                    <div 
+                                    <div
                                         key={i}
                                         className="wheel-slice-label-anchor"
                                         style={{ transform: `rotate(${angle}deg)` }}
@@ -604,9 +604,9 @@ const SplitExpensePage = () => {
                             const member = activeMembers.find(m => m.id === mid);
                             if (!member) return null;
                             const angle = i * sliceAngle;
-                            
+
                             return (
-                                <div 
+                                <div
                                     key={mid}
                                     className="member-pointer-wrapper"
                                     style={{ transform: `rotate(${angle}deg)` }}
@@ -647,7 +647,7 @@ const SplitExpensePage = () => {
 
                 <div className="hub-action-center">
                     {!randomSplits.length || isSpinning ? (
-                        <button 
+                        <button
                             className={`spin-cta-btn ${isSpinning ? 'spinning' : ''}`}
                             onClick={handleSpinRoulette}
                             disabled={isSpinning || amount <= 0}
@@ -809,15 +809,15 @@ const SplitExpensePage = () => {
                                             <Minus size={18} />
                                         </button>
                                         <div className="input-group">
-                                            <input 
-                                                type="number" 
+                                            <input
+                                                type="number"
                                                 className="rescue-count-input"
                                                 value={rescueCount}
                                                 disabled={activeMembers.length < 2}
                                                 onChange={(e) => {
                                                     const val = e.target.value;
                                                     if (val === '') {
-                                                        setRescueCount(''); 
+                                                        setRescueCount('');
                                                     } else {
                                                         const num = parseInt(val, 10);
                                                         setRescueCount(Math.min(activeMembers.length - 1, Math.max(1, num)));
@@ -836,9 +836,9 @@ const SplitExpensePage = () => {
                                             <Plus size={18} />
                                         </button>
                                     </div>
-                                    <button 
-                                        className="rescue-random-btn" 
-                                        onClick={handleRandomRescue} 
+                                    <button
+                                        className="rescue-random-btn"
+                                        onClick={handleRandomRescue}
                                         disabled={isSaving || activeMembers.length < 2}
                                     >
                                         {isSaving ? <Loader2 className="animate-spin" size={18} /> : <Shuffle size={18} />}
