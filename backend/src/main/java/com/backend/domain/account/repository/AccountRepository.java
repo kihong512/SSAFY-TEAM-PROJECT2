@@ -23,6 +23,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Query("SELECT a FROM Account a JOIN FETCH a.user WHERE a.accountId = :accountId AND a.status = :status")
     Optional<Account> findByAccountIdAndStatusWithUser(@Param("accountId") Long accountId, @Param("status") String status);
 
+    @Query("SELECT a FROM Account a JOIN FETCH a.user WHERE a.accountNo = :accountNo AND a.status = :status")
+    Optional<Account> findByAccountNoAndStatusWithUser(@Param("accountNo") String accountNo, @Param("status") String status);
+
     @Query("SELECT a FROM Account a JOIN FETCH a.user WHERE a.status = :status")
     List<Account> findAllByStatusWithUser(@Param("status") String status);
 

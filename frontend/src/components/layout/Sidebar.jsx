@@ -62,7 +62,7 @@ const Sidebar = () => {
                     <NavLink
                         key={item.path}
                         to={item.path}
-                        end={item.path === '/groups'}
+                        end={['home', 'dashboard', 'profile', 'timeline'].includes(item.id)}
                         className={({ isActive }) => (isActive ? 'sidebar-item active' : 'sidebar-item')}
                     >
                         {item.icon}

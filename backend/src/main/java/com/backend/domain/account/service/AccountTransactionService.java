@@ -24,6 +24,7 @@ public class AccountTransactionService {
     private final AccountTransactionRepository accountTransactionRepository;
     private final FailedTransactionRepository failedTransactionRepository;
     private final PendingTransactionRepository pendingTransactionRepository;
+    private final SsafyApiClient ssafyApiClient;
 
     @Transactional
     public void saveTransferResult(Long accountId, TransferRequest request, SsafyApiClient.TransferResult result) {
@@ -49,11 +50,13 @@ public class AccountTransactionService {
         ));
         account.updateBalance(result.transactionAfterBalance());
 
-        // 수신 계좌가 우리 시스템에 존재하면 잔액을 즉시 반영
-        accountRepository.findByAccountNoAndStatus(request.depositAccountNo(), "ACTIVE")
-                .ifPresent(depositAccount ->
-                        depositAccount.updateBalance(depositAccount.getAccountBalance() + result.transactionBalance())
-                );
+        // 수신 계좌가 우리 시스템에 존재하면 SSAFY에서 실제 잔액을 조회하여 반영
+        accountRepository.findByAccountNoAndStatusWithUser(request.depositAccountNo(), "ACTIVE")
+                .ifPresent(depositAccount -> {
+                    Long depositBalance = ssafyApiClient.fetchBalance(
+                            depositAccount.getUser().getUserKey(), depositAccount.getAccountNo());
+                    depositAccount.updateBalance(depositBalance);
+                });
     }
 
     @Transactional

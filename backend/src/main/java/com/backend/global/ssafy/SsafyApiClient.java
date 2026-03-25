@@ -46,10 +46,9 @@ public class SsafyApiClient {
                 "accountNo", accountNo,
                 "authText", authText
         )));
-        JsonNode rec = getRecNode(root);
         return new AccountAuthSendResponse(
-                firstText(rec, "authCode"),
-                firstText(rec, "transactionUniqueNo", "Header.institutionTransactionUniqueNo")
+                firstText(root, "REC.authCode", "authCode"),
+                firstText(root, "REC.transactionUniqueNo", "Header.institutionTransactionUniqueNo")
         );
     }
 
@@ -71,21 +70,19 @@ public class SsafyApiClient {
     }
 
     public TransferResult transfer(String userKey, String withdrawalAccountNo, String depositBankCode, String depositAccountNo, Long amount, String transactionSummary) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("withdrawalAccountNo", withdrawalAccountNo != null ? withdrawalAccountNo : "");
-        body.put("depositBankCode", depositBankCode != null ? depositBankCode : "001");
-        body.put("depositAccountNo", depositAccountNo != null ? depositAccountNo : "");
-        body.put("transactionBalance", amount != null ? amount : 0L);
-        body.put("transactionSummary", transactionSummary != null ? transactionSummary : "");
-
-        JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader("updateDemandDepositAccountTransfer", userKey, body));
-        JsonNode rec = getRecNode(root);
+        JsonNode root = postForNode("/edu/demandDeposit/updateDemandDepositAccountTransfer", withHeader("updateDemandDepositAccountTransfer", userKey, Map.of(
+                "withdrawalAccountNo", withdrawalAccountNo,
+                "depositBankCode", depositBankCode,
+                "depositAccountNo", depositAccountNo,
+                "transactionBalance", amount,
+                "transactionSummary", transactionSummary
+        )));
         return new TransferResult(
-                firstText(rec, "transactionUniqueNo", "Header.institutionTransactionUniqueNo"),
-                firstTextOrDefault(rec, DATE_FORMAT.format(LocalDateTime.now()), "transactionDate"),
-                firstTextOrDefault(rec, TIME_FORMAT.format(LocalDateTime.now()), "transactionTime"),
+                firstText(root, "REC.transactionUniqueNo", "transactionUniqueNo", "Header.institutionTransactionUniqueNo"),
+                firstTextOrDefault(root, DATE_FORMAT.format(LocalDateTime.now()), "REC.transactionDate", "transactionDate"),
+                firstTextOrDefault(root, TIME_FORMAT.format(LocalDateTime.now()), "REC.transactionTime", "transactionTime"),
                 amount,
-                firstLong(rec, "withdrawalAccountAfterBalance", "transactionAfterBalance", "withdrawalAccountBalance", "accountBalance", "afterBalance", "balance"),
+                firstLong(root, "REC.transactionAfterBalance", "transactionAfterBalance"),
                 transactionSummary
         );
     }
@@ -96,12 +93,11 @@ public class SsafyApiClient {
                 "cvc", cvc,
                 "withdrawalAccountNo", withdrawalAccountNo
         )));
-        JsonNode rec = getRecNode(root);
         return new CardRegistrationResult(
-                firstTextOrDefault(rec, cardNo, "cardNo", "REC.cardNo"),
-                firstTextOrDefault(rec, "SSAFY 체크카드", "cardName", "REC.cardName"),
-                firstTextOrDefault(rec, "SSAFY 카드", "cardIssuerName", "REC.cardIssuerName"),
-                firstTextOrDefault(rec, "20991231", "cardExpiryDate", "REC.cardExpiryDate")
+                firstTextOrDefault(root, cardNo, "REC.cardNo", "cardNo"),
+                firstTextOrDefault(root, "SSAFY 체크카드", "REC.cardName", "cardName"),
+                firstTextOrDefault(root, "SSAFY 카드", "REC.cardIssuerName", "cardIssuerName"),
+                firstTextOrDefault(root, "20991231", "REC.cardExpiryDate", "cardExpiryDate")
         );
     }
 
@@ -111,16 +107,15 @@ public class SsafyApiClient {
                 "paymentBalance", amount,
                 "merchantName", merchantName
         )));
-        JsonNode rec = getRecNode(root);
         return new CardPaymentResult(
-                firstTextOrDefault(rec, "PAY" + System.nanoTime(), "paymentUniqueNo", "REC.paymentUniqueNo"),
-                firstTextOrDefault(rec, DATE_FORMAT.format(LocalDateTime.now()), "transactionDate", "REC.transactionDate"),
-                firstTextOrDefault(rec, TIME_FORMAT.format(LocalDateTime.now()), "transactionTime", "REC.transactionTime"),
+                firstTextOrDefault(root, "PAY" + System.nanoTime(), "REC.paymentUniqueNo", "paymentUniqueNo"),
+                firstTextOrDefault(root, DATE_FORMAT.format(LocalDateTime.now()), "REC.transactionDate", "transactionDate"),
+                firstTextOrDefault(root, TIME_FORMAT.format(LocalDateTime.now()), "REC.transactionTime", "transactionTime"),
                 amount,
-                firstTextOrDefault(rec, "MERCHANT", "merchantId", "REC.merchantId"),
-                firstTextOrDefault(rec, merchantName, "merchantName", "REC.merchantName"),
-                firstTextOrDefault(rec, "ETC", "categoryId", "REC.categoryId"),
-                firstTextOrDefault(rec, "기타", "categoryName", "REC.categoryName")
+                firstTextOrDefault(root, "MERCHANT", "REC.merchantId", "merchantId"),
+                firstTextOrDefault(root, merchantName, "REC.merchantName", "merchantName"),
+                firstTextOrDefault(root, "ETC", "REC.categoryId", "categoryId"),
+                firstTextOrDefault(root, "기타", "REC.categoryName", "categoryName")
         );
     }
 
@@ -132,16 +127,7 @@ public class SsafyApiClient {
         JsonNode root = postForNode("/edu/demandDeposit/inquireDemandDepositAccountBalance", withHeader("inquireDemandDepositAccountBalance", userKey, Map.of(
                 "accountNo", accountNo
         )));
-        JsonNode rec = getRecNode(root);
-        return firstLong(rec, "accountBalance");
-    }
-
-    private JsonNode getRecNode(JsonNode root) {
-        JsonNode rec = root.path("REC");
-        if (rec.isArray() && !rec.isEmpty()) {
-            return rec.get(0);
-        }
-        return rec.isMissingNode() ? root : rec;
+        return firstLong(root, "REC.accountBalance", "accountBalance");
     }
 
     public List<TransactionHistoryItem> inquireTransactionHistoryList(
@@ -267,19 +253,18 @@ public class SsafyApiClient {
 
     private Map<String, Object> withHeader(String apiName, String userKey, Map<String, Object> body) {
         LocalDateTime now = LocalDateTime.now();
-        Map<String, Object> header = new LinkedHashMap<>();
-        header.put("apiName", apiName);
-        header.put("transmissionDate", now.format(DATE_FORMAT));
-        header.put("transmissionTime", now.format(TIME_FORMAT));
-        header.put("institutionCode", "00100");
-        header.put("fintechAppNo", "001");
-        header.put("apiServiceCode", apiName);
-        header.put("institutionTransactionUniqueNo", generateInstitutionTransactionUniqueNo(now));
-        header.put("apiKey", ssafyProperties.apiKey());
-        header.put("userKey", userKey != null ? userKey : "");
-
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("Header", header);
+        payload.put("Header", Map.of(
+                "apiName", apiName,
+                "transmissionDate", now.format(DATE_FORMAT),
+                "transmissionTime", now.format(TIME_FORMAT),
+                "institutionCode", "00100",
+                "fintechAppNo", "001",
+                "apiServiceCode", apiName,
+                "institutionTransactionUniqueNo", generateInstitutionTransactionUniqueNo(now),
+                "apiKey", ssafyProperties.apiKey(),
+                "userKey", userKey
+        ));
         payload.putAll(body);
         return payload;
     }
