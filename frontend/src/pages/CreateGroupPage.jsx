@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
-import { createMeeting } from '../api/meetings';
+import { createMeeting, getMeetingDetail, updateMeeting } from '../api/meetings';
 import './CreateGroupPage.css';
 
 const CreateGroupPage = () => {
     const navigate = useNavigate();
+    const { id } = useParams();
+    const isEditMode = !!id;
+
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -16,7 +19,31 @@ const CreateGroupPage = () => {
         lateInterestRate: '',
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isLoading, setIsLoading] = useState(isEditMode);
     const [errorMessage, setErrorMessage] = useState('');
+
+    useEffect(() => {
+        if (isEditMode) {
+            const fetchMeeting = async () => {
+                setIsLoading(true);
+                try {
+                    const data = await getMeetingDetail(id);
+                    setFormData({
+                        title: data.title || '',
+                        description: data.description || '',
+                        duesAmount: data.duesAmount || '',
+                        duesDay: data.duesDay || '',
+                        lateInterestRate: data.lateInterestRate || '',
+                    });
+                } catch (error) {
+                    setErrorMessage('모임 정보를 불러오지 못했습니다.');
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+            fetchMeeting();
+        }
+    }, [id, isEditMode]);
 
     const handleChange = (event) => {
         const { name, value } = event.target;
@@ -29,18 +56,25 @@ const CreateGroupPage = () => {
         setErrorMessage('');
 
         try {
-            const response = await createMeeting({
+            const payload = {
                 title: formData.title.trim(),
                 description: formData.description.trim() || null,
                 coverImg: null,
                 duesAmount: formData.duesAmount ? Number(formData.duesAmount) : null,
                 duesDay: formData.duesDay ? Number(formData.duesDay) : null,
                 lateInterestRate: formData.lateInterestRate ? Number(formData.lateInterestRate) : null,
-            });
+            };
 
-            navigate(`/groups/${response.meetingId}`);
+            if (isEditMode) {
+                await updateMeeting(id, payload);
+                window.alert('모임 정보가 수정되었습니다.');
+                navigate(`/groups/${id}`);
+            } else {
+                const response = await createMeeting(payload);
+                navigate(`/groups/${response.meetingId}`);
+            }
         } catch (error) {
-            setErrorMessage(error.message || '모임을 생성하지 못했습니다.');
+            setErrorMessage(error.message || `모임을 ${isEditMode ? '수정' : '생성'}하지 못했습니다.`);
         } finally {
             setIsSubmitting(false);
         }
@@ -60,10 +94,14 @@ const CreateGroupPage = () => {
             </header>
 
             <div className="transfer-content">
-                <h2 className="content-title">새 모임 만들기</h2>
-                {errorMessage && <p className="create-group-error">{errorMessage}</p>}
+                <h2 className="content-title">{isEditMode ? '모임 정보 수정' : '새 모임 만들기'}</h2>
+                {isLoading ? (
+                    <div style={{ padding: '40px', textAlign: 'center', color: '#666' }}>정보를 불러오는 중...</div>
+                ) : (
+                    <>
+                        {errorMessage && <p className="create-group-error">{errorMessage}</p>}
 
-                <form className="create-group-form" onSubmit={handleSubmit}>
+                        <form className="create-group-form" onSubmit={handleSubmit}>
                     <div className="transfer-form-layout">
                         <section className="form-section">
                             <label className="section-label">모임 이름</label>
@@ -143,12 +181,14 @@ const CreateGroupPage = () => {
                             type="submit"
                             disabled={!formData.title.trim() || isSubmitting}
                         >
-                            {isSubmitting ? '모임 생성 중...' : '모임 만들기'}
+                            {isSubmitting ? `${isEditMode ? '수정' : '생성'} 중...` : (isEditMode ? '정보 수정하기' : '모임 만들기')}
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+            </>
+        )}
+    </div>
+</div>
     );
 };
 

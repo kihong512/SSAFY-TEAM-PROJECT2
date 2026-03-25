@@ -7,6 +7,7 @@ import Card from '../components/ui/Card';
 import Avatar, { AvatarGroup } from '../components/ui/Avatar';
 import { getMeetings } from '../api/meetings';
 import { useAuth } from '../auth/useAuth';
+import MeetingCardMenu from '../components/ui/MeetingCardMenu';
 import './MainPage.css';
 
 const emptyList = [];
@@ -19,34 +20,22 @@ const MainPage = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
 
-    useEffect(() => {
-        let isMounted = true;
+    const loadMeetings = async () => {
+        setIsLoading(true);
+        setErrorMessage('');
 
-        async function loadMeetings() {
-            setIsLoading(true);
-            setErrorMessage('');
-
-            try {
-                const response = await getMeetings();
-                if (isMounted) {
-                    setMeetings(Array.isArray(response) ? response : emptyList);
-                }
-            } catch (error) {
-                if (isMounted) {
-                    setErrorMessage(error.message || '모임 목록을 불러오지 못했습니다.');
-                }
-            } finally {
-                if (isMounted) {
-                    setIsLoading(false);
-                }
-            }
+        try {
+            const response = await getMeetings();
+            setMeetings(Array.isArray(response) ? response : emptyList);
+        } catch (error) {
+            setErrorMessage(error.message || '모임 목록을 불러오지 못했습니다.');
+        } finally {
+            setIsLoading(false);
         }
+    };
 
+    useEffect(() => {
         loadMeetings();
-
-        return () => {
-            isMounted = false;
-        };
     }, []);
 
     const displayedMeetings = useMemo(
@@ -106,7 +95,7 @@ const MainPage = () => {
 
             <div className="main-content-layout">
                 <div className="greeting-section">
-                    <h1 className="greeting">안녕하세요, {user?.name || '사용자'}님 👋</h1>
+                    <h1 className="greeting">안녕하세요, {user?.name || '사용자'}님</h1>
                     <p className="greeting-sub">어떤 모임을 관리해볼까요?</p>
                 </div>
 
@@ -131,7 +120,13 @@ const MainPage = () => {
                             >
                                 <div className="group-card-header">
                                     <h3 className="group-name">{meeting.title}</h3>
-                                    <div className="group-menu">•••</div>
+                                    {meeting.role === 'OWNER' && (
+                                        <MeetingCardMenu
+                                            meetingId={meeting.meetingId}
+                                            meetingTitle={meeting.title}
+                                            onDeleteSuccess={loadMeetings}
+                                        />
+                                    )}
                                 </div>
 
                                 <div className="group-balance">

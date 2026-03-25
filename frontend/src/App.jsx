@@ -61,6 +61,7 @@ function App() {
             <Route path="/" element={<Layout />}>
               <Route index element={<Navigate to="/groups" replace />} />
               <Route path="groups" element={<MainPage />} />
+              <Route path="groups/:id/edit" element={<CreateGroupPage />} />
               <Route path="create" element={<CreateGroupPage />} />
               <Route path="groups/:id/expenses" element={<ExpenseHistoryPage />} />
               <Route path="groups/:id/split" element={<SplitExpensePage />} />
