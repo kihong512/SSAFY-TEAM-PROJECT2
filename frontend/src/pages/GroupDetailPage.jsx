@@ -406,14 +406,9 @@ const GroupDetailPage = () => {
                             <button
                                 className="action-card-btn"
                                 type="button"
-                                onClick={() =>
-                                    navigate(`/timeline/map?groupId=${id}`, {
-                                        state: {
-                                            backLabel: '대시보드',
-                                            backPath: `/groups/${id}`,
-                                        },
-                                    })
-                                }
+                                onClick={() => navigate(`/timeline/map?groupId=${id}`, {
+                                    state: { backPath: location.pathname + location.search, backLabel: '모임 상세' }
+                                })}
                             >
                                 <MapPin size={24} className="action-icon" />
                                 <span>지도 보기</span>
@@ -562,8 +557,8 @@ const GroupDetailPage = () => {
                                     fontSize: '1rem',
                                     borderBottom: idx === myMeetings.length - 1 ? 'none' : '1px solid #f0f0f0',
                                     cursor: 'pointer',
-                                    fontWeight: m.meetingId === Number(id) ? '800' : '500',
-                                    color: m.meetingId === Number(id) ? '#2A8C57' : '#333',
+                                    fontWeight: Number(m.meetingId || m.id) === Number(id) ? '800' : '500',
+                                    color: Number(m.meetingId || m.id) === Number(id) ? '#2A8C57' : '#333',
                                     display: 'flex',
                                     alignItems: 'center',
                                     transition: 'background-color 0.2s',
