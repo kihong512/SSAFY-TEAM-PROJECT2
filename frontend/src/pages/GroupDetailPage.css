@@ -589,6 +589,15 @@
     font-weight: 600;
 }
 
+@media (max-width: 767px) {
+    .timeline-widget .map-placeholder {
+        min-height: 180px;
+        padding: var(--spacing-lg);
+        text-align: center;
+        line-height: 1.5;
+    }
+}
+
 /* Expenses */
 .expense-list {
     display: flex;
