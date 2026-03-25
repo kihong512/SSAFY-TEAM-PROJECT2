@@ -51,7 +51,8 @@ export function useMeetingQueryParam(parameterName = 'groupId') {
     );
 
     useEffect(() => {
-        if (!selectedMeetingId) {
+        // 모임 목록이 아직 로드되지 않았거나 선택된 ID가 없으면 동기화 건너뜀
+        if (isLoading || !selectedMeetingId) {
             return;
         }
 
