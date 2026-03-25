@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import TimelineMapPage from './TimelineMapPage';
+import TimelineMapPage, { determineMobileMarkerDetailsPlacement } from './TimelineMapPage';
 import { getTimelinePosts } from '../api/timeline';
 import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
@@ -152,6 +152,38 @@ function createMockKakao({ mountOverlays = false } = {}) {
         },
     };
 }
+
+describe('determineMobileMarkerDetailsPlacement', () => {
+    it('uses centered placement when the marker is around the middle of the viewport', () => {
+        expect(
+            determineMobileMarkerDetailsPlacement({
+                pointX: 180,
+                viewportWidth: 360,
+                bubbleWidth: 264,
+            }),
+        ).toBe('center');
+    });
+
+    it('switches to the left when the centered card would overflow on the right edge', () => {
+        expect(
+            determineMobileMarkerDetailsPlacement({
+                pointX: 300,
+                viewportWidth: 360,
+                bubbleWidth: 264,
+            }),
+        ).toBe('left');
+    });
+
+    it('keeps the card opening to the right when the marker is near the left edge', () => {
+        expect(
+            determineMobileMarkerDetailsPlacement({
+                pointX: 60,
+                viewportWidth: 360,
+                bubbleWidth: 264,
+            }),
+        ).toBe('right');
+    });
+});
 
 describe('TimelineMapPage', () => {
     afterEach(() => {

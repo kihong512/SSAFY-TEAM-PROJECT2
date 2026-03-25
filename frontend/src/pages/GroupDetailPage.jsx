@@ -172,6 +172,7 @@ const GroupDetailPage = () => {
     const displayedMembers = members.slice(0, 5);
     const recentExpenses = dashboard?.expenses?.slice(0, 2) ?? [];
     const duesAmount = dashboard?.meetingSummary?.duesAmount;
+    const hasDuesAmount = Boolean(duesAmount);
 
     const renderTitleContent = (chevronSize) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -261,8 +262,13 @@ const GroupDetailPage = () => {
                             <div className="group-account-number">
                                 {meeting?.accountNo ? `계좌번호 ${meeting.accountNo}` : '계좌번호를 확인할 수 없습니다'}
                             </div>
-                            <span className="info-badge">
-                                회비 납부 {paidMemberCount}/{totalMemberCount || 0}명 완료
+                            <span
+                                className={`info-badge${hasDuesAmount ? '' : ' is-placeholder'}`}
+                                aria-hidden={!hasDuesAmount}
+                            >
+                                {hasDuesAmount
+                                    ? `회비 납부 ${paidMemberCount}/${totalMemberCount || 0}명 완료`
+                                    : '\u00A0'}
                             </span>
                         </div>
                     </div>
@@ -272,8 +278,11 @@ const GroupDetailPage = () => {
                         <div className="balance-amount">
                             <span className="currency">₩</span>{Number(dashboard?.meetingSummary?.balance || 0).toLocaleString('ko-KR')}
                         </div>
-                        <div className="monthly-fee">
-                            {duesAmount ? `이번 달 회비 ${formatMoney(duesAmount)}/인` : '이번 달 회비가 아직 설정되지 않았습니다'}
+                        <div
+                            className={`monthly-fee${hasDuesAmount ? '' : ' is-placeholder'}`}
+                            aria-hidden={!hasDuesAmount}
+                        >
+                            {hasDuesAmount ? `이번 달 회비 ${formatMoney(duesAmount)}/인` : '\u00A0'}
                         </div>
                     </div>
 

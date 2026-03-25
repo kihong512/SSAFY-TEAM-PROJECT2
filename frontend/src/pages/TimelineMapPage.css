@@ -842,6 +842,18 @@
     box-shadow: 0 24px 42px rgba(244, 127, 82, 0.22);
 }
 
+.timeline-map-marker.is-details-placement-left .timeline-map-marker-bubble {
+    left: auto;
+    right: 0;
+    transform-origin: right bottom;
+}
+
+.timeline-map-marker.is-details-placement-center .timeline-map-marker-bubble {
+    left: 50%;
+    transform: translateX(-50%);
+    transform-origin: center bottom;
+}
+
 .timeline-map-marker.is-selected .timeline-map-marker-pin {
     background: linear-gradient(180deg, #ffd9c2 0%, #f47f52 100%);
     border-color: rgba(255, 247, 241, 0.98);
@@ -1175,7 +1187,7 @@
     }
 
     .timeline-map-marker.is-selected .timeline-map-marker-bubble {
-        width: min(264px, calc(100vw - 80px));
+        width: min(264px, calc(100vw - 32px));
     }
 
     .timeline-map-marker.is-selected .timeline-map-marker-details {

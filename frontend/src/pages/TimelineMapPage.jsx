@@ -24,6 +24,9 @@ const MOBILE_FILTER_BREAKPOINT = 640;
 const MOBILE_SHEET_COLLAPSED_HEIGHT = 56;
 const MOBILE_SHEET_DEFAULT_TARGET_HEIGHT = 360;
 const MOBILE_SHEET_TOP_GAP = 12;
+const MOBILE_MARKER_VIEWPORT_PADDING = 16;
+const MOBILE_MARKER_OVERLAY_HALF_WIDTH = 42;
+const MOBILE_SELECTED_MARKER_MAX_WIDTH = 264;
 const ROUTE_COLORS = ['#f47f52', '#2f7cf6', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444'];
 const ENTRY_FOCUS_LEVEL = 4;
 
@@ -192,9 +195,11 @@ function createMarkerPinContent({ isSelected = false, isCluster = false } = {}) 
     return root;
 }
 
-function createMarkerContent(entry, { isSelected, onSelect, onClose }) {
+function createMarkerContent(entry, { isSelected, onSelect, onClose, detailsPlacement = 'right' }) {
     const root = document.createElement('div');
-    root.className = `timeline-map-marker is-bubble-layer${isSelected ? ' is-selected' : ''}`;
+    root.className = `timeline-map-marker is-bubble-layer${isSelected ? ' is-selected' : ''}${
+        isSelected ? ` is-details-placement-${detailsPlacement}` : ''
+    }`;
 
     const bubble = document.createElement('div');
     bubble.className = 'timeline-map-marker-bubble';
@@ -391,6 +396,122 @@ function getMarkerPinOverlayZIndex(position, isSelected) {
 
 function clampNumber(value, min, max) {
     return Math.min(Math.max(value, min), max);
+}
+
+function getMobileSelectedMarkerBubbleWidth(viewportWidth) {
+    if (!Number.isFinite(viewportWidth)) {
+        return MOBILE_SELECTED_MARKER_MAX_WIDTH;
+    }
+
+    const availableWidth = Math.max(0, viewportWidth - MOBILE_MARKER_VIEWPORT_PADDING * 2);
+
+    return availableWidth > 0
+        ? Math.min(MOBILE_SELECTED_MARKER_MAX_WIDTH, availableWidth)
+        : MOBILE_SELECTED_MARKER_MAX_WIDTH;
+}
+
+function isMarkerBubbleWithinViewport(bounds, viewportWidth, viewportPadding) {
+    return (
+        bounds.start >= viewportPadding
+        && bounds.end <= viewportWidth - viewportPadding
+    );
+}
+
+function getMarkerBubbleOverflow(bounds, viewportWidth, viewportPadding) {
+    return (
+        Math.max(0, viewportPadding - bounds.start)
+        + Math.max(0, bounds.end - (viewportWidth - viewportPadding))
+    );
+}
+
+export function determineMobileMarkerDetailsPlacement({
+    pointX,
+    viewportWidth,
+    bubbleWidth,
+    overlayHalfWidth = MOBILE_MARKER_OVERLAY_HALF_WIDTH,
+    viewportPadding = MOBILE_MARKER_VIEWPORT_PADDING,
+}) {
+    if (
+        !Number.isFinite(pointX)
+        || !Number.isFinite(viewportWidth)
+        || !Number.isFinite(bubbleWidth)
+        || bubbleWidth <= 0
+    ) {
+        return 'center';
+    }
+
+    const placements = {
+        center: {
+            start: pointX - bubbleWidth / 2,
+            end: pointX + bubbleWidth / 2,
+        },
+        right: {
+            start: pointX - overlayHalfWidth,
+            end: pointX - overlayHalfWidth + bubbleWidth,
+        },
+        left: {
+            start: pointX + overlayHalfWidth - bubbleWidth,
+            end: pointX + overlayHalfWidth,
+        },
+    };
+    const preferredPlacements = ['center', 'right', 'left'];
+    const fittingPlacement = preferredPlacements.find((placement) =>
+        isMarkerBubbleWithinViewport(placements[placement], viewportWidth, viewportPadding),
+    );
+
+    if (fittingPlacement) {
+        return fittingPlacement;
+    }
+
+    return preferredPlacements.reduce(
+        (bestPlacement, placement) => {
+            const overflow = getMarkerBubbleOverflow(
+                placements[placement],
+                viewportWidth,
+                viewportPadding,
+            );
+
+            if (overflow < bestPlacement.overflow) {
+                return { placement, overflow };
+            }
+
+            return bestPlacement;
+        },
+        { placement: 'center', overflow: Number.POSITIVE_INFINITY },
+    ).placement;
+}
+
+function getMarkerDetailsPlacement({
+    isMobileViewport,
+    isSelected,
+    map,
+    position,
+    viewportWidth,
+}) {
+    if (!isSelected) {
+        return 'right';
+    }
+
+    if (!isMobileViewport) {
+        return 'right';
+    }
+
+    const resolvedViewportWidth =
+        viewportWidth
+        || (typeof window !== 'undefined' ? window.innerWidth : 0);
+
+    if (!map || typeof map.getProjection !== 'function' || !position) {
+        return 'center';
+    }
+
+    const projection = map.getProjection();
+    const point = projection?.containerPointFromCoords?.(position);
+
+    return determineMobileMarkerDetailsPlacement({
+        pointX: point?.x,
+        viewportWidth: resolvedViewportWidth,
+        bubbleWidth: getMobileSelectedMarkerBubbleWidth(resolvedViewportWidth),
+    });
 }
 
 function getSheetSnapForHeight(height, snapHeights) {
@@ -935,6 +1056,10 @@ const TimelineMapPage = () => {
             return undefined;
         }
 
+        const mapViewportWidth =
+            mapContainerRef.current?.clientWidth
+            || (typeof window !== 'undefined' ? window.innerWidth : 0);
+
         markerOverlaysRef.current.forEach((overlay) => overlay.setMap(null));
         markerOverlaysRef.current = [];
 
@@ -947,6 +1072,16 @@ const TimelineMapPage = () => {
                 new kakaoMapsApi.LatLng(group.entry.location.lat, group.entry.location.lng);
             const isSelectedSingle =
                 group.type === 'single' && activeSelectedEntryId === group.entry.id;
+            const detailsPlacement =
+                group.type === 'single'
+                    ? getMarkerDetailsPlacement({
+                          isMobileViewport,
+                          isSelected: isSelectedSingle,
+                          map: mapInstance,
+                          position,
+                          viewportWidth: mapViewportWidth,
+                      })
+                    : 'right';
 
             const pinOverlay = new kakaoMapsApi.CustomOverlay({
                 position,
@@ -984,6 +1119,7 @@ const TimelineMapPage = () => {
                               isSelected: isSelectedSingle,
                               onSelect: () => setSelectedEntryId(group.entry.id),
                               onClose: () => setSelectedEntryId(null),
+                              detailsPlacement,
                           }),
             });
 
@@ -1022,6 +1158,7 @@ const TimelineMapPage = () => {
         };
     }, [
         activeSelectedEntryId,
+        isMobileViewport,
         isMapReady,
         kakaoMapsApi,
         mapInstance,
