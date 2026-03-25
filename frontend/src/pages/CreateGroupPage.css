@@ -1,8 +1,18 @@
 .create-group-container {
-    background-color: #F8F9FA;
-    min-height: 100vh;
     display: flex;
     flex-direction: column;
+    gap: 6px;
+    padding: 0 20px 80px;
+    /* Added bottom padding to accommodate BottomNav */
+    background-color: #F8F9FA;
+    min-height: 100vh;
+}
+
+@media (min-width: 1024px) {
+    .create-group-container {
+        padding: 0;
+        gap: 8px;
+    }
 }
 
 /* Scoped header styles */
@@ -10,19 +20,99 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 0;
-    margin-bottom: 24px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background-color: #F8F9FA;
+    padding: 8px 0;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
 }
 
-.create-group-container .create-group-form {
+.tr-header-back {
     display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: calc(100vh - 120px);
+    align-items: center;
+    gap: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #444;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.2s;
+    margin-right: auto;
+}
+
+.tr-header-back:hover {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+@media (min-width: 1024px) {
+    .tr-header-back {
+        font-size: 1.15rem;
+        gap: 6px;
+    }
+
+    .tr-header-back svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+@media (max-width: 1023px) {
+    .create-group-container .detail-header {
+        margin-left: -20px;
+        margin-right: -20px;
+        padding: 12px 20px;
+        width: calc(100% + 40px);
+        border-bottom: none;
+    }
+
+    .create-group-container .detail-header .icon-btn-sm {
+        background-color: #F8F9FA;
+        border: 1px solid rgba(0, 0, 0, 0.04);
+        box-shadow: none;
+    }
+
+    .create-group-container .tr-header-back {
+        color: var(--color-text-main);
+        font-size: 1.1rem;
+        padding: 0;
+        gap: 8px;
+        display: flex;
+        align-items: center;
+    }
+
+    .create-group-container .tr-header-back span {
+        display: none;
+    }
+
+    .create-group-container .tr-header-back::after {
+        content: '모임 생성하기';
+        font-weight: 800;
+        font-size: 1.25rem;
+    }
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
 .create-group-container .transfer-content {
-    padding: 0 20px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.content-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--color-text-main);
+    margin-top: 6px;
 }
 
 .w-full {

@@ -48,20 +48,10 @@ const CreateGroupPage = () => {
 
     return (
         <div className="create-group-container">
-            <header className="detail-header desktop-only-flex">
+            <header className="detail-header">
                 <div className="tr-header-back" onClick={() => navigate(-1)}>
                     <ChevronLeft size={20} />
                     <span>뒤로</span>
-                </div>
-                <div className="header-actions">
-                    <NotificationDropdown />
-                    <GroupContextMenu />
-                </div>
-            </header>
-
-            <header className="main-sticky-header mobile-only-flex" style={{ padding: '12px 20px' }}>
-                <div className="tr-header-back" onClick={() => navigate(-1)}>
-                    <ChevronLeft size={20} />
                 </div>
                 <div className="header-actions">
                     <NotificationDropdown />

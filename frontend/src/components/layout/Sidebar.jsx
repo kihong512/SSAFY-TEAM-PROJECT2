@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useParams, useLocation } from 'react-router-dom';
-import { Home, AlignLeft, PieChart, User, LayoutDashboard, Wallet, Shield } from 'lucide-react';
+import { Home, AlignLeft, PieChart, User, LayoutDashboard, Wallet, Shield, Receipt } from 'lucide-react';
 
 const Sidebar = () => {
     const { id } = useParams();
@@ -22,12 +22,13 @@ const Sidebar = () => {
     const groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId') || '1';
 
     const navItems = [
-        { name: '홈', path: '/groups', icon: <Home size={20} /> },
-        { name: '대쉬보드', path: `/groups/${groupId}`, icon: <LayoutDashboard size={20} /> },
-        { name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
-        { name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
-        { name: 'N빵하기', path: `/groups/${groupId}/split`, icon: <PieChart size={20} /> },
-        { name: '프로필', path: '/profile', icon: <User size={20} /> },
+        { id: 'home', name: '홈', path: '/groups', icon: <Home size={20} /> },
+        { id: 'dashboard', name: '대쉬보드', path: `/groups/${groupId}`, icon: <LayoutDashboard size={20} /> },
+        { id: 'expenses', name: '소비내역', path: `/groups/${groupId}/expenses`, icon: <Receipt size={20} /> },
+        { id: 'billing', name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
+        { id: 'timeline', name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
+        { id: 'split', name: 'N빵하기', path: `/groups/${groupId}/split`, icon: <PieChart size={20} /> },
+        { id: 'profile', name: '프로필', path: '/profile', icon: <User size={20} /> },
     ];
 
 
@@ -61,7 +62,7 @@ const Sidebar = () => {
                     <NavLink
                         key={item.path}
                         to={item.path}
-                        end={item.path === '/groups'}
+                        end={['home', 'dashboard', 'profile', 'timeline'].includes(item.id)}
                         className={({ isActive }) => (isActive ? 'sidebar-item active' : 'sidebar-item')}
                     >
                         {item.icon}

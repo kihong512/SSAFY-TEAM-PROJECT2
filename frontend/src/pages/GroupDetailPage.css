@@ -166,6 +166,10 @@
     white-space: nowrap;
 }
 
+.info-badge.is-placeholder {
+    visibility: hidden;
+}
+
 .balance-info {
     margin-top: var(--spacing-md);
     position: relative;
@@ -188,6 +192,10 @@
     font-size: 0.875rem;
     opacity: 0.8;
     margin-top: 0px;
+}
+
+.monthly-fee.is-placeholder {
+    visibility: hidden;
 }
 
 .character-standing {
@@ -579,6 +587,15 @@
     color: var(--color-text-sub);
     font-size: 0.875rem;
     font-weight: 600;
+}
+
+@media (max-width: 767px) {
+    .timeline-widget .map-placeholder {
+        min-height: 180px;
+        padding: var(--spacing-lg);
+        text-align: center;
+        line-height: 1.5;
+    }
 }
 
 /* Expenses */

@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useLocation, useParams } from 'react-router-dom';
-import { AlignLeft, Home, PlusCircle, User, Wallet, LayoutDashboard } from 'lucide-react';
+import { AlignLeft, Home, User, Wallet, LayoutDashboard, MapPin } from 'lucide-react';
 
 const BottomNav = () => {
     const location = useLocation();
@@ -27,30 +27,8 @@ const BottomNav = () => {
     const navItems = [
         { id: 'home', name: '홈', path: '/groups', icon: <Home size={24} /> },
         { id: 'dashboard', name: '대쉬보드', path: `/groups/${groupId}`, icon: <LayoutDashboard size={24} /> },
-        {
-            id: 'create',
-            name: '추가',
-            path: '/create',
-            icon: (
-                <div
-                    style={{
-                        background: 'var(--color-secondary)',
-                        color: 'white',
-                        borderRadius: '50%',
-                        padding: '8px',
-                        marginTop: '-24px',
-                        boxShadow: 'var(--shadow-md)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                    }}
-                >
-                    <PlusCircle size={28} />
-                </div>
-            ),
-            isCenterAction: true,
-        },
         { id: 'billing', name: '납부 현황', path: '/billing', icon: <Wallet size={24} /> },
+        { id: 'map', name: '지도', path: `/timeline/map?groupId=${groupId}`, icon: <MapPin size={24} /> },
         { id: 'timeline', name: '타임라인', path: '/timeline', icon: <AlignLeft size={24} /> },
         { id: 'profile', name: '프로필', path: '/profile', icon: <User size={24} /> },
     ];

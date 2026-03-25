@@ -10,3 +10,10 @@ export function createSettlement(meetingId, payload) {
         body: payload,
     });
 }
+
+export function completeSettlementPayment(meetingId, feeEventId, memberId, payload) {
+    return apiRequestWithRefresh(`/api/v1/meetings/${meetingId}/settlements/${feeEventId}/members/${memberId}`, {
+        method: 'PATCH',
+        body: payload,
+    });
+}
