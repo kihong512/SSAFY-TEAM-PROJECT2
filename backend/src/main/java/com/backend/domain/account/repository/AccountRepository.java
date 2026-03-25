@@ -31,7 +31,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     @Query("SELECT a FROM Account a " +
             "WHERE a.user.userId = :userId AND a.status = :status " +
-            "AND a.accountId NOT IN (SELECT m.meetingAccount.accountId FROM Meeting m WHERE m.meetingAccount IS NOT NULL) " +
+            "AND a.accountType = com.backend.domain.account.entity.AccountType.PERSONAL " +
             "ORDER BY a.createdAt DESC")
     List<Account> findPersonalAccounts(@Param("userId") Long userId, @Param("status") String status);
 }

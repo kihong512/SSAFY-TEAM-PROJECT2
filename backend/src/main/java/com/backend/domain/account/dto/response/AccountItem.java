@@ -8,7 +8,8 @@ public record AccountItem(
         String bankName,
         String accountNo,
         String accountName,
-        Long accountBalance
+        Long accountBalance,
+        String accountType
 ) {
     public static AccountItem from(Account account) {
         return new AccountItem(
@@ -17,7 +18,8 @@ public record AccountItem(
                 account.getBankName(),
                 account.getAccountNo(),
                 account.getAccountName(),
-                account.getAccountBalance()
+                account.getAccountBalance(),
+                account.getAccountType().name()
         );
     }
 }
