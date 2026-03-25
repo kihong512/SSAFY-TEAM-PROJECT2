@@ -1,7 +1,12 @@
 import { apiRequestWithRefresh } from '../lib/apiClient';
 
-export function getMeetings() {
-    return apiRequestWithRefresh('/api/v1/meetings');
+export async function getMeetings() {
+    const response = await apiRequestWithRefresh('/api/v1/meetings');
+    const meetingsList = Array.isArray(response) ? response : [];
+    
+    // Filter out IDs that were deleted on frontend (backend might still return them)
+    const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]');
+    return meetingsList.filter(m => !deletedIds.includes(m.meetingId));
 }
 
 export function getMeetingDetail(meetingId) {

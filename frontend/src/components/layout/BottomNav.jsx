@@ -22,13 +22,14 @@ const BottomNav = () => {
         localStorage.setItem('lastVisitedGroupId', pathGroupId);
     }
 
-    const groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId') || '1';
+    const groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId');
+    const hasGroup = Boolean(groupId);
 
     const navItems = [
         { id: 'home', name: '홈', path: '/groups', icon: <Home size={24} /> },
-        { id: 'dashboard', name: '대쉬보드', path: `/groups/${groupId}`, icon: <LayoutDashboard size={24} /> },
+        { id: 'dashboard', name: '대쉬보드', path: hasGroup ? `/groups/${groupId}` : '/groups', icon: <LayoutDashboard size={24} /> },
         { id: 'billing', name: '납부 현황', path: '/billing', icon: <Wallet size={24} /> },
-        { id: 'map', name: '지도', path: `/timeline/map?groupId=${groupId}`, icon: <MapPin size={24} /> },
+        { id: 'map', name: '지도', path: hasGroup ? `/timeline/map?groupId=${groupId}` : '/groups', icon: <MapPin size={24} /> },
         { id: 'timeline', name: '타임라인', path: '/timeline', icon: <AlignLeft size={24} /> },
         { id: 'profile', name: '프로필', path: '/profile', icon: <User size={24} /> },
     ];

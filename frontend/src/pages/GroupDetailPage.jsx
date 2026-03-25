@@ -234,7 +234,16 @@ const GroupDetailPage = () => {
                 </header>
                 <Card className="dashboard-widget">
                     <div className="widget-header"><h3>모임 상세</h3></div>
-                    <p>{errorMessage}</p>
+                    <div style={{ padding: '20px 0', textAlign: 'center' }}>
+                        <p style={{ marginBottom: '20px', color: '#666' }}>{errorMessage}</p>
+                        <Button 
+                            variant="primary" 
+                            onClick={() => navigate('/groups')}
+                            style={{ margin: '0 auto' }}
+                        >
+                            홈으로 돌아가기
+                        </Button>
+                    </div>
                 </Card>
             </div>
         );
