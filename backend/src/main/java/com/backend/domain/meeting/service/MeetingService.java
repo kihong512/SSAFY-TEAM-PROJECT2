@@ -4,7 +4,7 @@ import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.meeting.dto.request.CreateRequest;
-import com.backend.domain.meeting.dto.request.UpdateRequest;
+import com.backend.domain.meeting.dto.request.MeetingPatchRequest;
 import com.backend.domain.meeting.dto.response.CreateResponse;
 import com.backend.domain.meeting.dto.response.DetailResponse;
 import com.backend.domain.meeting.dto.response.JoinResponse;
@@ -77,11 +77,14 @@ public class MeetingService {
     }
 
     @Transactional
-    public void updateMeeting(Long userId, Long meetingId, UpdateRequest request) {
+    public void patchMeeting(Long userId, Long meetingId, MeetingPatchRequest request) {
         Meeting meeting = getOwnedMeeting(userId, meetingId);
-        Account meetingAccount = getOwnedAccount(userId, request.meetingAccountId());
-        validateMeetingAccountLink(meetingAccount.getAccountId(), meetingId);
-        meeting.updateInfo(
+        Account meetingAccount = null;
+        if (request.meetingAccountId() != null) {
+            meetingAccount = getOwnedAccount(userId, request.meetingAccountId());
+            validateMeetingAccountLink(meetingAccount.getAccountId(), meetingId);
+        }
+        meeting.patch(
                 request.title(),
                 request.description(),
                 request.coverImg(),

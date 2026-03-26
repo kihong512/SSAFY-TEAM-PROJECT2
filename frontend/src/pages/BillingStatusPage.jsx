@@ -150,11 +150,22 @@ const BillingStatusPage = () => {
     }, [fees, currentYear, currentMonth]);
 
     const filteredGroups = useMemo(() => {
-        if (filterTab === 'ALL') return groupedFees;
-        if (filterTab === 'REGULAR') return groupedFees.filter((g) => g.type === 'REGULAR');
-        if (filterTab === 'ALWAYS') return groupedFees.filter((g) => g.type === 'EQUAL' || g.type === 'RESCUE');
-        if (filterTab === 'RANDOM') return groupedFees.filter((g) => g.type === 'RANDOM');
-        return groupedFees;
+        let groups = groupedFees;
+        if (filterTab === 'REGULAR') groups = groupedFees.filter((g) => g.type === 'REGULAR');
+        else if (filterTab === 'ALWAYS') groups = groupedFees.filter((g) => g.type === 'EQUAL' || g.type === 'RESCUE');
+        else if (filterTab === 'RANDOM') groups = groupedFees.filter((g) => g.type === 'RANDOM');
+
+        return [...groups].sort((a, b) => {
+            // 1) 모든 멤버가 완료된 그룹은 아래로
+            const aAllPaid = a.members.length > 0 && a.members.every((m) => m.status === 'COMPLETED');
+            const bAllPaid = b.members.length > 0 && b.members.every((m) => m.status === 'COMPLETED');
+            if (aAllPaid !== bAllPaid) return aAllPaid ? 1 : -1;
+
+            // 2) 마감일 빠른 순 (없으면 맨 뒤)
+            const aDate = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+            const bDate = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+            return aDate - bDate;
+        });
     }, [groupedFees, filterTab]);
 
     const currentMonthFees = useMemo(() => {
@@ -252,7 +263,7 @@ const BillingStatusPage = () => {
     );
 
     return (
-        <div className="billing-status-page">
+        <div className="billing-status-page" style={{ minHeight: '100vh' }} key={selectedMeetingId}>
             <div className="billing-dynamic-sticky-header visible">
                 <div
                     ref={selectRefMobile}
@@ -300,10 +311,48 @@ const BillingStatusPage = () => {
             {isLoadingMeetings ? (
                 <Card className="billing-status-inline-message">모임 목록을 불러오는 중입니다.</Card>
             ) : meetings.length === 0 ? (
-                <Card className="billing-empty-card">
-                    <h2>조회할 수 있는 모임이 없습니다.</h2>
-                    <p>먼저 모임에 가입하거나 새 모임을 만들어 주세요.</p>
-                </Card>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flex: 1,
+                    padding: '20px',
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
+                    }}>🔍</div>
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        참여 중인 모임이 없습니다.
+                    </h3>
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
+                        marginBottom: '32px',
+                        lineHeight: '1.6'
+                    }}>
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => navigate('/create')}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        새 모임 만들기
+                    </Button>
+                </div>
             ) : (
                 <div className="billing-content-wrapper">
                     <section className="dashboard-main-card">

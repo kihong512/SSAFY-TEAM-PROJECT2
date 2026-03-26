@@ -113,6 +113,24 @@ public class Meeting extends BaseTimeEntity {
         this.meetingAccount = meetingAccount;
     }
 
+    public void patch(
+            String title,
+            String description,
+            String coverImg,
+            Long duesAmount,
+            Integer duesDay,
+            Double lateInterestRate,
+            Account meetingAccount
+    ) {
+        if (title != null) this.title = title;
+        if (description != null) this.description = description;
+        if (coverImg != null) this.coverImg = coverImg;
+        if (duesAmount != null) this.duesAmount = duesAmount;
+        if (duesDay != null) this.duesDay = duesDay;
+        if (lateInterestRate != null) this.lateInterestRate = lateInterestRate;
+        if (meetingAccount != null) this.meetingAccount = meetingAccount;
+    }
+
     public void delete() {
         this.status = "DELETED";
         this.meetingAccount = null;

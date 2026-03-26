@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, ChevronDown, ChevronUp } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
@@ -72,14 +72,6 @@ const MainPage = () => {
             <header className="detail-header desktop-only-flex">
                 <div style={{ flex: 1 }}></div>
                 <div className="header-actions">
-                    <button
-                        className="icon-btn-sm"
-                        type="button"
-                        disabled
-                        title="검색 기능은 추후 연동 예정입니다."
-                    >
-                        <Search size={20} />
-                    </button>
                     <NotificationDropdown />
                     <GroupContextMenu />
                 </div>
@@ -93,14 +85,6 @@ const MainPage = () => {
                     홈
                 </div>
                 <div className="header-actions">
-                    <button
-                        className="icon-btn-sm"
-                        type="button"
-                        disabled
-                        title="검색 기능은 추후 연동 예정입니다."
-                    >
-                        <Search size={20} />
-                    </button>
                     <NotificationDropdown />
                     <GroupContextMenu />
                 </div>

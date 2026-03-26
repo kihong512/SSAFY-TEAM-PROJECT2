@@ -9,7 +9,7 @@ import java.util.List;
 
 public interface AccountTransactionRepository extends JpaRepository<AccountTransaction, Long> {
 
-    boolean existsByTransactionUniqueNo(String transactionUniqueNo);
+    boolean existsByAccountAndTransactionUniqueNo(Account account, String transactionUniqueNo);
 
     @Query("""
             select t
