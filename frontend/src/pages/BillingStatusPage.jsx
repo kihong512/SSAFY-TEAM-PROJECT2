@@ -9,10 +9,8 @@ import Button from '../components/ui/Button';
 import characterStanding from '../assets/character-standing.png';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingFees } from '../api/fees';
-import { getMeetings } from '../api/meetings';
 import { formatMoney, formatNumber } from '../lib/formatters';
-import { resolveMeetingIdFromQuery, findMeetingById } from '../lib/meetingSelection';
-import { useSearchParams } from 'react-router-dom';
+import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
 import './BillingStatusPage.css';
 
 function getStatusLabel(status) {
@@ -32,24 +30,15 @@ function getStatusChipClass(status) {
 
 const BillingStatusPage = () => {
     const navigate = useNavigate();
-    const [searchParams, setSearchParams] = useSearchParams();
 
-    // 모임 목록 및 선택 상태 직접 관리
-    const [meetings, setMeetings] = useState([]);
-    const [isLoadingMeetings, setIsLoadingMeetings] = useState(true);
-    const [meetingError, setMeetingError] = useState('');
-
-    const rawMeetingId = searchParams.get('groupId');
-
-    const selectedMeetingId = useMemo(
-        () => resolveMeetingIdFromQuery(rawMeetingId, meetings),
-        [meetings, rawMeetingId]
-    );
-
-    const selectedMeeting = useMemo(
-        () => findMeetingById(meetings, selectedMeetingId),
-        [meetings, selectedMeetingId]
-    );
+    const {
+        meetings,
+        selectedMeeting,
+        selectedMeetingId,
+        setSelectedMeetingId,
+        isLoading: isLoadingMeetings,
+        errorMessage: meetingError
+    } = useMeetingQueryParam();
 
     const [currentYear, setCurrentYear] = useState(() => new Date().getFullYear());
     const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth() + 1);
@@ -59,39 +48,11 @@ const BillingStatusPage = () => {
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 0 });
     const selectRefMobile = useRef(null);
     const selectRefDesktop = useRef(null);
+    const dropdownRef = useRef(null);
     const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
     const [filterTab, setFilterTab] = useState('ALL');
     const [expandedFees, setExpandedFees] = useState({});
-
-    // 모임 목록 로드
-    useEffect(() => {
-        let isMounted = true;
-        async function fetchMeetings() {
-            setIsLoadingMeetings(true);
-            try {
-                const response = await getMeetings();
-                if (isMounted) {
-                    setMeetings(Array.isArray(response) ? response : []);
-                }
-            } catch (error) {
-                if (isMounted) setMeetingError(error.message || '모임 목록을 불러오지 못했습니다.');
-            } finally {
-                if (isMounted) setIsLoadingMeetings(false);
-            }
-        }
-        fetchMeetings();
-        return () => { isMounted = false; };
-    }, []);
-
-    // URL 동기화 (groupId가 없으면 기본값 부여)
-    useEffect(() => {
-        if (selectedMeetingId && rawMeetingId !== String(selectedMeetingId)) {
-            const nextParams = new URLSearchParams(searchParams);
-            nextParams.set('groupId', String(selectedMeetingId));
-            setSearchParams(nextParams, { replace: true });
-        }
-    }, [selectedMeetingId, rawMeetingId, searchParams, setSearchParams]);
 
     // 대시보드 데이터 로드
     useEffect(() => {
@@ -138,7 +99,8 @@ const BillingStatusPage = () => {
             if (
                 isDropdownOpen &&
                 selectRefMobile.current && !selectRefMobile.current.contains(event.target) &&
-                selectRefDesktop.current && !selectRefDesktop.current.contains(event.target)
+                selectRefDesktop.current && !selectRefDesktop.current.contains(event.target) &&
+                dropdownRef.current && !dropdownRef.current.contains(event.target)
             ) {
                 setIsDropdownOpen(false);
             }
@@ -290,7 +252,7 @@ const BillingStatusPage = () => {
     );
 
     return (
-        <div className="billing-status-page" key={selectedMeetingId}>
+        <div className="billing-status-page" style={{ minHeight: '100vh' }} key={selectedMeetingId}>
             <div className="billing-dynamic-sticky-header visible">
                 <div
                     ref={selectRefMobile}
@@ -338,10 +300,48 @@ const BillingStatusPage = () => {
             {isLoadingMeetings ? (
                 <Card className="billing-status-inline-message">모임 목록을 불러오는 중입니다.</Card>
             ) : meetings.length === 0 ? (
-                <Card className="billing-empty-card">
-                    <h2>조회할 수 있는 모임이 없습니다.</h2>
-                    <p>먼저 모임에 가입하거나 새 모임을 만들어 주세요.</p>
-                </Card>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flex: 1,
+                    padding: '20px',
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
+                    }}>🔍</div>
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        참여 중인 모임이 없습니다.
+                    </h3>
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
+                        marginBottom: '32px',
+                        lineHeight: '1.6'
+                    }}>
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => navigate('/create')}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        새 모임 만들기
+                    </Button>
+                </div>
             ) : (
                 <div className="billing-content-wrapper">
                     <section className="dashboard-main-card">
@@ -521,7 +521,8 @@ const BillingStatusPage = () => {
                 </div>
             )}
             {isDropdownOpen && createPortal(
-                <div className="meeting-dropdown animate-fade-in" style={{
+                // eslint-disable-next-line react/jsx-no-useless-fragment
+                <div ref={dropdownRef} className="meeting-dropdown animate-fade-in" style={{
                     position: 'absolute',
                     top: dropdownPos.top + 10,
                     left: dropdownPos.left,
@@ -548,7 +549,7 @@ const BillingStatusPage = () => {
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDropdownOpen(false);
-                                    navigate(`/billing?groupId=${m.meetingId || m.id}`);
+                                    setSelectedMeetingId(m.meetingId || m.id);
                                 }}
                                 style={{
                                     padding: '14px 20px',

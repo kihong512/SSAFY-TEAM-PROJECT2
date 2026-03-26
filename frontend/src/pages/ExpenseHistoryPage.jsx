@@ -418,7 +418,7 @@ const ExpenseHistoryPage = () => {
 
     if (errorMessage || id === 'none') {
         return (
-            <div className="expense-history-container">
+            <div className="group-detail-page" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
@@ -431,7 +431,8 @@ const ExpenseHistoryPage = () => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '80px 20px',
+                    flex: 1,
+                    padding: '20px',
                     textAlign: 'center',
                     backgroundColor: 'white',
                     borderRadius: '24px',
@@ -449,7 +450,7 @@ const ExpenseHistoryPage = () => {
                         marginBottom: '12px',
                         lineHeight: '1.4'
                     }}>
-                        {id === 'none' ? '참여 중인 모임이 없습니다.' : '모임 지출 내역을 불러오지 못했습니다.'}
+                        참여 중인 모임이 없습니다.
                     </h3>
                     <p style={{
                         fontSize: '1rem',
@@ -457,14 +458,14 @@ const ExpenseHistoryPage = () => {
                         marginBottom: '32px',
                         lineHeight: '1.6'
                     }}>
-                        {id === 'none' ? '먼저 모임에 가입하거나 새 모임을 만들어 주세요.' : errorMessage}
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
                     </p>
                     <Button
                         variant="primary"
-                        onClick={() => id === 'none' ? navigate('/create') : window.location.reload()}
+                        onClick={() => navigate('/create')}
                         style={{ padding: '12px 32px' }}
                     >
-                        {id === 'none' ? '새 모임 만들기' : '다시 시도'}
+                        새 모임 만들기
                     </Button>
                 </div>
             </div>
