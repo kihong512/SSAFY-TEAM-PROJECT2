@@ -278,8 +278,8 @@ const PushNotificationPage = () => {
 
                         <div className="push-settings-item border-none">
                             <div className="push-item-content">
-                                <h4>N빵하기 알림</h4>
-                                <p>N빵 요청 및 정산 완료 알림</p>
+                                <h4>정산하기 알림</h4>
+                                <p>정산 요청 및 완료 알림</p>
                             </div>
                             <label className="push-toggle-switch">
                                 <input type="checkbox" checked={toggles.splitBill} onChange={() => handleToggle('splitBill')} />

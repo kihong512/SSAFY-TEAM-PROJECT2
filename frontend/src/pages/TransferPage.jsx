@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Search, CheckCircle2, ChevronDown, Wallet } from 'lucide-react';
+import { ChevronLeft, Search, CheckCircle2, Wallet } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import {
@@ -17,6 +17,13 @@ import './TransferPage.css';
 
 const ACCOUNT_VERIFICATION_AUTH_TEXT = 'SSAFY';
 const emptyAccounts = [];
+const FIXED_DEPOSIT_BANK_CODE = '001';
+const FIXED_DEPOSIT_BANK = BANK_OPTIONS.find((bank) => bank.code === FIXED_DEPOSIT_BANK_CODE) ?? {
+    code: FIXED_DEPOSIT_BANK_CODE,
+    name: '한국은행',
+    shortName: '한국은행',
+    color: '#013e9a',
+};
 
 const TransferPage = () => {
     const navigate = useNavigate();
@@ -28,10 +35,9 @@ const TransferPage = () => {
 
     const [accounts, setAccounts] = useState(emptyAccounts);
     const [selectedAccountId, setSelectedAccountId] = useState('');
-    const [depositBankCode, setDepositBankCode] = useState(location.state?.bankCode || (settlementInfo ? '088' : (BANK_OPTIONS[0]?.code ?? '')));
+    const depositBankCode = FIXED_DEPOSIT_BANK.code;
     const [depositAccountNo, setDepositAccountNo] = useState(meetingAccountNo || '');
     const [amount, setAmount] = useState(location.state?.amount || (settlementInfo ? String(settlementInfo.amount) : ''));
-    const [showBankList, setShowBankList] = useState(false);
     const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
@@ -76,7 +82,6 @@ const TransferPage = () => {
                     const detail = await getMeetingDetail(meetingId);
                     if (isMounted && detail?.accountNo) {
                         setDepositAccountNo(detail.accountNo);
-                        setDepositBankCode('088');
                     } else if (isMounted) {
                         setErrorMessage('안내: 백엔드 상세 조회 API에서도 모임 계좌(accountNo) 값이 비어(NULL) 있습니다. DB를 확인해주세요.');
                     }
@@ -106,13 +111,13 @@ const TransferPage = () => {
     }, [selectedAccountId]);
 
     const selectedAccount = accounts.find((account) => String(account.accountId) === selectedAccountId) ?? null;
-    const selectedBank = BANK_OPTIONS.find((bank) => bank.code === depositBankCode) ?? null;
+    const selectedBank = FIXED_DEPOSIT_BANK;
     const numericAmount = Number(amount || 0);
     const remainingBalance = Number(selectedAccount?.accountBalance || 0) - numericAmount;
     const isBalanceNegative = remainingBalance < 0;
     const recipientName = settlementInfo && meetingTitle 
         ? `${meetingTitle} 모임 통장` 
-        : (depositAccountNo.length >= 10 ? `${selectedBank?.shortName || '선택한'} 계좌` : '');
+        : (depositAccountNo.length >= 10 ? `${selectedBank?.name || '한국은행'} 계좌` : '');
 
     const quickAmounts = useMemo(() => [10000, 50000, 100000], []);
 
@@ -175,7 +180,7 @@ const TransferPage = () => {
     };
 
     const handleTransfer = async () => {
-        if (!selectedAccount || !selectedBank || !depositAccountNo || !numericAmount || isBalanceNegative) {
+        if (!selectedAccount || !depositAccountNo || !numericAmount || isBalanceNegative) {
             return;
         }
 
@@ -263,40 +268,13 @@ const TransferPage = () => {
                             <option value="">출금 계좌를 선택해주세요</option>
                             {accounts.map((account) => (
                                 <option key={account.accountId} value={account.accountId}>
-                                    {`${account.bankName} ${account.accountNo}`}
+                                    {account.accountType === 'MEETING'
+                                        ? `${account.bankName} ${account.accountNo} [${account.meetingName}]`
+                                        : `${account.bankName} ${account.accountNo} [내 계좌]`}
                                 </option>
                             ))}
                         </select>
-                    </section>                    <section className="form-section">
-                        <label className="section-label">은행 선택</label>
-                        <div className={`bank-selector ${selectedBank ? 'selected' : ''}`} onClick={() => setShowBankList((prev) => !prev)}>
-                            {selectedBank ? (
-                                <div className="selected-bank-info">
-                                    <div className="bank-logo-sm" style={{ backgroundColor: selectedBank.color }} />
-                                    <span className="bank-name">{selectedBank.shortName}</span>
-                                </div>
-                            ) : <span className="selector-placeholder">은행을 선택해주세요</span>}
-                            <ChevronDown size={20} className={`selector-arrow ${showBankList ? 'open' : ''}`} />
-                        </div>
-                        {showBankList && (
-                            <div className="bank-grid-dropdown">
-                                {BANK_OPTIONS.map((bank) => (
-                                    <div
-                                        key={bank.code}
-                                        className="bank-grid-item"
-                                        onClick={() => {
-                                            setDepositBankCode(bank.code);
-                                            setShowBankList(false);
-                                        }}
-                                    >
-                                        <div className="bank-logo" style={{ backgroundColor: bank.color }}>{bank.shortName[0]}</div>
-                                        <span>{bank.shortName}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
                     </section>
-
                     <section className="form-section">
                         <label className="section-label">계좌번호</label>
                         <div className="input-with-icon">
@@ -385,7 +363,6 @@ const TransferPage = () => {
                             isLoadingAccounts
                             || isSubmitting
                             || !selectedAccount
-                            || !selectedBank
                             || !depositAccountNo
                             || !numericAmount
                             || isBalanceNegative

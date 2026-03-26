@@ -182,6 +182,7 @@ const ExpenseHistoryPage = () => {
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
     const titleRefMobile = useRef(null);
     const titleRefDesktop = useRef(null);
+    const dropdownRef = useRef(null);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -370,7 +371,10 @@ const ExpenseHistoryPage = () => {
         if (!isDropdownOpen) return undefined;
 
         const handleClickOutside = (event) => {
-            if (!event.target.closest('.header-title-dropdown')) {
+            if (
+                !event.target.closest('.header-title-dropdown') &&
+                dropdownRef.current && !dropdownRef.current.contains(event.target)
+            ) {
                 setIsDropdownOpen(false);
             }
         };
@@ -729,6 +733,7 @@ const ExpenseHistoryPage = () => {
 
             {isDropdownOpen && createPortal(
                 <div
+                    ref={dropdownRef}
                     style={{
                         position: 'absolute',
                         top: dropdownPos.top + 8,
@@ -750,7 +755,7 @@ const ExpenseHistoryPage = () => {
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     setIsDropdownOpen(false);
-                                    navigate(`/expense-history/${m.meetingId || m.id}`);
+                                    navigate(`/groups/${m.meetingId || m.id}/expenses`);
                                 }}
                                 style={{
                                     padding: '14px 20px',

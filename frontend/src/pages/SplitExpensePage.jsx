@@ -60,11 +60,11 @@ const SplitExpensePage = () => {
     const handleLoadTestData = () => {
         // Keep all existing real members
         const realMembers = members.filter(m => m.id < 1000);
-        
+
         // Ensure the current user is in the real list if not already
         const currentUserProfile = realMembers.find(m => m.id === user?.userId);
         let baseList = [...realMembers];
-        
+
         // Generate enough mock members to reach 30
         const mockRaw = generateMockMembers(Math.max(0, 30 - baseList.length));
         const decoratedMock = decorateMembers(mockRaw);
@@ -246,9 +246,9 @@ const SplitExpensePage = () => {
     };
 
     const MODES = [
-        { id: 'EQUAL', label: '균등 N빵', desc: '선택 인원 공평하게 나누기', icon: <Scale size={22} /> },
-        { id: 'RANDOM', label: '랜덤 N빵', desc: '선택 인원 중 운명의 1인?', icon: <Shuffle size={22} /> },
-        { id: 'RESCUE', label: 'N명 구제', desc: '참여자 중 랜덤 면제하기', icon: <LifeBuoy size={22} /> }
+        { id: 'EQUAL', label: '균등 분배', desc: '선택 인원 공평하게 나누기', icon: <Scale size={22} /> },
+        { id: 'RANDOM', label: '랜덤 분배', desc: '선택 인원 중 운명의 1인?', icon: <Shuffle size={22} /> },
+        { id: 'RESCUE', label: '랜덤 구제', desc: '참여자 중 랜덤 면제하기', icon: <LifeBuoy size={22} /> }
     ];
 
     // --- Action Handlers ---
@@ -329,7 +329,7 @@ const SplitExpensePage = () => {
             } finally {
                 setIsSaving(false);
             }
-        }, duration + 100); 
+        }, duration + 100);
     };
 
     const handleSendRequest = async (overrideRescueIds = null) => {
@@ -337,7 +337,7 @@ const SplitExpensePage = () => {
         try {
             setIsSaving(true);
             const realSelectedIds = selectedMemberIds.filter(mid => mid < 1000);
-            
+
             // Handle case where overrideRescueIds might be a browser event or other non-array
             const effectiveRescues = Array.isArray(overrideRescueIds) ? overrideRescueIds : exemptMembers;
             const realRescues = effectiveRescues.filter(mid => mid < 1000);
@@ -781,7 +781,7 @@ const SplitExpensePage = () => {
                             </>
                         ) : (
                             <>
-                                <h4>N명 랜덤 구제 🛟</h4>
+                                <h4>랜덤 구제 🛟</h4>
                                 <p>몇 명을 정산에서 면제할까요?</p>
                             </>
                         )}
@@ -952,17 +952,17 @@ const SplitExpensePage = () => {
                             style={{ fontSize: '2.4rem', width: '160px' }}
                         />
                     </div>
-                    <Edit3 
-                        className="edit-icon" 
-                        size={28} 
-                        strokeWidth={2.5} 
-                        style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }} 
+                    <Edit3
+                        className="edit-icon"
+                        size={28}
+                        strokeWidth={2.5}
+                        style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }}
                     />
                 </div>
 
                 <div className="stat-label" style={{ marginTop: '16px' }}>정산 마감일</div>
-                <div 
-                    className="stat-value editable-amount-wrapper" 
+                <div
+                    className="stat-value editable-amount-wrapper"
                     onClick={() => {
                         if (isCalendarOpen) {
                             dateInputRef.current?.blur();
@@ -972,10 +972,10 @@ const SplitExpensePage = () => {
                             setIsCalendarOpen(true);
                         }
                     }}
-                    style={{ 
-                        padding: '4px 36px 4px 20px', 
-                        borderRadius: '16px', 
-                        width: '340px', 
+                    style={{
+                        padding: '4px 36px 4px 20px',
+                        borderRadius: '16px',
+                        width: '340px',
                         justifyContent: 'space-between',
                         boxSizing: 'border-box',
                         cursor: 'pointer',
@@ -1069,16 +1069,16 @@ const SplitExpensePage = () => {
                             onChange={handleAmountChange}
                             maxLength="9"
                         />
-                        <Edit3 
-                            size={28} 
-                            color="white" 
-                            className="edit-icon" 
-                            style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }} 
+                        <Edit3
+                            size={28}
+                            color="white"
+                            className="edit-icon"
+                            style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }}
                         />
                     </div>
                     <div className="summary-label" style={{ marginTop: '4px' }}>정산 마감일</div>
-                    <div 
-                        className="summary-amount-editable" 
+                    <div
+                        className="summary-amount-editable"
                         onClick={() => {
                             if (isCalendarOpen) {
                                 dateInputRef.current?.blur();
@@ -1088,7 +1088,7 @@ const SplitExpensePage = () => {
                                 setIsCalendarOpen(true);
                             }
                         }}
-                        style={{ 
+                        style={{
                             marginTop: '4px',
                             padding: '6px 0',
                             marginLeft: '-12px', // Move further left
@@ -1253,41 +1253,41 @@ const SplitExpensePage = () => {
                         </div>
                     </header>
                 )}
-                <div style={{ 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    padding: '80px 20px', 
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '80px 20px',
                     textAlign: 'center',
                     backgroundColor: 'white',
                     borderRadius: '24px',
                     margin: '32px 16px',
                     boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
                 }}>
-                    <div style={{ 
-                        fontSize: '3rem', 
-                        marginBottom: '24px' 
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
                     }}>🔍</div>
-                    <h3 style={{ 
-                        fontSize: '1.25rem', 
-                        fontWeight: '700', 
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
                         color: '#1A1A1A',
                         marginBottom: '12px',
                         lineHeight: '1.4'
                     }}>
                         참여 중인 모임이 없습니다.
                     </h3>
-                    <p style={{ 
-                        fontSize: '1rem', 
-                        color: '#666', 
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
                         marginBottom: '32px',
                         lineHeight: '1.6'
                     }}>
-                        먼저 모임에 가입하거나<br/>새 모임을 만들어 주세요.
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
                     </p>
-                    <Button 
-                        variant="primary" 
+                    <Button
+                        variant="primary"
                         onClick={() => navigate('/create')}
                         style={{ padding: '12px 32px' }}
                     >

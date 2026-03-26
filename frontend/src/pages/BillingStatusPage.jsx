@@ -166,11 +166,22 @@ const BillingStatusPage = () => {
     }, [fees, currentYear, currentMonth]);
 
     const filteredGroups = useMemo(() => {
-        if (filterTab === 'ALL') return groupedFees;
-        if (filterTab === 'REGULAR') return groupedFees.filter((g) => g.type === 'REGULAR');
-        if (filterTab === 'ALWAYS') return groupedFees.filter((g) => g.type === 'EQUAL' || g.type === 'RESCUE');
-        if (filterTab === 'RANDOM') return groupedFees.filter((g) => g.type === 'RANDOM');
-        return groupedFees;
+        let groups = groupedFees;
+        if (filterTab === 'REGULAR') groups = groupedFees.filter((g) => g.type === 'REGULAR');
+        else if (filterTab === 'ALWAYS') groups = groupedFees.filter((g) => g.type === 'EQUAL' || g.type === 'RESCUE');
+        else if (filterTab === 'RANDOM') groups = groupedFees.filter((g) => g.type === 'RANDOM');
+
+        return [...groups].sort((a, b) => {
+            // 1) 모든 멤버가 완료된 그룹은 아래로
+            const aAllPaid = a.members.length > 0 && a.members.every((m) => m.status === 'COMPLETED');
+            const bAllPaid = b.members.length > 0 && b.members.every((m) => m.status === 'COMPLETED');
+            if (aAllPaid !== bAllPaid) return aAllPaid ? 1 : -1;
+
+            // 2) 마감일 빠른 순 (없으면 맨 뒤)
+            const aDate = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
+            const bDate = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
+            return aDate - bDate;
+        });
     }, [groupedFees, filterTab]);
 
     const currentMonthFees = useMemo(() => {
