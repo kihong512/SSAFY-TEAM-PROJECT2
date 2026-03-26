@@ -19,7 +19,7 @@ public record FeeStatusItem(
                 memberFee.getFeeEvent().getFeeEventId(),
                 memberFee.getFeeEvent().getDescription(),
                 memberFee.getFeeEvent().getType().name(),
-                memberFee.getDueDate().toString(),
+                memberFee.getFeeEvent().getDueDate() != null ? memberFee.getFeeEvent().getDueDate().toString() : null,
                 memberFee.getFeeEvent().getCreatedAt().toString(),
                 memberFee.getMeetingMember().getUser().getUserId(),
                 memberFee.getMeetingMember().getUser().getName(),

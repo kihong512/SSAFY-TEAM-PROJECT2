@@ -33,7 +33,7 @@ public class AccountTransactionService {
     public Long saveTransferResult(Long accountId, TransferRequest request, SsafyApiClient.TransferResult result, String senderName) {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
-        if (accountTransactionRepository.existsByTransactionUniqueNo(result.transactionUniqueNo())) {
+        if (accountTransactionRepository.existsByAccountAndTransactionUniqueNo(account, result.transactionUniqueNo())) {
             account.updateBalance(result.transactionAfterBalance());
             return null;
         }
