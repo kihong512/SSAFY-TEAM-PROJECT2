@@ -1218,7 +1218,7 @@ const TimelinePage = () => {
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <div className="timeline-card-placeholder" onClick={openCreateModal}>
+                                                    <div className="timeline-card-placeholder" onClick={(e) => handleQuickImageUpload(e, item)}>
                                                         <img src={item.imageIcon} alt="" className="image-icon" />
                                                         <p className="image-text">{item.imageText}</p>
                                                     </div>

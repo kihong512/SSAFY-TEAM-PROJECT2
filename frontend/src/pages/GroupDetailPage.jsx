@@ -18,6 +18,8 @@ import { formatMoney, formatRelativeTime } from '../lib/formatters';
 import './GroupDetailPage.css';
 import characterSitting from '../assets/character-sitting.png';
 import characterStanding from '../assets/character-standing.png';
+import timelineBlue from '../assets/timeline_blue.png';
+import timelinePink from '../assets/timeline_pink.png';
 
 
 function isPaidStatus(status) {
@@ -112,22 +114,22 @@ const GroupDetailPage = () => {
                 if (timelineResult.status === 'fulfilled') {
                     const normalized = normalizeTimelinePosts(timelineResult.value);
                     setTimelineEntries(normalized);
-                    const photos = [];
-                    for (const post of normalized) {
+                    const postsForWidget = normalized.slice(0, 3).map((post) => {
+                        let imageUrl = null;
                         if (post.images && post.images.length > 0) {
-                            for (const imgUrl of post.images) {
-                                photos.push({
-                                    postId: post.postId,
-                                    title: post.title,
-                                    createdAt: post.createdAt,
-                                    imageUrl: imgUrl
-                                });
-                                if (photos.length >= 3) break;
-                            }
+                            imageUrl = post.images[0];
+                        } else {
+                            imageUrl = Math.random() > 0.5 ? timelineBlue : timelinePink;
                         }
-                        if (photos.length >= 3) break;
-                    }
-                    setTimelinePhotos(photos);
+                        
+                        return {
+                            postId: post.postId,
+                            title: post.title,
+                            createdAt: post.createdAt,
+                            imageUrl: imageUrl
+                        };
+                    });
+                    setTimelinePhotos(postsForWidget);
                 } else {
                     setTimelineEntries([]);
                     setTimelinePhotos([]);
