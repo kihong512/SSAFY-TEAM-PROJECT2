@@ -887,6 +887,12 @@
         /* Reset to Card component default */
     }
 
+    .map-widget,
+    .expense-widget,
+    .timeline-widget {
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
     .balance-info {
         margin-top: var(--spacing-xl);
     }
