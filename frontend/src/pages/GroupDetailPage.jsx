@@ -11,6 +11,8 @@ import TimelineMapPreview from '../components/timeline/TimelineMapPreview';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 import { getTimelinePosts } from '../api/timeline';
+import { getMeetingTransactions } from '../api/accounts';
+import { isDepositTransaction } from '../lib/transactions';
 import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import { formatMoney, formatRelativeTime } from '../lib/formatters';
 import './GroupDetailPage.css';
@@ -51,6 +53,7 @@ const GroupDetailPage = () => {
     const [myMeetings, setMyMeetings] = useState([]);
     const [timelinePhotos, setTimelinePhotos] = useState([]);
     const [timelineEntries, setTimelineEntries] = useState([]);
+    const [recentExpenses, setRecentExpenses] = useState([]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
     const [isLoading, setIsLoading] = useState(true);
@@ -76,12 +79,17 @@ const GroupDetailPage = () => {
             setErrorMessage('');
 
             try {
-                const [detailResult, memberResult, dashboardResult, meetingsResult, timelineResult] = await Promise.allSettled([
+                const currentDate = new Date();
+                const [detailResult, memberResult, dashboardResult, meetingsResult, timelineResult, transactionsResult] = await Promise.allSettled([
                     getMeetingDetail(id),
                     getMeetingMembers(id),
                     getMeetingDashboard(id),
                     getMeetings(),
                     getTimelinePosts(id, { size: 10 }),
+                    getMeetingTransactions(id, {
+                        year: String(currentDate.getFullYear()),
+                        month: String(currentDate.getMonth() + 1).padStart(2, '0'),
+                    }),
                 ]);
 
                 if (detailResult.status !== 'fulfilled') {
@@ -123,6 +131,19 @@ const GroupDetailPage = () => {
                 } else {
                     setTimelineEntries([]);
                     setTimelinePhotos([]);
+                }
+
+                if (transactionsResult.status === 'fulfilled' && Array.isArray(transactionsResult.value)) {
+                    const latest = transactionsResult.value.slice(0, 2).map(t => ({
+                        categoryName: t.categoryName,
+                        merchantName: t.transactionSummary || t.merchantName || '지출 내역',
+                        date: t.transactionDate || '-',
+                        amount: t.transactionBalance || 0,
+                        isDeposit: isDepositTransaction(t.transactionType)
+                    }));
+                    setRecentExpenses(latest);
+                } else {
+                    setRecentExpenses([]);
                 }
             } catch (error) {
                 if (isMounted) {
@@ -182,7 +203,6 @@ const GroupDetailPage = () => {
         : 0;
 
     const displayedMembers = members.slice(0, 5);
-    const recentExpenses = dashboard?.expenses?.slice(0, 2) ?? [];
     const duesAmount = dashboard?.meetingSummary?.duesAmount;
     const hasDuesAmount = Boolean(duesAmount);
 
@@ -568,13 +588,12 @@ const GroupDetailPage = () => {
                                         <div className="expense-name">{expense.merchantName || '가맹점 정보 없음'}</div>
                                         <div className="expense-date">{expense.date || '-'}</div>
                                     </div>
-                                    <div className="expense-cost">{formatMoney(expense.amount)}</div>
+                                    <div className="expense-cost" style={{ color: expense.isDeposit ? '#2A8C57' : '#E2886E' }}>
+                                        {expense.isDeposit ? '+' : '-'} {formatMoney(expense.amount)}
+                                    </div>
                                 </div>
                             ))}
                         </div>
-                        <Button variant="outline" fullWidth size="sm" className="mt-md" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                            <Plus size={16} /> 지출 보기
-                        </Button>
                     </Card>
 
                     <Card className="dashboard-widget timeline-widget">
