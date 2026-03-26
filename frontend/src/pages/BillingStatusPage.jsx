@@ -6,6 +6,7 @@ import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import { useAuth } from '../auth/useAuth';
 import characterStanding from '../assets/character-standing.png';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingFees } from '../api/fees';
@@ -46,6 +47,7 @@ function formatDueDate(dueDateStr) {
 
 const BillingStatusPage = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     const {
         meetings,
@@ -526,13 +528,26 @@ const BillingStatusPage = () => {
                                                     {group.members.map((fee, idx) => (
                                                         <li key={`${fee.userName}-${idx}`} className="billing-charge-member-item">
                                                             <div className="billing-charge-member-main">
-                                                                <p className="billing-charge-member-name">{fee.userName}</p>
+                                                                <p className="billing-charge-member-name">
+                                                                    {fee.userName}
+                                                                    {fee.memberId === user?.userId && (
+                                                                        <span className="me-badge" style={{
+                                                                            marginLeft: '6px',
+                                                                            fontSize: '0.65rem',
+                                                                            padding: '1px 5px',
+                                                                            background: '#E8F5E9',
+                                                                            color: '#2A8C57',
+                                                                            borderRadius: '4px',
+                                                                            fontWeight: 700
+                                                                        }}>나</span>
+                                                                    )}
+                                                                </p>
                                                                 <p className="billing-charge-member-status">
                                                                     청구 금액 {formatMoney(fee.amount)}
                                                                 </p>
                                                             </div>
                                                             <div className="billing-charge-member-actions">
-                                                                {fee.status !== 'COMPLETED' ? (
+                                                                {fee.status !== 'COMPLETED' && fee.memberId === user?.userId ? (
                                                                     <Button
                                                                         type="button"
                                                                         size="sm"
