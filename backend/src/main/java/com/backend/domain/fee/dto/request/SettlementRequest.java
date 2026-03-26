@@ -15,6 +15,6 @@ public record SettlementRequest(
         @NotEmpty List<Long> targetMemberIds,
         List<MemberAmount> memberAmounts,
         List<Long> rescueMemberIds,
-        LocalDate dueDate
+        @NotNull LocalDate dueDate
 ) {
 }

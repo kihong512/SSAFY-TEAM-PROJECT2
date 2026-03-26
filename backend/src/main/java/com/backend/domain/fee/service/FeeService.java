@@ -64,7 +64,7 @@ public class FeeService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEETING_MEMBER)))
                 .toList();
         List<MemberAmount> allocations = allocateAmounts(feeType, request, targets);
-        LocalDate dueDate = request.dueDate() != null ? request.dueDate() : resolveDueDate(meeting.getDuesDay());
+        LocalDate dueDate = request.dueDate();
         FeeEvent feeEvent = feeEventRepository
                 .save(FeeEvent.create(meeting, feeType, request.totalAmount(), request.description(), dueDate));
         for (MemberAmount allocation : allocations) {
