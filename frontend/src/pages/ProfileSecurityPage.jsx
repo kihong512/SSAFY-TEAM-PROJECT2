@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronLeft, KeyRound, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
@@ -35,11 +35,12 @@ const ProfileSecurityPage = () => {
         startMfaSetup,
         user,
     } = useAuth();
-    const hasLoadedRef = useRef(false);
     const [isStatusLoading, setIsStatusLoading] = useState(true);
     const [isWorking, setIsWorking] = useState('');
     const [mfaStatus, setMfaStatus] = useState(initialMfaStatus);
+    const [setupStatus, setSetupStatus] = useState('idle');
     const [setupData, setSetupData] = useState(null);
+    const [setupErrorMessage, setSetupErrorMessage] = useState('');
     const [activationCode, setActivationCode] = useState('');
     const [disableCode, setDisableCode] = useState('');
     const [regenerateCode, setRegenerateCode] = useState('');
@@ -65,12 +66,6 @@ const ProfileSecurityPage = () => {
     }
 
     useEffect(() => {
-        if (hasLoadedRef.current) {
-            return undefined;
-        }
-
-        hasLoadedRef.current = true;
-
         let isMounted = true;
         setIsStatusLoading(true);
 
@@ -109,12 +104,18 @@ const ProfileSecurityPage = () => {
     async function handleStartSetup() {
         setIsWorking('setup');
         setFeedback({ type: '', message: '' });
+        setSetupErrorMessage('');
+        setSetupStatus('loading');
+        setSetupData(null);
 
         try {
             const nextSetup = await startMfaSetup();
             setSetupData(nextSetup);
             setRecoveryCodes([]);
+            setSetupStatus('ready');
         } catch (error) {
+            setSetupStatus('error');
+            setSetupErrorMessage(error.message || 'OTP 등록 정보를 준비하지 못했습니다.');
             setFeedback({
                 type: 'error',
                 message: error.message || 'OTP 등록 정보를 준비하지 못했습니다.',
@@ -134,6 +135,8 @@ const ProfileSecurityPage = () => {
             setRecoveryCodes(result?.recoveryCodes ?? []);
             setActivationCode('');
             setSetupData(null);
+            setSetupErrorMessage('');
+            setSetupStatus('idle');
             await Promise.all([
                 loadStatus(),
                 refreshAuthState({ showLoading: false }),
@@ -186,6 +189,8 @@ const ProfileSecurityPage = () => {
             setDisableCode('');
             setRecoveryCodes([]);
             setSetupData(null);
+            setSetupErrorMessage('');
+            setSetupStatus('idle');
             setActivationCode('');
             await Promise.all([
                 loadStatus(),
@@ -208,6 +213,8 @@ const ProfileSecurityPage = () => {
     const statePillLabel = mfaStatus.enabled
         ? enrollmentCopyMap.ENABLED
         : enrollmentCopyMap[mfaStatus.enrollmentStatus] ?? '등록 가능';
+
+    const shouldShowStatusCard = false;
 
     return (
         <div className="security-page-container">
@@ -273,6 +280,7 @@ const ProfileSecurityPage = () => {
             ) : null}
 
             <div className="security-grid">
+                {shouldShowStatusCard ? (
                 <Card className="security-section-card" noShadow padding="lg">
                     <div className="security-section-heading">
                         <div>
@@ -300,17 +308,19 @@ const ProfileSecurityPage = () => {
                         </div>
                     )}
                 </Card>
+                ) : null}
 
-                {!mfaStatus.enabled ? (
+                {!isStatusLoading && !mfaStatus.enabled ? (
                     <MfaSetupPanel
                         title="Google Authenticator 등록"
                         description="QR 코드를 생성하고 앱을 연결한 뒤 인증번호 1개를 입력하면 MFA가 활성화됩니다."
+                        setupState={setupStatus}
                         setupData={setupData}
+                        errorMessage={setupErrorMessage}
                         activationCode={activationCode}
                         onActivationCodeChange={setActivationCode}
                         onStartSetup={handleStartSetup}
                         onSubmit={handleEnableMfa}
-                        isStarting={isWorking === 'setup'}
                         isSubmitting={isWorking === 'enable'}
                         startButtonLabel="등록 시작"
                         submitButtonLabel="MFA 활성화"
@@ -318,7 +328,7 @@ const ProfileSecurityPage = () => {
                     />
                 ) : null}
 
-                {mfaStatus.enabled ? (
+                {!isStatusLoading && mfaStatus.enabled ? (
                     <>
                         <Card className="security-section-card" noShadow padding="lg">
                             <div className="security-section-heading">
@@ -387,7 +397,7 @@ const ProfileSecurityPage = () => {
                     </>
                 ) : null}
 
-                <MfaRecoveryCodesPanel recoveryCodes={recoveryCodes} />
+                {!isStatusLoading ? <MfaRecoveryCodesPanel recoveryCodes={recoveryCodes} /> : null}
             </div>
         </div>
     </div>
