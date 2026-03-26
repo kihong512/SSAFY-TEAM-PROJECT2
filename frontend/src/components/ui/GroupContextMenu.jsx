@@ -98,15 +98,16 @@ async function loadMeetingContext(groupId) {
     return request;
 }
 
-const GroupContextMenu = ({
-    iconColor = '#333',
-    iconSize = 20,
-    groupId = null,
-    groupName = '',
-    extraActions = [],
-    inviteCode = null,
-    disableAutoGroupContext = false,
-}) => {
+const GroupContextMenu = (props) => {
+    const {
+        iconColor = '#333',
+        iconSize = 20,
+        groupId = null,
+        groupName = '',
+        extraActions = [],
+        inviteCode = null,
+        disableAutoGroupContext = true,
+    } = props;
     const [isOpen, setIsOpen] = useState(false);
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -116,13 +117,15 @@ const GroupContextMenu = ({
     const location = useLocation();
     const { logout } = useAuth();
 
+    const hasExplicitGroupIdProp = Object.prototype.hasOwnProperty.call(props, 'groupId');
     const immediateGroupContext = useMemo(
         () => resolveImmediateGroupContext(groupId, location),
         [groupId, location],
     );
+    const hasExplicitEmptyGroupContext = hasExplicitGroupIdProp && !immediateGroupContext.groupId;
 
     const candidateGroupId = immediateGroupContext.groupId ?? (
-        disableAutoGroupContext ? null : getStoredGroupId()
+        (disableAutoGroupContext || hasExplicitEmptyGroupContext) ? null : getStoredGroupId()
     );
 
     useEffect(() => {
@@ -268,6 +271,7 @@ const GroupContextMenu = ({
     const groupItems = [
         {
             label: '멤버 초대',
+            actionId: 'invite-members',
             icon: <UserPlus size={18} />,
             onClick: () => {
                 setIsInviteModalOpen(true);
@@ -276,16 +280,19 @@ const GroupContextMenu = ({
         },
         {
             label: '자동이체 설정',
+            actionId: 'auto-transfer-setup',
             icon: <CreditCard size={18} />,
             onClick: handleAutoTransferSetup,
         },
         {
             label: '모임 설정/관리',
+            actionId: 'manage-group',
             icon: <Settings size={18} />,
             onClick: handleManageGroup,
         },
         {
             label: '모임 탈퇴',
+            actionId: 'leave-group',
             icon: <LogOut size={18} />,
             isDanger: true,
             onClick: () => handleNotReady('모임 탈퇴 API는 아직 연결되지 않았습니다.'),
@@ -295,16 +302,19 @@ const GroupContextMenu = ({
     const globalItems = [
         {
             label: '알림 설정',
+            actionId: 'notification-settings',
             icon: <Bell size={18} />,
             onClick: () => handleNavigate('/profile/push-history'),
         },
         {
             label: 'FAQ / 고객센터',
+            actionId: 'faq',
             icon: <HelpCircle size={18} />,
             onClick: () => handleNotReady('고객센터 연결은 아직 준비 중입니다.'),
         },
         {
             label: '로그아웃',
+            actionId: 'logout',
             icon: <LogOut size={18} />,
             isDanger: true,
             onClick: handleLogout,
@@ -316,6 +326,7 @@ const GroupContextMenu = ({
             key={key}
             className={`menu-item ${isDanger ? 'danger' : ''}`}
             onClick={item.onClick}
+            data-menu-action={item.actionId}
         >
             <span className="menu-icon">{item.icon}</span>
             <span className="menu-label">{item.label}</span>

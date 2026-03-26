@@ -136,7 +136,8 @@ const TransferHistoryPage = () => {
                 }
 
                 setAccounts(nextAccounts);
-                setSelectedAccountId(String(nextAccounts[0]?.accountId || ''));
+                const personal = nextAccounts.find((a) => a.accountType === 'PERSONAL') ?? nextAccounts[0];
+                setSelectedAccountId(String(personal?.accountId || ''));
             } catch (error) {
                 if (isMounted) {
                     setErrorMessage(error.message || '계좌 목록을 불러오지 못했습니다.');
