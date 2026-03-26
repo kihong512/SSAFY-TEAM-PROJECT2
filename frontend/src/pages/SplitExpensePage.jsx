@@ -234,9 +234,9 @@ const SplitExpensePage = () => {
     };
 
     const MODES = [
-        { id: 'EQUAL', label: '균등 N빵', desc: '선택 인원 공평하게 나누기', icon: <Scale size={22} /> },
-        { id: 'RANDOM', label: '랜덤 N빵', desc: '선택 인원 중 운명의 1인?', icon: <Shuffle size={22} /> },
-        { id: 'RESCUE', label: 'N명 구제', desc: '참여자 중 랜덤 면제하기', icon: <LifeBuoy size={22} /> }
+        { id: 'EQUAL', label: '균등 분배', desc: '선택 인원 공평하게 나누기', icon: <Scale size={22} /> },
+        { id: 'RANDOM', label: '랜덤 분배', desc: '선택 인원 중 운명의 1인?', icon: <Shuffle size={22} /> },
+        { id: 'RESCUE', label: '랜덤 구제', desc: '참여자 중 랜덤 면제하기', icon: <LifeBuoy size={22} /> }
     ];
 
     // --- Action Handlers ---
@@ -293,9 +293,9 @@ const SplitExpensePage = () => {
                 if (!isTestData) {
                     await createSettlement(Number(id), {
                         totalAmount: Number(amount),
-                        description: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
+                        description: `랜덤 분배 (${new Date().toLocaleDateString()})`,
                         type: 'RANDOM',
-                        title: `랜덤 N빵 (${new Date().toLocaleDateString()})`,
+                        title: `랜덤 분배 (${new Date().toLocaleDateString()})`,
                         targetMemberIds: selectedMemberIds,
                         memberAmounts: finalResults.map((member) => ({
                             memberId: member.id,
@@ -331,10 +331,10 @@ const SplitExpensePage = () => {
             if (!isTestData) {
                 await createSettlement(Number(id), {
                     totalAmount: Number(amount),
-                    description: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
+                    description: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
                     type: splitMode,
                     targetMemberIds: selectedMemberIds,
-                    title: `${splitMode === 'EQUAL' ? '균등' : '구제'} N빵 (${new Date().toLocaleDateString()})`,
+                    title: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
                     memberAmounts: null,
                     rescueMemberIds: splitMode === 'RESCUE' ? currentExemptIds : null
                 });
@@ -771,7 +771,7 @@ const SplitExpensePage = () => {
                             </>
                         ) : (
                             <>
-                                <h4>N명 랜덤 구제 🛟</h4>
+                                <h4>랜덤 구제 🛟</h4>
                                 <p>몇 명을 정산에서 면제할까요?</p>
                             </>
                         )}

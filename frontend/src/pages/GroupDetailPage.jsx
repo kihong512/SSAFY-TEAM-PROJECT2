@@ -333,7 +333,7 @@ const GroupDetailPage = () => {
                         marginBottom: '32px',
                         lineHeight: '1.6'
                     }}>
-                        먼저 모임에 가입하거나<br/>새 모임을 만들어 주세요.
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
                     </p>
                     <Button
                         variant="primary"
@@ -614,8 +614,8 @@ const GroupDetailPage = () => {
 
                     <div className="split-action-widget" onClick={() => navigate(`/groups/${id}/split`)} style={{ cursor: 'pointer' }}>
                         <div className="split-text">
-                            <h3>N빵하기</h3>
-                            <p>반달빵 & N명 구제</p>
+                            <h3>정산하기</h3>
+                            <p>균등 분배 & 랜덤 분배 & 랜덤 구제 </p>
                         </div>
                         <div className="split-image-righted">
                             <img src={characterSitting} alt="N빵 캐릭터" />

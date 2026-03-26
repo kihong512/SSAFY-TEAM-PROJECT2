@@ -1,4 +1,4 @@
-﻿const MOCK_GROUPS = [
+const MOCK_GROUPS = [
     { id: 1, name: '그룹1' },
     { id: 2, name: '그룹2' },
     { id: 3, name: '그룹3' },
@@ -898,8 +898,8 @@ export const createBillingCharge = async (groupId, chargeData) => {
         id: chargeId,
         groupId,
         type: 'event',
-        title: chargeData.title || 'N빵 정산',
-        description: chargeData.description || 'N빵 결과 등록',
+        title: chargeData.title || '랜덤 분배',
+        description: chargeData.description || '랜덤 분배 결과 등록',
         month: monthKey,
         dueDate: '',
         createdAt: new Date().toISOString(),
