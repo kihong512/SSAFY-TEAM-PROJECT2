@@ -1417,7 +1417,7 @@ const TimelineMapPage = () => {
                     left: 0, 
                     right: 0, 
                     height: '60px', 
-                    backgroundColor: '#2A8C57', 
+                    backgroundColor: 'white', 
                     display: 'flex', 
                     alignItems: 'center', 
                     padding: '0 20px', 
@@ -1426,12 +1426,12 @@ const TimelineMapPage = () => {
                 }}>
                     <button 
                         onClick={() => navigate('/groups')}
-                        style={{ background: 'transparent', border: 'none', color: 'white', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
+                        style={{ background: 'transparent', border: 'none', color: '#1A1A1A', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
                     >
                         <ArrowLeft size={20} />
-                        <span style={{ fontWeight: 700 }}>홈</span>
+                        <span style={{ fontWeight: 700, fontSize: '1.2rem' }}>홈</span>
                     </button>
-                    <div style={{ flex: 1, textAlign: 'center', color: 'white', fontWeight: 800, fontSize: '1.1rem', marginRight: '28px' }}>
+                    <div style={{ flex: 1, textAlign: 'center', color: '#1A1A1A', fontWeight: 800, fontSize: '1.1rem', marginRight: '40px' }}>
                         지도
                     </div>
                 </header>
