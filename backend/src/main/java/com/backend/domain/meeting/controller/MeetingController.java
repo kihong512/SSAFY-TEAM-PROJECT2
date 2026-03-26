@@ -2,7 +2,7 @@ package com.backend.domain.meeting.controller;
 
 import com.backend.domain.meeting.dto.request.CreateRequest;
 import com.backend.domain.meeting.dto.request.JoinRequest;
-import com.backend.domain.meeting.dto.request.UpdateRequest;
+import com.backend.domain.meeting.dto.request.MeetingPatchRequest;
 import com.backend.domain.meeting.dto.response.CreateResponse;
 import com.backend.domain.meeting.dto.response.DetailResponse;
 import com.backend.domain.meeting.dto.response.JoinResponse;
@@ -41,12 +41,12 @@ public class MeetingController {
     }
 
     @PatchMapping("/{meetingId}")
-    public ApiResponse<Void> updateMeeting(
+    public ApiResponse<Void> patchMeeting(
             @AuthenticationPrincipal UserPrincipal principal,
             @PathVariable Long meetingId,
-            @Valid @RequestBody UpdateRequest request
+            @Valid @RequestBody MeetingPatchRequest request
     ) {
-        meetingService.updateMeeting(principal.userId(), meetingId, request);
+        meetingService.patchMeeting(principal.userId(), meetingId, request);
         return ApiResponse.success(null, "모임 정보가 수정되었습니다.");
     }
 

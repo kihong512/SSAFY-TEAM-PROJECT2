@@ -263,7 +263,7 @@ const BillingStatusPage = () => {
     );
 
     return (
-        <div className="billing-status-page">
+        <div className="billing-status-page" style={{ minHeight: '100vh' }} key={selectedMeetingId}>
             <div className="billing-dynamic-sticky-header visible">
                 <div
                     ref={selectRefMobile}
@@ -311,10 +311,48 @@ const BillingStatusPage = () => {
             {isLoadingMeetings ? (
                 <Card className="billing-status-inline-message">모임 목록을 불러오는 중입니다.</Card>
             ) : meetings.length === 0 ? (
-                <Card className="billing-empty-card">
-                    <h2>조회할 수 있는 모임이 없습니다.</h2>
-                    <p>먼저 모임에 가입하거나 새 모임을 만들어 주세요.</p>
-                </Card>
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flex: 1,
+                    padding: '20px',
+                    textAlign: 'center',
+                    backgroundColor: 'white',
+                    borderRadius: '24px',
+                    margin: '32px 16px',
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
+                }}>
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
+                    }}>🔍</div>
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
+                        color: '#1A1A1A',
+                        marginBottom: '12px',
+                        lineHeight: '1.4'
+                    }}>
+                        참여 중인 모임이 없습니다.
+                    </h3>
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
+                        marginBottom: '32px',
+                        lineHeight: '1.6'
+                    }}>
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
+                    </p>
+                    <Button
+                        variant="primary"
+                        onClick={() => navigate('/create')}
+                        style={{ padding: '12px 32px' }}
+                    >
+                        새 모임 만들기
+                    </Button>
+                </div>
             ) : (
                 <div className="billing-content-wrapper">
                     <section className="dashboard-main-card">
