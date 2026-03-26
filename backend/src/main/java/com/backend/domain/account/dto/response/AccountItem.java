@@ -9,9 +9,14 @@ public record AccountItem(
         String accountNo,
         String accountName,
         Long accountBalance,
-        String accountType
+        String accountType,
+        String meetingName
 ) {
     public static AccountItem from(Account account) {
+        return from(account, null);
+    }
+
+    public static AccountItem from(Account account, String meetingName) {
         return new AccountItem(
                 account.getAccountId(),
                 account.getBankCode(),
@@ -19,7 +24,8 @@ public record AccountItem(
                 account.getAccountNo(),
                 account.getAccountName(),
                 account.getAccountBalance(),
-                account.getAccountType().name()
+                account.getAccountType().name(),
+                meetingName
         );
     }
 }
