@@ -610,19 +610,23 @@ const GroupDetailPage = () => {
                                 아직 등록된 타임라인이 없습니다
                             </div>
                         ) : (
-                            <div className="timeline-horizontal-scroll">
+                            <div className="dashboard-timeline-scroll">
                                 {timelinePhotos.map((photo, index) => (
-                                    <div key={`${photo.postId}-${index}`} className="timeline-card" onClick={() => navigate(`/timeline?groupId=${id}`)}>
+                                    <div
+                                        key={`${photo.postId}-${index}`}
+                                        className="dashboard-timeline-card"
+                                        onClick={() => navigate(`/timeline?groupId=${id}`)}
+                                    >
                                         <img
                                             src={photo.imageUrl}
                                             alt="timeline"
-                                            className="timeline-card-img"
+                                            className="dashboard-timeline-card-img"
                                         />
-                                        <div className="timeline-card-content">
-                                            <div className="timeline-date">{formatRelativeTime(photo.createdAt)}</div>
-                                            <div className="timeline-title">
+                                        <div className="dashboard-timeline-card-content">
+                                            <div className="dashboard-timeline-date">{formatRelativeTime(photo.createdAt)}</div>
+                                            <div className="dashboard-timeline-title">
                                                 {photo.title}
-                                                <MapPin size={14} className="pin-icon" />
+                                                <MapPin size={14} className="dashboard-timeline-pin-icon" />
                                             </div>
                                         </div>
                                     </div>
