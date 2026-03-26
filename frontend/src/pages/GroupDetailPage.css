@@ -896,6 +896,20 @@
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
     }
 
+    .dashboard-timeline-scroll {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--spacing-lg);
+        overflow-x: visible;
+    }
+
+    .dashboard-timeline-card {
+        flex: auto;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
     .balance-info {
         margin-top: var(--spacing-xl);
     }
