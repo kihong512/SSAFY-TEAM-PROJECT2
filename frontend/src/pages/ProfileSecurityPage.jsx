@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronLeft, KeyRound, RefreshCw, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
@@ -35,7 +35,6 @@ const ProfileSecurityPage = () => {
         startMfaSetup,
         user,
     } = useAuth();
-    const hasLoadedRef = useRef(false);
     const [isStatusLoading, setIsStatusLoading] = useState(true);
     const [isWorking, setIsWorking] = useState('');
     const [mfaStatus, setMfaStatus] = useState(initialMfaStatus);
@@ -65,12 +64,6 @@ const ProfileSecurityPage = () => {
     }
 
     useEffect(() => {
-        if (hasLoadedRef.current) {
-            return undefined;
-        }
-
-        hasLoadedRef.current = true;
-
         let isMounted = true;
         setIsStatusLoading(true);
 
