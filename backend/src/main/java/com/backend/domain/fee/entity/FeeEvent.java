@@ -2,6 +2,7 @@ package com.backend.domain.fee.entity;
 
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.global.entity.BaseTimeEntity;
+import java.time.LocalDate;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -46,21 +47,25 @@ public class FeeEvent extends BaseTimeEntity {
     @Column(nullable = false, length = 20)
     private FeeEventStatus status;
 
+    private LocalDate dueDate;
+
     @Builder
-    private FeeEvent(Meeting meeting, FeeType type, Long totalAmount, String description) {
+    private FeeEvent(Meeting meeting, FeeType type, Long totalAmount, String description, LocalDate dueDate) {
         this.meeting = meeting;
         this.type = type;
         this.totalAmount = totalAmount;
         this.description = description;
         this.status = FeeEventStatus.PENDING;
+        this.dueDate = dueDate;
     }
 
-    public static FeeEvent create(Meeting meeting, FeeType type, Long totalAmount, String description) {
+    public static FeeEvent create(Meeting meeting, FeeType type, Long totalAmount, String description, LocalDate dueDate) {
         return FeeEvent.builder()
                 .meeting(meeting)
                 .type(type)
                 .totalAmount(totalAmount)
                 .description(description)
+                .dueDate(dueDate)
                 .build();
     }
 
