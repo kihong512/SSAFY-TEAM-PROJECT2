@@ -105,7 +105,7 @@ describe('ProfileSecurityPage', () => {
         });
 
         await waitFor(() => {
-            expect(screen.getByText('DEFERRED')).toBeInTheDocument();
+            expect(screen.getByTestId('mfa-setup-panel')).toBeInTheDocument();
         });
         expect(screen.queryByText('보안 설정을 불러오고 있어요..')).not.toBeInTheDocument();
         expect(getMfaStatus).toHaveBeenCalledTimes(2);

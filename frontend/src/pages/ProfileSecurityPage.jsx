@@ -214,6 +214,8 @@ const ProfileSecurityPage = () => {
         ? enrollmentCopyMap.ENABLED
         : enrollmentCopyMap[mfaStatus.enrollmentStatus] ?? '등록 가능';
 
+    const shouldShowStatusCard = false;
+
     return (
         <div className="security-page-container">
             <header className="detail-header">
@@ -278,6 +280,7 @@ const ProfileSecurityPage = () => {
             ) : null}
 
             <div className="security-grid">
+                {shouldShowStatusCard ? (
                 <Card className="security-section-card" noShadow padding="lg">
                     <div className="security-section-heading">
                         <div>
@@ -305,8 +308,9 @@ const ProfileSecurityPage = () => {
                         </div>
                     )}
                 </Card>
+                ) : null}
 
-                {!mfaStatus.enabled ? (
+                {!isStatusLoading && !mfaStatus.enabled ? (
                     <MfaSetupPanel
                         title="Google Authenticator 등록"
                         description="QR 코드를 생성하고 앱을 연결한 뒤 인증번호 1개를 입력하면 MFA가 활성화됩니다."
@@ -324,7 +328,7 @@ const ProfileSecurityPage = () => {
                     />
                 ) : null}
 
-                {mfaStatus.enabled ? (
+                {!isStatusLoading && mfaStatus.enabled ? (
                     <>
                         <Card className="security-section-card" noShadow padding="lg">
                             <div className="security-section-heading">
@@ -393,7 +397,7 @@ const ProfileSecurityPage = () => {
                     </>
                 ) : null}
 
-                <MfaRecoveryCodesPanel recoveryCodes={recoveryCodes} />
+                {!isStatusLoading ? <MfaRecoveryCodesPanel recoveryCodes={recoveryCodes} /> : null}
             </div>
         </div>
     </div>
