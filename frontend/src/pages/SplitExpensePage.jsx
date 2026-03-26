@@ -306,11 +306,11 @@ const SplitExpensePage = () => {
                 const realTotalAmount = realResults.reduce((sum, m) => sum + m.amount, 0);
 
                 await createSettlement(Number(id), {
-                    totalAmount: realTotalAmount,
-                    description: `랜덤 정산 (${new Date().toLocaleDateString()})`,
+                    totalAmount: Number(amount),
+                    description: `랜덤 분배 (${new Date().toLocaleDateString()})`,
                     type: 'RANDOM',
                     targetMemberIds: realSelectedIds,
-                    title: `랜덤 정산 (${new Date().toLocaleDateString()})`,
+                    title: `랜덤 분배 (${new Date().toLocaleDateString()})`,
                     memberAmounts: realResults.map((member) => ({
                         memberId: member.id,
                         amount: member.amount,
@@ -342,13 +342,47 @@ const SplitExpensePage = () => {
             const effectiveRescues = Array.isArray(overrideRescueIds) ? overrideRescueIds : exemptMembers;
             const realRescues = effectiveRescues.filter(mid => mid < 1000);
 
+            // Calculate individual amounts
+            let calculatedMemberAmounts = null;
+            let realSettlementTotal = 0;
+
+            if (splitMode === 'EQUAL') {
+                const totalCount = activeMembers.length;
+                if (totalCount > 0) {
+                    const perPerson = Math.floor(Number(amount) / totalCount);
+
+                    // We only send amounts for REAL members to the backend
+                    const realParticipants = activeMembers.filter(m => m.id < 1000);
+                    calculatedMemberAmounts = realParticipants.map(m => ({
+                        memberId: m.id,
+                        amount: perPerson
+                    }));
+                    realSettlementTotal = perPerson * realParticipants.length;
+                }
+            } else if (splitMode === 'RESCUE') {
+                const totalPayingCount = activeMembers.length - (exemptMembers?.length || 0);
+                if (totalPayingCount > 0) {
+                    const perPerson = Math.floor(Number(amount) / totalPayingCount);
+
+                    const realPayingMembers = activeMembers.filter(m => m.id < 1000 && !exemptMembers.includes(m.id));
+                    calculatedMemberAmounts = realPayingMembers.map(m => ({
+                        memberId: m.id,
+                        amount: perPerson
+                    }));
+                    realSettlementTotal = perPerson * realPayingMembers.length;
+                } else {
+                    calculatedMemberAmounts = [];
+                    realSettlementTotal = 0;
+                }
+            }
+
             await createSettlement(Number(id), {
                 totalAmount: Number(amount),
-                description: `${splitMode === 'EQUAL' ? '균등' : '구제'} 분배 (${new Date().toLocaleDateString()})`,
+                description: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
                 type: splitMode,
                 targetMemberIds: realSelectedIds,
-                title: `${splitMode === 'EQUAL' ? '균등' : '구제'} 분배 (${new Date().toLocaleDateString()})`,
-                memberAmounts: null,
+                title: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
+                memberAmounts: calculatedMemberAmounts,
                 rescueMemberIds: splitMode === 'RESCUE' ? realRescues : null,
                 dueDate,
             });
@@ -596,7 +630,7 @@ const SplitExpensePage = () => {
                                         style={{ transform: `rotate(${angle}deg)` }}
                                     >
                                         <div className="panel-amount">
-                                            {!isVeryHighDensity && amt > 0 && (
+                                            {n > 1 && !isVeryHighDensity && amt > 0 && (
                                                 <>
                                                     <span className="currency">₩</span>
                                                     <span className="value">{amt.toLocaleString()}</span>
