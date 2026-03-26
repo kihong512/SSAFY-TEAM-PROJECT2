@@ -36,6 +36,7 @@ const Sidebar = () => {
         { id: 'billing', name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
         { id: 'timeline', name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
         { id: 'split', name: '정산하기', path: hasGroup ? `/groups/${groupId}/split` : '/groups/none/split', icon: <PieChart size={20} /> },
+        { id: 'transfer', name: '이체하기', path: '/profile/transfer', icon: <Send size={20} /> },
         { id: 'profile', name: '프로필', path: '/profile', icon: <User size={20} /> },
     ];
 
