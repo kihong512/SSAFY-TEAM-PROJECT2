@@ -16,4 +16,6 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
     boolean existsByMeetingAccountAccountIdAndStatus(Long accountId, String status);
 
     boolean existsByMeetingAccountAccountIdAndStatusAndMeetingIdNot(Long accountId, String status, Long meetingId);
+
+    List<Meeting> findAllByMeetingAccountAccountIdInAndStatus(List<Long> accountIds, String status);
 }

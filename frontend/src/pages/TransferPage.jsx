@@ -263,7 +263,9 @@ const TransferPage = () => {
                             <option value="">출금 계좌를 선택해주세요</option>
                             {accounts.map((account) => (
                                 <option key={account.accountId} value={account.accountId}>
-                                    {`${account.bankName} ${account.accountNo}`}
+                                    {account.accountType === 'MEETING'
+                                        ? `${account.bankName} ${account.accountNo} [${account.meetingName}]`
+                                        : `${account.bankName} ${account.accountNo} [내 계좌]`}
                                 </option>
                             ))}
                         </select>

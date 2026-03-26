@@ -10,6 +10,7 @@ import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
 import com.backend.domain.meeting.entity.Meeting;
+import com.backend.domain.meeting.repository.MeetingRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
 import com.backend.domain.user.entity.User;
@@ -27,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,7 @@ public class AccountService {
     private final AccountTransactionRepository accountTransactionRepository;
     private final AccountTransactionService accountTransactionService;
     private final UserQueryService userQueryService;
+    private final MeetingRepository meetingRepository;
     private final MeetingService meetingService;
     private final NotificationService notificationService;
     private final SsafyApiClient ssafyApiClient;
@@ -49,9 +52,24 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<AccountItem> getMyAccounts(Long userId) {
-        return accountRepository.findPersonalAccounts(userId, "ACTIVE")
-                .stream()
-                .map(AccountItem::from)
+        List<Account> accounts = accountRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE");
+
+        List<Long> meetingAccountIds = accounts.stream()
+                .filter(a -> a.getAccountType() == AccountType.MEETING)
+                .map(Account::getAccountId)
+                .toList();
+
+        Map<Long, String> meetingNameMap = meetingAccountIds.isEmpty()
+                ? Map.of()
+                : meetingRepository.findAllByMeetingAccountAccountIdInAndStatus(meetingAccountIds, "ACTIVE")
+                        .stream()
+                        .collect(Collectors.toMap(
+                                m -> m.getMeetingAccount().getAccountId(),
+                                Meeting::getTitle
+                        ));
+
+        return accounts.stream()
+                .map(a -> AccountItem.from(a, meetingNameMap.get(a.getAccountId())))
                 .toList();
     }
 
