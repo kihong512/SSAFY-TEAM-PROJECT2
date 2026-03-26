@@ -28,6 +28,22 @@ function getStatusChipClass(status) {
     return status === 'COMPLETED' ? 'status-chip paid' : 'status-chip unpaid';
 }
 
+function formatDueDate(dueDateStr) {
+    if (!dueDateStr) return null;
+    const due = new Date(`${dueDateStr}T00:00:00`);
+    if (isNaN(due.getTime())) return dueDateStr;
+    const y = due.getFullYear();
+    const m = due.getMonth() + 1;
+    const d = due.getDate();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+    const label = `${y}년 ${m}월 ${d}일`;
+    if (diff < 0) return { label, badge: `D+${Math.abs(diff)}`, overdue: true };
+    if (diff === 0) return { label, badge: 'D-Day', overdue: false };
+    return { label, badge: `D-${diff}`, overdue: false };
+}
+
 const BillingStatusPage = () => {
     const navigate = useNavigate();
 
@@ -432,9 +448,25 @@ const BillingStatusPage = () => {
                                             <div className="billing-charge-top-row">
                                                 <span className={getBadgeClass(group.type)}>{getTypeName(group.type)}</span>
                                                 <h3>{group.title}</h3>
-                                                <span className="billing-charge-due">
-                                                    마감일 {group.dueDate || '미정'}
-                                                </span>
+                                                {(() => {
+                                                    const due = formatDueDate(group.dueDate);
+                                                    if (!due) return <span className="billing-charge-due">마감일 미정</span>;
+                                                    return (
+                                                        <span className="billing-charge-due" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                            {due.label}
+                                                            <span style={{
+                                                                fontSize: '0.7rem',
+                                                                fontWeight: 700,
+                                                                padding: '1px 6px',
+                                                                borderRadius: '99px',
+                                                                background: due.overdue ? '#ff4d4f22' : '#e8f5e9',
+                                                                color: due.overdue ? '#ff4d4f' : '#2A8C57',
+                                                            }}>
+                                                                {due.badge}
+                                                            </span>
+                                                        </span>
+                                                    );
+                                                })()}
                                             </div>
 
                                             <div className="billing-charge-stats">
