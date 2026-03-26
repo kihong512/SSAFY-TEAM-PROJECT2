@@ -523,7 +523,7 @@ const GroupDetailPage = () => {
                         </div>
                     </div>
 
-                    <Card className="dashboard-widget map-widget desktop-only" padding="none">
+                    <Card className="dashboard-widget map-widget desktop-only-flex" padding="none">
                         <div className="widget-header custom-map-header">
                             <h3>지도</h3>
                             <button
@@ -544,7 +544,7 @@ const GroupDetailPage = () => {
                         <TimelineMapPreview entries={timelineEntries} />
                     </Card>
 
-                    <Card className="dashboard-widget expense-widget desktop-only">
+                    <Card className="dashboard-widget expense-widget desktop-only-flex">
                         <div className="widget-header">
                             <h3>소비 내역</h3>
                             <Link to={`/groups/${id}/expenses`} className="text-btn">
