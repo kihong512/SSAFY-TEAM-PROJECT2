@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, CheckCircle2, ChevronDown, Users } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
@@ -11,6 +11,7 @@ import './AutoTransferSetupPage.css';
 
 const AutoTransferSetupPage = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const accountInputRef = useRef(null);
     const dropdownRef = useRef(null);
     const bankSelectorRef = useRef(null);
@@ -29,6 +30,7 @@ const AutoTransferSetupPage = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+    const preselectedGroupId = String(location.state?.preselectedGroupId || '');
 
     useEffect(() => {
         let isMounted = true;
@@ -49,6 +51,18 @@ const AutoTransferSetupPage = () => {
 
                 setMeetings(Array.isArray(meetingsResponse) ? meetingsResponse : []);
                 setAccounts(Array.isArray(accountsResponse) ? accountsResponse : []);
+
+                if (preselectedGroupId) {
+                    const matchedGroup = (Array.isArray(meetingsResponse) ? meetingsResponse : []).find(
+                        (group) => String(group.meetingId || group.id) === preselectedGroupId,
+                    );
+
+                    if (matchedGroup) {
+                        setSelectedGroup(matchedGroup);
+                        setAccountNumber('');
+                        setSelectedBank(null);
+                    }
+                }
             } catch (error) {
                 if (isMounted) {
                     setErrorMessage(error.message || '자동이체 설정 화면을 준비하지 못했습니다.');
@@ -65,7 +79,7 @@ const AutoTransferSetupPage = () => {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [preselectedGroupId]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
