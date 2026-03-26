@@ -157,6 +157,7 @@ const BillingStatusPage = () => {
                     title: fee.feeEventTitle || '정산 항목',
                     type: fee.feeEventType,
                     dueDate: fee.feeEventDueDate,
+                    totalAmount: fee.feeEventTotalAmount, // Capture the original total from backend
                     members: [],
                 };
             }
@@ -168,8 +169,8 @@ const BillingStatusPage = () => {
     const filteredGroups = useMemo(() => {
         let groups = groupedFees;
         if (filterTab === 'REGULAR') groups = groupedFees.filter((g) => g.type === 'REGULAR');
-        else if (filterTab === 'ALWAYS') groups = groupedFees.filter((g) => g.type === 'EQUAL' || g.type === 'RESCUE');
-        else if (filterTab === 'RANDOM') groups = groupedFees.filter((g) => g.type === 'RANDOM');
+        else if (filterTab === 'ALWAYS') groups = groupedFees.filter((g) => g.type === 'EQUAL');
+        else if (filterTab === 'RANDOM') groups = groupedFees.filter((g) => g.type === 'RANDOM' || g.type === 'RESCUE');
 
         return [...groups].sort((a, b) => {
             // 1) 모든 멤버가 완료된 그룹은 아래로
@@ -230,8 +231,8 @@ const BillingStatusPage = () => {
     const getBadgeClass = (type) => {
         switch (type) {
             case 'REGULAR': return 'billing-type-badge billing-type-regular';
-            case 'EQUAL':
-            case 'RESCUE': return 'billing-type-badge billing-type-always';
+            case 'EQUAL': return 'billing-type-badge billing-type-always';
+            case 'RESCUE':
             case 'RANDOM': return 'billing-type-badge billing-type-event';
             default: return 'billing-type-badge';
         }
@@ -240,8 +241,8 @@ const BillingStatusPage = () => {
     const getTypeName = (type) => {
         switch (type) {
             case 'REGULAR': return '정기';
-            case 'EQUAL':
-            case 'RESCUE': return '상시';
+            case 'EQUAL': return '상시';
+            case 'RESCUE':
             case 'RANDOM': return '랜덤';
             default: return '기타';
         }
@@ -426,10 +427,10 @@ const BillingStatusPage = () => {
                                     정기 <strong>{groupedFees.filter(g => g.type === 'REGULAR').length}</strong>
                                 </button>
                                 <button className={filterTab === 'ALWAYS' ? 'active' : ''} onClick={() => setFilterTab('ALWAYS')}>
-                                    상시 <strong>{groupedFees.filter(g => g.type === 'EQUAL' || g.type === 'RESCUE').length}</strong>
+                                    상시 <strong>{groupedFees.filter(g => g.type === 'EQUAL').length}</strong>
                                 </button>
                                 <button className={filterTab === 'RANDOM' ? 'active' : ''} onClick={() => setFilterTab('RANDOM')}>
-                                    랜덤 <strong>{groupedFees.filter(g => g.type === 'RANDOM').length}</strong>
+                                    랜덤 <strong>{groupedFees.filter(g => g.type === 'RANDOM' || g.type === 'RESCUE').length}</strong>
                                 </button>
                             </div>
                             <Button
@@ -452,7 +453,8 @@ const BillingStatusPage = () => {
                                     const groupTotalCount = group.members.length;
                                     const groupUnpaidCount = groupTotalCount - groupPaidCount;
                                     const groupProgress = groupTotalCount > 0 ? Math.round((groupPaidCount / groupTotalCount) * 100) : 0;
-                                    const groupTotalAmount = group.members.reduce((sum, m) => sum + Number(m.amount), 0);
+                                    // Use original total amount if available, fallback to manual sum
+                                    const groupTotalAmount = group.totalAmount || group.members.reduce((sum, m) => sum + Number(m.amount), 0);
 
                                     return (
                                         <Card key={group.id} className="billing-charge-card">
