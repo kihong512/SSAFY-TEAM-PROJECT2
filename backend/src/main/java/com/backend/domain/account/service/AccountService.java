@@ -96,9 +96,13 @@ public class AccountService {
                     request.transactionBalance(),
                     "송금"
             );
-            accountTransactionService.saveTransferResult(accountId, request, result);
+            Long depositUserId = accountTransactionService.saveTransferResult(accountId, request, result, user.getName());
 
             notificationService.send(userId, "REMITTANCE", "송금 완료", request.depositAccountNo() + " 계좌로 송금이 완료되었습니다.", "/account/transfer");
+            if (depositUserId != null) {
+                notificationService.send(depositUserId, "REMITTANCE", "입금 알림",
+                        request.withdrawalAccountNo() + " 계좌에서 " + request.transactionBalance() + "원이 입금되었습니다.", "/account");
+            }
         } catch (SsafyApiException e) {
             if ("TIMEOUT".equalsIgnoreCase(e.getCode())) {
                 accountTransactionService.savePendingTransaction(
