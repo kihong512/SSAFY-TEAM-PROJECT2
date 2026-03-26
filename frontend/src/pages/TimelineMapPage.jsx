@@ -1762,7 +1762,7 @@ const TimelineMapPage = () => {
                         <MapPin size={22} />
                     </div>
                     <strong>조건에 맞는 지도 마커가 없습니다.</strong>
-                    <p>해시태그나 날짜 범위를 조정해서 다시 확인해 보세요.</p>
+                    <p>해시태그나 날짜 범위를 조정해서 <br />다시 확인해 보세요.</p>
                     <button type="button" onClick={resetFilters}>
                         필터 초기화
                     </button>

@@ -328,7 +328,7 @@ const TimelineMapPreview = ({ entries = [] }) => {
             {isMapReady && !mapError && previewEntries.length === 0 && (
                 <div className="dashboard-map-preview-state">
                     <MapPin size={18} />
-                    <span>위치가 있는 타임라인이 아직 없습니다.</span>
+                    <span>위치가 있는 타임라인이<br />아직 없습니다.</span>
                 </div>
             )}
         </div>
