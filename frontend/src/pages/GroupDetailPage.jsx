@@ -11,11 +11,15 @@ import TimelineMapPreview from '../components/timeline/TimelineMapPreview';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 import { getTimelinePosts } from '../api/timeline';
+import { getMeetingTransactions } from '../api/accounts';
+import { isDepositTransaction } from '../lib/transactions';
 import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import { formatMoney, formatRelativeTime } from '../lib/formatters';
 import './GroupDetailPage.css';
 import characterSitting from '../assets/character-sitting.png';
 import characterStanding from '../assets/character-standing.png';
+import timelineBlue from '../assets/timeline_blue.png';
+import timelinePink from '../assets/timeline_pink.png';
 
 
 function isPaidStatus(status) {
@@ -51,6 +55,7 @@ const GroupDetailPage = () => {
     const [myMeetings, setMyMeetings] = useState([]);
     const [timelinePhotos, setTimelinePhotos] = useState([]);
     const [timelineEntries, setTimelineEntries] = useState([]);
+    const [recentExpenses, setRecentExpenses] = useState([]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
     const [isLoading, setIsLoading] = useState(true);
@@ -76,12 +81,17 @@ const GroupDetailPage = () => {
             setErrorMessage('');
 
             try {
-                const [detailResult, memberResult, dashboardResult, meetingsResult, timelineResult] = await Promise.allSettled([
+                const currentDate = new Date();
+                const [detailResult, memberResult, dashboardResult, meetingsResult, timelineResult, transactionsResult] = await Promise.allSettled([
                     getMeetingDetail(id),
                     getMeetingMembers(id),
                     getMeetingDashboard(id),
                     getMeetings(),
                     getTimelinePosts(id, { size: 10 }),
+                    getMeetingTransactions(id, {
+                        year: String(currentDate.getFullYear()),
+                        month: String(currentDate.getMonth() + 1).padStart(2, '0'),
+                    }),
                 ]);
 
                 if (detailResult.status !== 'fulfilled') {
@@ -104,25 +114,38 @@ const GroupDetailPage = () => {
                 if (timelineResult.status === 'fulfilled') {
                     const normalized = normalizeTimelinePosts(timelineResult.value);
                     setTimelineEntries(normalized);
-                    const photos = [];
-                    for (const post of normalized) {
+                    const postsForWidget = normalized.slice(0, 3).map((post) => {
+                        let imageUrl = null;
                         if (post.images && post.images.length > 0) {
-                            for (const imgUrl of post.images) {
-                                photos.push({
-                                    postId: post.postId,
-                                    title: post.title,
-                                    createdAt: post.createdAt,
-                                    imageUrl: imgUrl
-                                });
-                                if (photos.length >= 3) break;
-                            }
+                            imageUrl = post.images[0];
+                        } else {
+                            imageUrl = Math.random() > 0.5 ? timelineBlue : timelinePink;
                         }
-                        if (photos.length >= 3) break;
-                    }
-                    setTimelinePhotos(photos);
+                        
+                        return {
+                            postId: post.postId,
+                            title: post.title,
+                            createdAt: post.createdAt,
+                            imageUrl: imageUrl
+                        };
+                    });
+                    setTimelinePhotos(postsForWidget);
                 } else {
                     setTimelineEntries([]);
                     setTimelinePhotos([]);
+                }
+
+                if (transactionsResult.status === 'fulfilled' && Array.isArray(transactionsResult.value)) {
+                    const latest = transactionsResult.value.slice(0, 2).map(t => ({
+                        categoryName: t.categoryName,
+                        merchantName: t.transactionSummary || t.merchantName || '지출 내역',
+                        date: t.transactionDate || '-',
+                        amount: t.transactionBalance || 0,
+                        isDeposit: isDepositTransaction(t.transactionType)
+                    }));
+                    setRecentExpenses(latest);
+                } else {
+                    setRecentExpenses([]);
                 }
             } catch (error) {
                 if (isMounted) {
@@ -182,7 +205,6 @@ const GroupDetailPage = () => {
         : 0;
 
     const displayedMembers = members.slice(0, 5);
-    const recentExpenses = dashboard?.expenses?.slice(0, 2) ?? [];
     const duesAmount = dashboard?.meetingSummary?.duesAmount;
     const hasDuesAmount = Boolean(duesAmount);
 
@@ -523,7 +545,7 @@ const GroupDetailPage = () => {
                         </div>
                     </div>
 
-                    <Card className="dashboard-widget map-widget desktop-only" padding="none">
+                    <Card className="dashboard-widget map-widget desktop-only-flex" padding="none">
                         <div className="widget-header custom-map-header">
                             <h3>지도</h3>
                             <button
@@ -544,7 +566,7 @@ const GroupDetailPage = () => {
                         <TimelineMapPreview entries={timelineEntries} />
                     </Card>
 
-                    <Card className="dashboard-widget expense-widget desktop-only">
+                    <Card className="dashboard-widget expense-widget desktop-only-flex">
                         <div className="widget-header">
                             <h3>소비 내역</h3>
                             <Link to={`/groups/${id}/expenses`} className="text-btn">
@@ -568,13 +590,12 @@ const GroupDetailPage = () => {
                                         <div className="expense-name">{expense.merchantName || '가맹점 정보 없음'}</div>
                                         <div className="expense-date">{expense.date || '-'}</div>
                                     </div>
-                                    <div className="expense-cost">{formatMoney(expense.amount)}</div>
+                                    <div className="expense-cost" style={{ color: expense.isDeposit ? '#2A8C57' : '#E2886E' }}>
+                                        {expense.isDeposit ? '+' : '-'} {formatMoney(expense.amount)}
+                                    </div>
                                 </div>
                             ))}
                         </div>
-                        <Button variant="outline" fullWidth size="sm" className="mt-md" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                            <Plus size={16} /> 지출 보기
-                        </Button>
                     </Card>
 
                     <Card className="dashboard-widget timeline-widget">
@@ -591,19 +612,23 @@ const GroupDetailPage = () => {
                                 아직 등록된 타임라인이 없습니다
                             </div>
                         ) : (
-                            <div className="timeline-horizontal-scroll">
+                            <div className="dashboard-timeline-scroll">
                                 {timelinePhotos.map((photo, index) => (
-                                    <div key={`${photo.postId}-${index}`} className="timeline-card" onClick={() => navigate(`/timeline?groupId=${id}`)}>
+                                    <div
+                                        key={`${photo.postId}-${index}`}
+                                        className="dashboard-timeline-card"
+                                        onClick={() => navigate(`/timeline?groupId=${id}`)}
+                                    >
                                         <img
                                             src={photo.imageUrl}
                                             alt="timeline"
-                                            className="timeline-card-img"
+                                            className="dashboard-timeline-card-img"
                                         />
-                                        <div className="timeline-card-content">
-                                            <div className="timeline-date">{formatRelativeTime(photo.createdAt)}</div>
-                                            <div className="timeline-title">
+                                        <div className="dashboard-timeline-card-content">
+                                            <div className="dashboard-timeline-date">{formatRelativeTime(photo.createdAt)}</div>
+                                            <div className="dashboard-timeline-title">
                                                 {photo.title}
-                                                <MapPin size={14} className="pin-icon" />
+                                                <MapPin size={14} className="dashboard-timeline-pin-icon" />
                                             </div>
                                         </div>
                                     </div>

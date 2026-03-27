@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { generateMockMembers } from '../mock/testData';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2, Minus, Plus, AlertCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2, Minus, Plus, AlertCircle, Calendar } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Avatar from '../components/ui/Avatar';
@@ -51,33 +51,45 @@ const SplitExpensePage = () => {
     const { user } = useAuth();
     const extraActions = [];
     const amountInputRef = useRef(null);
+    const dateInputRef = useRef(null);
     const [meetingName, setMeetingName] = useState('모임');
     const [members, setMembers] = useState([]);
     const [errorMessage, setErrorMessage] = useState('');
     const [isLoading, setIsLoading] = useState(true);
 
     const handleLoadTestData = () => {
-        // Preserve the first member (usually the current user) if available
-        const currentUser = members.length > 0 ? members[0] : null;
-        const mockRaw = generateMockMembers(29);
+        // Keep all existing real members
+        const realMembers = members.filter(m => m.id < 1000);
+
+        // Ensure the current user is in the real list if not already
+        const currentUserProfile = realMembers.find(m => m.id === user?.userId);
+        let baseList = [...realMembers];
+
+        // Generate enough mock members to reach 30
+        const mockRaw = generateMockMembers(Math.max(0, 30 - baseList.length));
         const decoratedMock = decorateMembers(mockRaw);
 
-        const finalMembers = currentUser ? [currentUser, ...decoratedMock] : decoratedMock;
+        const finalMembers = [...baseList, ...decoratedMock];
 
         setMembers(finalMembers);
         setSelectedMemberIds(finalMembers.map(m => m.id));
-        setAmount(300000);
+        if (amount <= 0) setAmount(300000);
         setErrorMessage('');
     };
 
     // Core State
     const [splitMode, setSplitMode] = useState('RANDOM'); // 'EQUAL', 'RANDOM', 'RESCUE'
     const [amount, setAmount] = useState(0);
+    const [dueDate, setDueDate] = useState(() => {
+        const d = new Date();
+        d.setDate(d.getDate() + 7);
+        return d.toISOString().split('T')[0]; // YYYY-MM-DD
+    });
     const [myMeetings, setMyMeetings] = useState([]);
     const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
 
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
-
+    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     // Random (Roulette) State
     const [isSpinning, setIsSpinning] = useState(false);
     const [rotation, setRotation] = useState(0);
@@ -289,24 +301,23 @@ const SplitExpensePage = () => {
             try {
                 setIsSaving(true);
 
-                const isTestData = activeMembers.some(m => m.id >= 1000);
-                if (!isTestData) {
-                    await createSettlement(Number(id), {
-                        totalAmount: Number(amount),
-                        description: `랜덤 분배 (${new Date().toLocaleDateString()})`,
-                        type: 'RANDOM',
-                        title: `랜덤 분배 (${new Date().toLocaleDateString()})`,
-                        targetMemberIds: selectedMemberIds,
-                        memberAmounts: finalResults.map((member) => ({
-                            memberId: member.id,
-                            amount: member.amount,
-                        })),
-                        rescueMemberIds: null
-                    });
-                } else {
-                    // Simulate API delay for test data
-                    await new Promise(resolve => setTimeout(resolve, 800));
-                }
+                const realResults = finalResults.filter(m => m.id < 1000);
+                const realSelectedIds = selectedMemberIds.filter(mid => mid < 1000);
+                const realTotalAmount = realResults.reduce((sum, m) => sum + m.amount, 0);
+
+                await createSettlement(Number(id), {
+                    totalAmount: Number(amount),
+                    description: `랜덤 분배 (${new Date().toLocaleDateString()})`,
+                    type: 'RANDOM',
+                    targetMemberIds: realSelectedIds,
+                    title: `랜덤 분배 (${new Date().toLocaleDateString()})`,
+                    memberAmounts: realResults.map((member) => ({
+                        memberId: member.id,
+                        amount: member.amount,
+                    })),
+                    rescueMemberIds: null,
+                    dueDate,
+                });
 
                 setSaveStatus('success');
                 if (isMobile) {
@@ -318,30 +329,63 @@ const SplitExpensePage = () => {
             } finally {
                 setIsSaving(false);
             }
-        }, duration + 100); 
+        }, duration + 100);
     };
 
     const handleSendRequest = async (overrideRescueIds = null) => {
         if (isSaving || saveStatus === 'success' || activeMembers.length === 0 || (amount <= 0 && splitMode !== 'RANDOM')) return;
         try {
             setIsSaving(true);
-            const currentExemptIds = overrideRescueIds || exemptMembers;
+            const realSelectedIds = selectedMemberIds.filter(mid => mid < 1000);
 
-            const isTestData = activeMembers.some(m => m.id >= 1000);
-            if (!isTestData) {
-                await createSettlement(Number(id), {
-                    totalAmount: Number(amount),
-                    description: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
-                    type: splitMode,
-                    targetMemberIds: selectedMemberIds,
-                    title: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
-                    memberAmounts: null,
-                    rescueMemberIds: splitMode === 'RESCUE' ? currentExemptIds : null
-                });
-            } else {
-                // Simulate API delay for test data
-                await new Promise(resolve => setTimeout(resolve, 800));
+            // Handle case where overrideRescueIds might be a browser event or other non-array
+            const effectiveRescues = Array.isArray(overrideRescueIds) ? overrideRescueIds : exemptMembers;
+            const realRescues = effectiveRescues.filter(mid => mid < 1000);
+
+            // Calculate individual amounts
+            let calculatedMemberAmounts = null;
+            let realSettlementTotal = 0;
+
+            if (splitMode === 'EQUAL') {
+                const totalCount = activeMembers.length;
+                if (totalCount > 0) {
+                    const perPerson = Math.floor(Number(amount) / totalCount);
+
+                    // We only send amounts for REAL members to the backend
+                    const realParticipants = activeMembers.filter(m => m.id < 1000);
+                    calculatedMemberAmounts = realParticipants.map(m => ({
+                        memberId: m.id,
+                        amount: perPerson
+                    }));
+                    realSettlementTotal = perPerson * realParticipants.length;
+                }
+            } else if (splitMode === 'RESCUE') {
+                const totalPayingCount = activeMembers.length - (exemptMembers?.length || 0);
+                if (totalPayingCount > 0) {
+                    const perPerson = Math.floor(Number(amount) / totalPayingCount);
+
+                    const realPayingMembers = activeMembers.filter(m => m.id < 1000 && !exemptMembers.includes(m.id));
+                    calculatedMemberAmounts = realPayingMembers.map(m => ({
+                        memberId: m.id,
+                        amount: perPerson
+                    }));
+                    realSettlementTotal = perPerson * realPayingMembers.length;
+                } else {
+                    calculatedMemberAmounts = [];
+                    realSettlementTotal = 0;
+                }
             }
+
+            await createSettlement(Number(id), {
+                totalAmount: Number(amount),
+                description: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
+                type: splitMode,
+                targetMemberIds: realSelectedIds,
+                title: `${splitMode === 'EQUAL' ? '균등 분배' : '랜덤 구제'} (${new Date().toLocaleDateString()})`,
+                memberAmounts: calculatedMemberAmounts,
+                rescueMemberIds: splitMode === 'RESCUE' ? realRescues : null,
+                dueDate,
+            });
 
             setSaveStatus('success');
             if (isMobile) setMobileActiveView('RESULTS');
@@ -497,7 +541,7 @@ const SplitExpensePage = () => {
                     </button>
                 )}
                 <div className="equal-animation-box">
-                    <div className="total-amount">₩ {amount.toLocaleString()}</div>
+                    {!isMobile && <div className="total-amount">₩ {amount.toLocaleString()}</div>}
                     <div className="split-count">÷ {activeMembers.length}명</div>
                     {amount > 0 ? (
                         <div className="result-amount">
@@ -520,7 +564,7 @@ const SplitExpensePage = () => {
                 ) : (
                     <button
                         className="request-send-btn premium-gradient"
-                        onClick={handleSendRequest}
+                        onClick={() => handleSendRequest()}
                         disabled={isSaving || amount <= 0 || activeMembers.length === 0}
                     >
                         {isSaving ? (
@@ -586,7 +630,7 @@ const SplitExpensePage = () => {
                                         style={{ transform: `rotate(${angle}deg)` }}
                                     >
                                         <div className="panel-amount">
-                                            {!isVeryHighDensity && amt > 0 && (
+                                            {n > 1 && !isVeryHighDensity && amt > 0 && (
                                                 <>
                                                     <span className="currency">₩</span>
                                                     <span className="value">{amt.toLocaleString()}</span>
@@ -927,19 +971,90 @@ const SplitExpensePage = () => {
                 <div
                     className="stat-value editable-amount-wrapper"
                     onClick={() => amountInputRef.current?.focus()}
+                    style={{ padding: '12px 36px 12px 24px', borderRadius: '24px', width: '340px', justifyContent: 'space-between', boxSizing: 'border-box' }}
                 >
-                    <span className="currency-symbol">₩</span>
-                    <input
-                        ref={amountInputRef}
-                        type="text"
-                        inputMode="numeric"
-                        className="editable-amount-input"
-                        value={amount.toLocaleString()}
-                        onChange={handleAmountChange}
-                        maxLength="9"
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span className="currency-symbol" style={{ fontSize: '2.4rem' }}>₩</span>
+                        <input
+                            ref={amountInputRef}
+                            type="text"
+                            inputMode="numeric"
+                            className="editable-amount-input"
+                            value={amount.toLocaleString()}
+                            onChange={handleAmountChange}
+                            maxLength="9"
+                            style={{ fontSize: '2.4rem', width: '160px' }}
+                        />
+                    </div>
+                    <Edit3
+                        className="edit-icon"
+                        size={28}
+                        strokeWidth={2.5}
+                        style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }}
                     />
-                    <Edit3 className="edit-icon" size={24} strokeWidth={2.5} />
                 </div>
+
+                <div className="stat-label" style={{ marginTop: '16px' }}>정산 마감일</div>
+                <div
+                    className="stat-value editable-amount-wrapper"
+                    onClick={() => {
+                        if (isCalendarOpen) {
+                            dateInputRef.current?.blur();
+                            setIsCalendarOpen(false);
+                        } else {
+                            dateInputRef.current?.showPicker();
+                            setIsCalendarOpen(true);
+                        }
+                    }}
+                    style={{
+                        padding: '4px 36px 4px 20px',
+                        borderRadius: '16px',
+                        width: '340px',
+                        justifyContent: 'space-between',
+                        boxSizing: 'border-box',
+                        cursor: 'pointer',
+                        position: 'relative'
+                    }}
+                >
+                    <input
+                        ref={dateInputRef}
+                        type="date"
+                        value={dueDate}
+                        onChange={(e) => {
+                            setDueDate(e.target.value);
+                            setIsCalendarOpen(false);
+                        }}
+                        onBlur={() => {
+                            // Delay slightly to allow click handler to see state
+                            setTimeout(() => setIsCalendarOpen(false), 200);
+                        }}
+                        className="custom-date-input-refined-v4"
+                        style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#4E342E',
+                            fontSize: '1.1rem',
+                            outline: 'none',
+                            fontWeight: 800,
+                            fontFamily: 'inherit',
+                            width: '180px',
+                            appearance: 'none',
+                            cursor: 'pointer'
+                        }}
+                    />
+                    <Calendar className="edit-icon" size={20} strokeWidth={2.5} style={{ width: '20px', height: '20px' }} />
+                    <style>{`
+                        .custom-date-input-refined-v4::-webkit-calendar-picker-indicator {
+                            filter: sepia(100%) hue-rotate(320deg) saturate(1000%) brightness(50%);
+                            opacity: 0;
+                            position: absolute;
+                            left: 0; top: 0; width: 100%; height: 100%;
+                            cursor: pointer;
+                            pointer-events: none;
+                        }
+                    `}</style>
+                </div>
+
                 <div className="summary-avatars">
                     {activeMembers.slice(0, 5).map(m => (
                         <div key={m.id} className="mini-avatar-wrapper" title={m.name}>
@@ -956,14 +1071,14 @@ const SplitExpensePage = () => {
         </div>
     );
 
-
     const renderMobileLayout = () => (
         <div className="mobile-view-wrapper">
             <header className="mobile-header">
-                <div className="header-title-area">
+                <div className="header-title-area" onClick={() => setIsGroupModalOpen(!isGroupModalOpen)} style={{ position: 'relative' }}>
                     <span className="header-group-name">
                         {meetingName} <ChevronDown size={20} color="white" />
                     </span>
+                    {renderGroupDropdown()}
                 </div>
                 <div className="header-actions">
                     <NotificationDropdown iconColor="white" />
@@ -988,7 +1103,73 @@ const SplitExpensePage = () => {
                             onChange={handleAmountChange}
                             maxLength="9"
                         />
-                        <Edit3 size={20} color="white" className="edit-icon" />
+                        <Edit3
+                            size={28}
+                            color="white"
+                            className="edit-icon"
+                            style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }}
+                        />
+                    </div>
+                    <div className="summary-label" style={{ marginTop: '4px' }}>정산 마감일</div>
+                    <div
+                        className="summary-amount-editable"
+                        onClick={() => {
+                            if (isCalendarOpen) {
+                                dateInputRef.current?.blur();
+                                setIsCalendarOpen(false);
+                            } else {
+                                dateInputRef.current?.showPicker();
+                                setIsCalendarOpen(true);
+                            }
+                        }}
+                        style={{
+                            marginTop: '4px',
+                            padding: '6px 0',
+                            marginLeft: '-12px', // Move further left
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'flex-start',
+                            gap: '8px',
+                            width: 'calc(100% + 12px)',
+                            position: 'relative'
+                        }}
+                    >
+                        <input
+                            ref={dateInputRef}
+                            type="date"
+                            value={dueDate}
+                            onChange={(e) => {
+                                setDueDate(e.target.value);
+                                setIsCalendarOpen(false);
+                            }}
+                            onBlur={() => {
+                                setTimeout(() => setIsCalendarOpen(false), 200);
+                            }}
+                            className="custom-date-input-refined-v3-mobile"
+                            style={{
+                                background: 'transparent',
+                                border: 'none',
+                                color: 'white',
+                                fontSize: '1.1rem',
+                                outline: 'none',
+                                fontWeight: 800,
+                                flex: 'unset',
+                                width: 'auto',
+                                cursor: 'pointer',
+                                textAlign: 'left'
+                            }}
+                        />
+                        <Calendar size={18} color="white" className="edit-icon" />
+                        <style>{`
+                            .custom-date-input-refined-v3-mobile::-webkit-calendar-picker-indicator {
+                                filter: invert(1);
+                                opacity: 0;
+                                position: absolute;
+                                left: 0; top: 0; width: 100%; height: 100%;
+                                cursor: pointer;
+                                pointer-events: none;
+                            }
+                        `}</style>
                     </div>
                     <div className="summary-avatars">
                         {activeMembers.slice(0, 5).map(m => (
@@ -1106,41 +1287,41 @@ const SplitExpensePage = () => {
                         </div>
                     </header>
                 )}
-                <div style={{ 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    padding: '80px 20px', 
+                <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '80px 20px',
                     textAlign: 'center',
                     backgroundColor: 'white',
                     borderRadius: '24px',
                     margin: '32px 16px',
                     boxShadow: '0 4px 20px rgba(0,0,0,0.05)'
                 }}>
-                    <div style={{ 
-                        fontSize: '3rem', 
-                        marginBottom: '24px' 
+                    <div style={{
+                        fontSize: '3rem',
+                        marginBottom: '24px'
                     }}>🔍</div>
-                    <h3 style={{ 
-                        fontSize: '1.25rem', 
-                        fontWeight: '700', 
+                    <h3 style={{
+                        fontSize: '1.25rem',
+                        fontWeight: '700',
                         color: '#1A1A1A',
                         marginBottom: '12px',
                         lineHeight: '1.4'
                     }}>
                         참여 중인 모임이 없습니다.
                     </h3>
-                    <p style={{ 
-                        fontSize: '1rem', 
-                        color: '#666', 
+                    <p style={{
+                        fontSize: '1rem',
+                        color: '#666',
                         marginBottom: '32px',
                         lineHeight: '1.6'
                     }}>
-                        먼저 모임에 가입하거나<br/>새 모임을 만들어 주세요.
+                        먼저 모임에 가입하거나<br />새 모임을 만들어 주세요.
                     </p>
-                    <Button 
-                        variant="primary" 
+                    <Button
+                        variant="primary"
                         onClick={() => navigate('/create')}
                         style={{ padding: '12px 32px' }}
                     >

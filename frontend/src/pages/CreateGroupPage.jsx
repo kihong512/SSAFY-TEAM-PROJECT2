@@ -35,7 +35,7 @@ const CreateGroupPage = () => {
                         duesDay: data.duesDay || '',
                         lateInterestRate: data.lateInterestRate || '',
                     });
-                } catch (error) {
+                } catch {
                     setErrorMessage('모임 정보를 불러오지 못했습니다.');
                 } finally {
                     setIsLoading(false);
@@ -92,7 +92,11 @@ const CreateGroupPage = () => {
                 </div>
                 <div className="header-actions">
                     <NotificationDropdown />
-                    <GroupContextMenu />
+                    <GroupContextMenu
+                        groupId={isEditMode ? id : null}
+                        groupName={isEditMode ? formData.title || '모임' : ''}
+                        disableAutoGroupContext={!isEditMode}
+                    />
                 </div>
             </header>
 

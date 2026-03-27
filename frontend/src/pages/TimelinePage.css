@@ -7,7 +7,7 @@
     flex-direction: column;
     gap: var(--spacing-lg);
     min-height: 100vh;
-    background-color: #F8F6F2;
+    background-color: #F8F9FA;
     /* Very light beige as in the picture */
     padding-bottom: var(--spacing-xxl);
 }
@@ -19,7 +19,7 @@
     position: sticky;
     top: 0;
     z-index: 50;
-    background-color: #F8F6F2;
+    background-color: #F8F9FA;
     padding: var(--spacing-sm) 0;
     margin-bottom: -16px;
 }
@@ -30,7 +30,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 8px 16px 16px 32px;
-    background-color: #F8F6F2;
+    background-color: #F8F9FA;
     /* Sticky removed from desktop view */
 }
 
@@ -485,7 +485,7 @@
     padding-top: 24px;
     /* Align dot with the top of the card roughly */
     z-index: 2;
-    background-color: #F8F6F2;
+    background-color: #F8F9FA;
     padding-bottom: 8px;
 }
 
@@ -622,7 +622,7 @@
     }
 
     .timeline-add-photo-btn {
-        background-color: #F8F6F2;
+        background-color: #F8F9FA;
         border: 2px dashed #EBE6DF;
         border-radius: 16px;
         margin-left: 12px;

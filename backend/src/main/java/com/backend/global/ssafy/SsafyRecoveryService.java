@@ -101,7 +101,9 @@ public class SsafyRecoveryService {
                 failedTransaction.getSsafyResponse(),
                 SsafyApiClient.TransferResult.class
         );
-        accountTransactionService.saveTransferResult(request.accountId(), request.request(), result);
+        Account account = accountTransactionService.getAccount(request.accountId());
+        String senderName = account.getUser() != null ? account.getUser().getName() : "알 수 없음";
+        accountTransactionService.saveTransferResult(request.accountId(), request.request(), result, senderName);
     }
 
     private void recoverCardPayment(FailedTransaction failedTransaction) throws JsonProcessingException {
@@ -183,7 +185,8 @@ public class SsafyRecoveryService {
                             item.transactionBalance(),
                             item.transactionAfterBalance(),
                             item.transactionSummary()
-                    )
+                    ),
+                    account.getUser().getName()
             );
             return true;
         }

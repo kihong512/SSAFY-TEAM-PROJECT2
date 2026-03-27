@@ -26,54 +26,64 @@ public class AccountTransactionService {
     private final PendingTransactionRepository pendingTransactionRepository;
     private final SsafyApiClient ssafyApiClient;
 
+    /**
+     * @return 수신 계좌 소유자의 userId (우리 시스템에 없으면 null)
+     */
     @Transactional
-    public void saveTransferResult(Long accountId, TransferRequest request, SsafyApiClient.TransferResult result) {
-        Account senderAccount = accountRepository.findById(accountId)
+    public Long saveTransferResult(Long accountId, TransferRequest request, SsafyApiClient.TransferResult result, String senderName) {
+        Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND));
+        if (accountTransactionRepository.existsByAccountAndTransactionUniqueNo(account, result.transactionUniqueNo())) {
+            account.updateBalance(result.transactionAfterBalance());
+            return null;
+        }
 
-        // 1. 보내는 사람(출금) 내역 저장
-        if (!accountTransactionRepository.existsByAccountAndTransactionUniqueNo(senderAccount, result.transactionUniqueNo())) {
+        // 수신 계좌 조회 (받는 사람 이름 확인용)
+        var depositOpt = accountRepository.findByAccountNoAndStatusWithUser(request.depositAccountNo(), "ACTIVE");
+        String receiverName = depositOpt.map(a -> a.getUser().getName()).orElse("외부 계좌");
+
+        // 출금 내역 저장
+        accountTransactionRepository.save(AccountTransaction.create(
+                account,
+                result.transactionUniqueNo(),
+                result.transactionDate(),
+                result.transactionTime(),
+                "2",
+                "출금",
+                request.depositAccountNo(),
+                result.transactionBalance(),
+                result.transactionAfterBalance(),
+                receiverName + "에게 송금",
+                null,
+                null
+        ));
+        account.updateBalance(result.transactionAfterBalance());
+
+        // 수신 계좌가 우리 시스템에 존재하면 입금 내역 저장 + 잔액 반영
+        Long depositUserId = null;
+        if (depositOpt.isPresent()) {
+            Account depositAccount = depositOpt.get();
+            Long depositBalance = ssafyApiClient.fetchBalance(
+                    depositAccount.getUser().getUserKey(), depositAccount.getAccountNo());
+            depositAccount.updateBalance(depositBalance);
+
             accountTransactionRepository.save(AccountTransaction.create(
-                    senderAccount,
-                    result.transactionUniqueNo(),
+                    depositAccount,
+                    result.transactionUniqueNo() + "_IN",
                     result.transactionDate(),
                     result.transactionTime(),
-                    "2",
-                    "출금",
-                    request.depositAccountNo(),
+                    "1",
+                    "입금",
+                    account.getAccountNo(),
                     result.transactionBalance(),
-                    result.transactionAfterBalance(),
-                    result.transactionSummary(),
+                    depositBalance,
+                    senderName + "에게서 입금",
                     null,
                     null
             ));
+            depositUserId = depositAccount.getUser().getUserId();
         }
-        senderAccount.updateBalance(result.transactionAfterBalance());
-
-        // 2. 받는 사람(입금) 내역 저장 (우리 시스템 계좌인 경우)
-        accountRepository.findByAccountNoAndStatusWithUser(request.depositAccountNo(), "ACTIVE")
-                .ifPresent(depositAccount -> {
-                    Long depositBalance = ssafyApiClient.fetchBalance(
-                            depositAccount.getUser().getUserKey(), depositAccount.getAccountNo());
-
-                    if (!accountTransactionRepository.existsByAccountAndTransactionUniqueNo(depositAccount, result.transactionUniqueNo())) {
-                        accountTransactionRepository.save(AccountTransaction.create(
-                                depositAccount,
-                                result.transactionUniqueNo(),
-                                result.transactionDate(),
-                                result.transactionTime(),
-                                "1",
-                                "입금",
-                                senderAccount.getAccountNo(),
-                                result.transactionBalance(),
-                                depositBalance,
-                                result.transactionSummary(),
-                                null,
-                                null
-                        ));
-                    }
-                    depositAccount.updateBalance(depositBalance);
-                });
+        return depositUserId;
     }
 
     @Transactional

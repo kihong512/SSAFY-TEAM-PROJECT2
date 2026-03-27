@@ -143,6 +143,7 @@ function createMarkerContent(entry, count) {
 }
 
 const TimelineMapPreview = ({ entries = [] }) => {
+    const previewRootRef = useRef(null);
     const mapContainerRef = useRef(null);
     const mapRef = useRef(null);
     const overlayRefs = useRef([]);
@@ -150,6 +151,7 @@ const TimelineMapPreview = ({ entries = [] }) => {
     const [mapError, setMapError] = useState('');
     const [kakaoMapsApi, setKakaoMapsApi] = useState(null);
     const [mapViewportVersion, setMapViewportVersion] = useState(0);
+    const [containerResizeVersion, setContainerResizeVersion] = useState(0);
 
     const previewEntries = useMemo(
         () => entries.filter(hasValidLocation),
@@ -220,6 +222,22 @@ const TimelineMapPreview = ({ entries = [] }) => {
     }, []);
 
     useEffect(() => {
+        if (!previewRootRef.current || typeof ResizeObserver === 'undefined') {
+            return;
+        }
+
+        const resizeObserver = new ResizeObserver(() => {
+            setContainerResizeVersion((previous) => previous + 1);
+        });
+
+        resizeObserver.observe(previewRootRef.current);
+
+        return () => {
+            resizeObserver.disconnect();
+        };
+    }, []);
+
+    useEffect(() => {
         if (!isMapReady || !mapRef.current || !kakaoMapsApi) {
             return;
         }
@@ -271,7 +289,7 @@ const TimelineMapPreview = ({ entries = [] }) => {
         if (currentLevel < 5) {
             map.setLevel(5);
         }
-    }, [isMapReady, kakaoMapsApi, previewEntries]);
+    }, [containerResizeVersion, isMapReady, kakaoMapsApi, previewEntries]);
 
     useEffect(() => {
         if (!isMapReady || !mapRef.current || !kakaoMapsApi) {
@@ -300,10 +318,10 @@ const TimelineMapPreview = ({ entries = [] }) => {
             overlay.setMap(map);
             overlayRefs.current.push(overlay);
         });
-    }, [isMapReady, kakaoMapsApi, mapViewportVersion, previewEntries]);
+    }, [containerResizeVersion, isMapReady, kakaoMapsApi, mapViewportVersion, previewEntries]);
 
     return (
-        <div className="dashboard-map-preview">
+        <div ref={previewRootRef} className="dashboard-map-preview">
             <div
                 ref={mapContainerRef}
                 className="dashboard-map-preview-canvas"
@@ -328,7 +346,7 @@ const TimelineMapPreview = ({ entries = [] }) => {
             {isMapReady && !mapError && previewEntries.length === 0 && (
                 <div className="dashboard-map-preview-state">
                     <MapPin size={18} />
-                    <span>위치가 있는 타임라인이 아직 없습니다.</span>
+                    <span>위치가 있는 타임라인이<br />아직 없습니다.</span>
                 </div>
             )}
         </div>

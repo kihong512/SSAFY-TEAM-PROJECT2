@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
     Menu,
     Settings,
@@ -13,22 +13,154 @@ import {
     Share2,
 } from 'lucide-react';
 import { useAuth } from '../../auth/useAuth';
+import { getMeetingDetail } from '../../api/meetings';
 import './GroupContextMenu.css';
 
-const GroupContextMenu = ({
-    iconColor = '#333',
-    iconSize = 20,
-    groupId = null,
-    groupName = '',
-    extraActions = [],
-    inviteCode = null,
-}) => {
+const meetingContextCache = new Map();
+const meetingContextPromiseCache = new Map();
+
+function normalizeGroupId(value) {
+    if (value == null) {
+        return null;
+    }
+
+    const normalized = String(value).trim();
+    if (!normalized) {
+        return null;
+    }
+
+    const lowerCased = normalized.toLowerCase();
+    if (['none', 'null', 'undefined'].includes(lowerCased)) {
+        return null;
+    }
+
+    return normalized;
+}
+
+function resolveImmediateGroupContext(groupId, location) {
+    const searchParams = new URLSearchParams(location.search);
+    const state = location.state ?? {};
+
+    return {
+        groupId:
+            normalizeGroupId(groupId)
+            ?? normalizeGroupId(state.meetingId)
+            ?? normalizeGroupId(state.groupId)
+            ?? normalizeGroupId(searchParams.get('groupId')),
+        groupName:
+            typeof state.meetingTitle === 'string'
+                ? state.meetingTitle
+                : typeof state.groupName === 'string'
+                    ? state.groupName
+                    : '',
+    };
+}
+
+function getStoredGroupId() {
+    return (
+        normalizeGroupId(window.localStorage.getItem('lastVisitedGroupId'))
+        ?? normalizeGroupId(window.localStorage.getItem('lastViewedGroupId'))
+    );
+}
+
+async function loadMeetingContext(groupId) {
+    if (!groupId) {
+        return null;
+    }
+
+    if (meetingContextCache.has(groupId)) {
+        return meetingContextCache.get(groupId);
+    }
+
+    if (meetingContextPromiseCache.has(groupId)) {
+        return meetingContextPromiseCache.get(groupId);
+    }
+
+    const request = getMeetingDetail(groupId)
+        .then((response) => {
+            const context = {
+                groupId,
+                groupName: response?.title || '',
+                inviteCode: response?.inviteCode || null,
+                role: response?.role || null,
+            };
+
+            meetingContextCache.set(groupId, context);
+            meetingContextPromiseCache.delete(groupId);
+            return context;
+        })
+        .catch((error) => {
+            meetingContextPromiseCache.delete(groupId);
+            throw error;
+        });
+
+    meetingContextPromiseCache.set(groupId, request);
+    return request;
+}
+
+const GroupContextMenu = (props) => {
+    const {
+        iconColor = '#333',
+        iconSize = 20,
+        groupId = null,
+        groupName = '',
+        extraActions = [],
+        inviteCode = null,
+        disableAutoGroupContext = true,
+    } = props;
     const [isOpen, setIsOpen] = useState(false);
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [resolvedGroupContext, setResolvedGroupContext] = useState(null);
     const menuRef = useRef(null);
     const navigate = useNavigate();
+    const location = useLocation();
     const { logout } = useAuth();
+
+    const hasExplicitGroupIdProp = Object.prototype.hasOwnProperty.call(props, 'groupId');
+    const immediateGroupContext = useMemo(
+        () => resolveImmediateGroupContext(groupId, location),
+        [groupId, location],
+    );
+    const hasExplicitEmptyGroupContext = hasExplicitGroupIdProp && !immediateGroupContext.groupId;
+
+    const candidateGroupId = immediateGroupContext.groupId ?? (
+        (disableAutoGroupContext || hasExplicitEmptyGroupContext) ? null : getStoredGroupId()
+    );
+
+    useEffect(() => {
+        let isMounted = true;
+
+        if (!candidateGroupId) {
+            setResolvedGroupContext(null);
+            return undefined;
+        }
+
+        loadMeetingContext(candidateGroupId)
+            .then((context) => {
+                if (isMounted) {
+                    setResolvedGroupContext(context);
+                }
+            })
+            .catch(() => {
+                if (isMounted) {
+                    setResolvedGroupContext(null);
+                }
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [candidateGroupId]);
+
+    const effectiveGroupId = immediateGroupContext.groupId ?? resolvedGroupContext?.groupId ?? null;
+    const effectiveGroupName = groupName.trim()
+        || immediateGroupContext.groupName
+        || resolvedGroupContext?.groupName
+        || '';
+    const effectiveInviteCode = inviteCode ?? resolvedGroupContext?.inviteCode ?? null;
+    const effectiveGroupRole = resolvedGroupContext?.role ?? null;
+    const hasGroupContext = Boolean(effectiveGroupId);
 
     const toggleMenu = (event) => {
         event.stopPropagation();
@@ -53,8 +185,32 @@ const GroupContextMenu = ({
         };
     }, [isOpen]);
 
-    const handleNavigate = (path) => {
-        navigate(path);
+    useEffect(() => {
+        if (!effectiveGroupId) {
+            return;
+        }
+
+        window.localStorage.setItem('lastVisitedGroupId', String(effectiveGroupId));
+        window.localStorage.setItem('lastViewedGroupId', String(effectiveGroupId));
+    }, [effectiveGroupId]);
+
+    useEffect(() => {
+        if (!effectiveGroupId || !groupName.trim()) {
+            return;
+        }
+
+        const cachedContext = meetingContextCache.get(effectiveGroupId) ?? {};
+        meetingContextCache.set(effectiveGroupId, {
+            ...cachedContext,
+            groupId: effectiveGroupId,
+            groupName: groupName.trim(),
+            inviteCode: inviteCode ?? cachedContext.inviteCode ?? null,
+            role: cachedContext.role ?? null,
+        });
+    }, [effectiveGroupId, groupName, inviteCode]);
+
+    const handleNavigate = (path, options) => {
+        navigate(path, options);
         closeMenu();
     };
 
@@ -63,8 +219,8 @@ const GroupContextMenu = ({
         closeMenu();
     };
 
-    const inviteLink = inviteCode
-        ? `${window.location.origin}/join/${inviteCode}`
+    const inviteLink = effectiveInviteCode
+        ? `${window.location.origin}/join/${effectiveInviteCode}`
         : null;
 
     const handleCopyInviteCode = () => {
@@ -84,9 +240,38 @@ const GroupContextMenu = ({
         }
     };
 
+    const handleAutoTransferSetup = () => {
+        if (!effectiveGroupId) {
+            handleNavigate('/profile/auto-transfer/setup');
+            return;
+        }
+
+        handleNavigate('/profile/auto-transfer/setup', {
+            state: {
+                preselectedGroupId: effectiveGroupId,
+                preselectedGroupName: effectiveGroupName || '모임',
+            },
+        });
+    };
+
+    const handleManageGroup = () => {
+        if (!effectiveGroupId) {
+            handleNotReady('수정할 모임 정보가 없습니다.');
+            return;
+        }
+
+        if (effectiveGroupRole && effectiveGroupRole !== 'OWNER') {
+            handleNotReady('모임 설정은 모임장만 사용할 수 있습니다.');
+            return;
+        }
+
+        handleNavigate(`/groups/${effectiveGroupId}/edit`);
+    };
+
     const groupItems = [
         {
             label: '멤버 초대',
+            actionId: 'invite-members',
             icon: <UserPlus size={18} />,
             onClick: () => {
                 setIsInviteModalOpen(true);
@@ -95,16 +280,19 @@ const GroupContextMenu = ({
         },
         {
             label: '자동이체 설정',
+            actionId: 'auto-transfer-setup',
             icon: <CreditCard size={18} />,
-            onClick: () => handleNavigate('/profile/auto-transfer/setup'),
+            onClick: handleAutoTransferSetup,
         },
         {
             label: '모임 설정/관리',
+            actionId: 'manage-group',
             icon: <Settings size={18} />,
-            onClick: () => handleNotReady('모임 설정 화면은 아직 준비 중입니다.'),
+            onClick: handleManageGroup,
         },
         {
             label: '모임 탈퇴',
+            actionId: 'leave-group',
             icon: <LogOut size={18} />,
             isDanger: true,
             onClick: () => handleNotReady('모임 탈퇴 API는 아직 연결되지 않았습니다.'),
@@ -114,16 +302,19 @@ const GroupContextMenu = ({
     const globalItems = [
         {
             label: '알림 설정',
+            actionId: 'notification-settings',
             icon: <Bell size={18} />,
             onClick: () => handleNavigate('/profile/push-history'),
         },
         {
             label: 'FAQ / 고객센터',
+            actionId: 'faq',
             icon: <HelpCircle size={18} />,
             onClick: () => handleNotReady('고객센터 연결은 아직 준비 중입니다.'),
         },
         {
             label: '로그아웃',
+            actionId: 'logout',
             icon: <LogOut size={18} />,
             isDanger: true,
             onClick: handleLogout,
@@ -135,6 +326,7 @@ const GroupContextMenu = ({
             key={key}
             className={`menu-item ${isDanger ? 'danger' : ''}`}
             onClick={item.onClick}
+            data-menu-action={item.actionId}
         >
             <span className="menu-icon">{item.icon}</span>
             <span className="menu-label">{item.label}</span>
@@ -151,7 +343,7 @@ const GroupContextMenu = ({
                         <span className="invite-modal-title">멤버 초대</span>
                         <button className="invite-modal-close" onClick={() => setIsInviteModalOpen(false)}>✕</button>
                     </div>
-                    <p className="invite-modal-group-name">{groupName}</p>
+                    <p className="invite-modal-group-name">{effectiveGroupName || '모임'}</p>
                     <p className="invite-modal-desc">아래 링크를 공유해서 멤버를 초대하세요.</p>
                     <div className="invite-code-box">
                         <span className="invite-code-text">{inviteLink || '초대 링크 없음'}</span>
@@ -178,11 +370,11 @@ const GroupContextMenu = ({
 
             {isOpen && (
                 <div className="context-menu-dropdown animate-dropdown">
-                    {groupId ? (
+                    {hasGroupContext ? (
                         <div className="group-context-section">
                             <div className="menu-header">
                                 <Info size={16} className="header-icon" />
-                                <span className="group-context-name">{groupName || '모임 정보'}</span>
+                                <span className="group-context-name">{effectiveGroupName || '모임 정보'}</span>
                             </div>
                             <div className="menu-divider"></div>
 

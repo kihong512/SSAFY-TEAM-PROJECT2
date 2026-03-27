@@ -6,6 +6,7 @@ import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import { useAuth } from '../auth/useAuth';
 import characterStanding from '../assets/character-standing.png';
 import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingFees } from '../api/fees';
@@ -28,8 +29,25 @@ function getStatusChipClass(status) {
     return status === 'COMPLETED' ? 'status-chip paid' : 'status-chip unpaid';
 }
 
+function formatDueDate(dueDateStr) {
+    if (!dueDateStr) return null;
+    const due = new Date(`${dueDateStr}T00:00:00`);
+    if (isNaN(due.getTime())) return dueDateStr;
+    const y = due.getFullYear();
+    const m = due.getMonth() + 1;
+    const d = due.getDate();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+    const label = `${y}년 ${m}월 ${d}일`;
+    if (diff < 0) return { label, badge: `D+${Math.abs(diff)}`, overdue: true };
+    if (diff === 0) return { label, badge: 'D-Day', overdue: false };
+    return { label, badge: `D-${diff}`, overdue: false };
+}
+
 const BillingStatusPage = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     const {
         meetings,
@@ -141,6 +159,7 @@ const BillingStatusPage = () => {
                     title: fee.feeEventTitle || '정산 항목',
                     type: fee.feeEventType,
                     dueDate: fee.feeEventDueDate,
+                    totalAmount: fee.feeEventTotalAmount, // Capture the original total from backend
                     members: [],
                 };
             }
@@ -152,8 +171,8 @@ const BillingStatusPage = () => {
     const filteredGroups = useMemo(() => {
         let groups = groupedFees;
         if (filterTab === 'REGULAR') groups = groupedFees.filter((g) => g.type === 'REGULAR');
-        else if (filterTab === 'ALWAYS') groups = groupedFees.filter((g) => g.type === 'EQUAL' || g.type === 'RESCUE');
-        else if (filterTab === 'RANDOM') groups = groupedFees.filter((g) => g.type === 'RANDOM');
+        else if (filterTab === 'ALWAYS') groups = groupedFees.filter((g) => g.type === 'EQUAL');
+        else if (filterTab === 'RANDOM') groups = groupedFees.filter((g) => g.type === 'RANDOM' || g.type === 'RESCUE');
 
         return [...groups].sort((a, b) => {
             // 1) 모든 멤버가 완료된 그룹은 아래로
@@ -214,8 +233,8 @@ const BillingStatusPage = () => {
     const getBadgeClass = (type) => {
         switch (type) {
             case 'REGULAR': return 'billing-type-badge billing-type-regular';
-            case 'EQUAL':
-            case 'RESCUE': return 'billing-type-badge billing-type-always';
+            case 'EQUAL': return 'billing-type-badge billing-type-always';
+            case 'RESCUE':
             case 'RANDOM': return 'billing-type-badge billing-type-event';
             default: return 'billing-type-badge';
         }
@@ -224,8 +243,8 @@ const BillingStatusPage = () => {
     const getTypeName = (type) => {
         switch (type) {
             case 'REGULAR': return '정기';
-            case 'EQUAL':
-            case 'RESCUE': return '상시';
+            case 'EQUAL': return '상시';
+            case 'RESCUE':
             case 'RANDOM': return '랜덤';
             default: return '기타';
         }
@@ -410,10 +429,10 @@ const BillingStatusPage = () => {
                                     정기 <strong>{groupedFees.filter(g => g.type === 'REGULAR').length}</strong>
                                 </button>
                                 <button className={filterTab === 'ALWAYS' ? 'active' : ''} onClick={() => setFilterTab('ALWAYS')}>
-                                    상시 <strong>{groupedFees.filter(g => g.type === 'EQUAL' || g.type === 'RESCUE').length}</strong>
+                                    상시 <strong>{groupedFees.filter(g => g.type === 'EQUAL').length}</strong>
                                 </button>
                                 <button className={filterTab === 'RANDOM' ? 'active' : ''} onClick={() => setFilterTab('RANDOM')}>
-                                    랜덤 <strong>{groupedFees.filter(g => g.type === 'RANDOM').length}</strong>
+                                    랜덤 <strong>{groupedFees.filter(g => g.type === 'RANDOM' || g.type === 'RESCUE').length}</strong>
                                 </button>
                             </div>
                             <Button
@@ -436,16 +455,33 @@ const BillingStatusPage = () => {
                                     const groupTotalCount = group.members.length;
                                     const groupUnpaidCount = groupTotalCount - groupPaidCount;
                                     const groupProgress = groupTotalCount > 0 ? Math.round((groupPaidCount / groupTotalCount) * 100) : 0;
-                                    const groupTotalAmount = group.members.reduce((sum, m) => sum + Number(m.amount), 0);
+                                    // Use original total amount if available, fallback to manual sum
+                                    const groupTotalAmount = group.totalAmount || group.members.reduce((sum, m) => sum + Number(m.amount), 0);
 
                                     return (
                                         <Card key={group.id} className="billing-charge-card">
                                             <div className="billing-charge-top-row">
                                                 <span className={getBadgeClass(group.type)}>{getTypeName(group.type)}</span>
                                                 <h3>{group.title}</h3>
-                                                <span className="billing-charge-due">
-                                                    마감일 {group.dueDate || '미정'}
-                                                </span>
+                                                {(() => {
+                                                    const due = formatDueDate(group.dueDate);
+                                                    if (!due) return <span className="billing-charge-due">마감일 미정</span>;
+                                                    return (
+                                                        <span className="billing-charge-due" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                                            {due.label}
+                                                            <span style={{
+                                                                fontSize: '0.7rem',
+                                                                fontWeight: 700,
+                                                                padding: '1px 6px',
+                                                                borderRadius: '99px',
+                                                                background: due.overdue ? '#ff4d4f22' : '#e8f5e9',
+                                                                color: due.overdue ? '#ff4d4f' : '#2A8C57',
+                                                            }}>
+                                                                {due.badge}
+                                                            </span>
+                                                        </span>
+                                                    );
+                                                })()}
                                             </div>
 
                                             <div className="billing-charge-stats">
@@ -492,13 +528,26 @@ const BillingStatusPage = () => {
                                                     {group.members.map((fee, idx) => (
                                                         <li key={`${fee.userName}-${idx}`} className="billing-charge-member-item">
                                                             <div className="billing-charge-member-main">
-                                                                <p className="billing-charge-member-name">{fee.userName}</p>
+                                                                <p className="billing-charge-member-name">
+                                                                    {fee.userName}
+                                                                    {fee.memberId === user?.userId && (
+                                                                        <span className="me-badge" style={{
+                                                                            marginLeft: '6px',
+                                                                            fontSize: '0.65rem',
+                                                                            padding: '1px 5px',
+                                                                            background: '#E8F5E9',
+                                                                            color: '#2A8C57',
+                                                                            borderRadius: '4px',
+                                                                            fontWeight: 700
+                                                                        }}>나</span>
+                                                                    )}
+                                                                </p>
                                                                 <p className="billing-charge-member-status">
                                                                     청구 금액 {formatMoney(fee.amount)}
                                                                 </p>
                                                             </div>
                                                             <div className="billing-charge-member-actions">
-                                                                {fee.status !== 'COMPLETED' ? (
+                                                                {fee.status !== 'COMPLETED' && fee.memberId === user?.userId ? (
                                                                     <Button
                                                                         type="button"
                                                                         size="sm"

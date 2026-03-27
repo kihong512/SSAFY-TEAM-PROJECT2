@@ -52,7 +52,7 @@ const ProfilePage = () => {
         };
     }, []);
 
-    const primaryAccount = accounts[0] ?? null;
+    const primaryAccount = accounts.find((a) => a.accountType === 'PERSONAL') ?? accounts[0] ?? null;
 
     const handleLogout = async () => {
         if (!window.confirm('로그아웃을 하시겠습니까?')) {
