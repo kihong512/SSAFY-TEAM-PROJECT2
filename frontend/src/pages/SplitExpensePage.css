@@ -14,10 +14,7 @@
 
 .split-expense-container.ultimate-responsive {
     min-height: 100vh;
-    background: #FFF9F6;
-    background-image:
-        radial-gradient(circle at 0% 0%, #FFFDFB 0%, transparent 50%),
-        radial-gradient(circle at 100% 100%, #FFE9DE 0%, transparent 60%);
+    background: #F8F9FA;
     font-family: 'Pretendard', sans-serif;
     color: var(--p-brown-text);
 }
@@ -38,12 +35,11 @@
     position: sticky;
     top: 0;
     z-index: 1000;
-    background-color: #FFF9F6;
-    /* Matching page background */
-    padding: 12px 24px;
+    background-color: #F8F9FA;
+    padding: 8px 0;
     width: 100%;
     box-sizing: border-box;
-    margin-bottom: 0;
+    margin-bottom: -16px;
 }
 
 .timeline-header.web-only-header {
