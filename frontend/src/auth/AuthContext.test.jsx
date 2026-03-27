@@ -96,9 +96,14 @@ describe('AuthProvider', () => {
         });
     });
 
-    it('does not refresh the session on the login page when the user is unauthenticated', async () => {
+    it('refreshes the session on the login page when only the access token has expired', async () => {
         authApiMock.getCurrentUser
             .mockRejectedValueOnce(new AuthApiErrorMock('unauthorized', { status: 401 }));
+        authApiMock.getCurrentUser.mockResolvedValueOnce({
+            userId: 21,
+            email: 'login-refresh@example.com',
+            mfaEnrollmentRequired: false,
+        });
         authApiMock.getMfaChallenge.mockResolvedValue({ challengeActive: false });
         authApiMock.refreshSession.mockResolvedValue(undefined);
 
@@ -111,9 +116,32 @@ describe('AuthProvider', () => {
         );
 
         await waitFor(() => {
+            expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
+        });
+        expect(screen.getByTestId('email')).toHaveTextContent('login-refresh@example.com');
+        expect(authApiMock.refreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back to unauthenticated when refresh also fails on the login page', async () => {
+        authApiMock.getCurrentUser
+            .mockRejectedValueOnce(new AuthApiErrorMock('unauthorized', { status: 401 }));
+        authApiMock.getMfaChallenge.mockResolvedValue({ challengeActive: false });
+        authApiMock.refreshSession.mockRejectedValue(
+            new AuthApiErrorMock('refresh failed', { status: 401 }),
+        );
+
+        render(
+            <MemoryRouter initialEntries={['/login']}>
+                <AuthProvider>
+                    <StatusProbe />
+                </AuthProvider>
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
             expect(screen.getByTestId('status')).toHaveTextContent('unauthenticated');
         });
-        expect(authApiMock.refreshSession).not.toHaveBeenCalled();
+        expect(authApiMock.refreshSession).toHaveBeenCalledTimes(1);
     });
 
     it('refreshes the session on a protected route when only the access token has expired', async () => {
