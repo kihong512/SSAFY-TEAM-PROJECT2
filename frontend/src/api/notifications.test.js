@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    deleteNotification,
     getNotifications,
     markAllNotificationsAsRead,
     markNotificationAsRead,
@@ -41,5 +42,15 @@ describe('notifications api', () => {
         await getNotifications();
 
         expect(apiRequestWithRefresh).toHaveBeenCalledWith('/api/v1/notifications');
+    });
+
+    it('알림 삭제 엔드포인트를 호출한다', async () => {
+        apiRequestWithRefresh.mockResolvedValueOnce(null);
+
+        await deleteNotification(7);
+
+        expect(apiRequestWithRefresh).toHaveBeenCalledWith('/api/v1/notifications/7', {
+            method: 'DELETE',
+        });
     });
 });

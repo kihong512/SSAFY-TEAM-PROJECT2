@@ -15,3 +15,9 @@ export function markAllNotificationsAsRead() {
         method: 'PATCH',
     });
 }
+
+export function deleteNotification(notificationId) {
+    return apiRequestWithRefresh(`/api/v1/notifications/${notificationId}`, {
+        method: 'DELETE',
+    });
+}

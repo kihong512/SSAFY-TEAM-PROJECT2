@@ -956,9 +956,24 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    font-size: 0;
+    color: #1A1A1A;
+    font-weight: 700;
+}
+
+.sub-info::before {
     font-size: 13px;
     color: #1A1A1A;
     font-weight: 700;
+    line-height: 1.2;
+}
+
+.sub-info.sub-info-draft::before {
+    content: '타임라인 새기러가기';
+}
+
+.sub-info.sub-info-published::before {
+    content: '타임라인 보러가기';
 }
 
 .action-arrow-wrap {

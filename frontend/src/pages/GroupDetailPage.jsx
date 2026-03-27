@@ -1,7 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { ChevronDown, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
+import {
+    ArrowRight,
+    Bed,
+    Car,
+    ChevronDown,
+    Coffee,
+    MapPin,
+    Receipt,
+    ShoppingBag,
+    Ticket,
+    Utensils,
+} from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Button from '../components/ui/Button';
@@ -12,6 +23,7 @@ import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 import { getTimelinePosts } from '../api/timeline';
 import { getMeetingTransactions } from '../api/accounts';
+import { useAuth } from '../auth/useAuth';
 import { isDepositTransaction } from '../lib/transactions';
 import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import { formatMoney, formatRelativeTime } from '../lib/formatters';
@@ -38,9 +50,38 @@ function getExpenseIcon(categoryName) {
     return '💳';
 }
 
+function renderDashboardExpenseIcon(categoryName) {
+    if (!categoryName) {
+        return <Receipt size={24} />;
+    }
+
+    if (categoryName.includes('카페')) return <Coffee size={24} />;
+    if (categoryName.includes('식')) return <Utensils size={24} />;
+    if (categoryName.includes('교통')) return <Car size={24} />;
+    if (categoryName.includes('숙소') || categoryName.includes('숙박')) return <Bed size={24} />;
+    if (categoryName.includes('관광')) return <Ticket size={24} />;
+    if (categoryName.includes('쇼핑')) return <ShoppingBag size={24} />;
+    return <Receipt size={24} />;
+}
+
+function getDashboardExpenseIconClass(categoryName) {
+    if (!categoryName) {
+        return 'etc';
+    }
+
+    if (categoryName.includes('카페')) return 'cafe';
+    if (categoryName.includes('식')) return 'meal';
+    if (categoryName.includes('교통')) return 'transport';
+    if (categoryName.includes('숙소') || categoryName.includes('숙박')) return 'accommodation';
+    if (categoryName.includes('관광')) return 'tour';
+    if (categoryName.includes('쇼핑')) return 'shopping';
+    return 'etc';
+}
+
 const GroupDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     // Navigation guard for deleted groups
     useEffect(() => {
@@ -138,7 +179,7 @@ const GroupDetailPage = () => {
                 if (transactionsResult.status === 'fulfilled' && Array.isArray(transactionsResult.value)) {
                     const latest = transactionsResult.value.slice(0, 2).map(t => ({
                         categoryName: t.categoryName,
-                        merchantName: t.transactionSummary || t.merchantName || '지출 내역',
+                        merchantName: t.merchantName || t.transactionSummary || '지출 내역',
                         date: t.transactionDate || '-',
                         amount: t.transactionBalance || 0,
                         isDeposit: isDepositTransaction(t.transactionType)
@@ -198,6 +239,15 @@ const GroupDetailPage = () => {
         }, {});
     }, [dashboard]);
 
+    const currentUserGroupRole = useMemo(() => {
+        if (!user?.userId || !Array.isArray(meeting?.members)) {
+            return null;
+        }
+
+        const currentMember = meeting.members.find((member) => String(member.userId) === String(user.userId));
+        return currentMember?.role ?? null;
+    }, [meeting?.members, user?.userId]);
+
     const paidMemberCount = dashboard?.feeStatus?.paidMemberCount ?? 0;
     const totalMemberCount = dashboard?.feeStatus?.totalMemberCount ?? members.length;
     const paymentPercent = totalMemberCount > 0
@@ -237,7 +287,14 @@ const GroupDetailPage = () => {
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
-                <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
+                <GroupContextMenu
+                    iconColor="white"
+                    groupId={id}
+                    groupName={meeting?.title || '모임'}
+                    groupRole={currentUserGroupRole}
+                    meetingAccountNo={meeting?.accountNo || ''}
+                    inviteCode={meeting?.inviteCode}
+                />
             </div>
         </div>
     );
@@ -248,7 +305,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
-                        <GroupContextMenu groupId={id} groupName="모임" />
+                        <GroupContextMenu groupId={id} groupName="모임" groupRole={currentUserGroupRole} meetingAccountNo={meeting?.accountNo || ''} />
                     </div>
                 </header>
                 <div style={{
@@ -303,7 +360,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
-                        <GroupContextMenu groupId={id} groupName="모임" />
+                        <GroupContextMenu groupId={id} groupName="모임" groupRole={currentUserGroupRole} meetingAccountNo={meeting?.accountNo || ''} />
                     </div>
                 </header>
                 <Card className="dashboard-widget">
@@ -320,7 +377,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
-                        <GroupContextMenu groupId={id} groupName="모임" />
+                        <GroupContextMenu groupId={id} groupName="모임" groupRole={currentUserGroupRole} meetingAccountNo={meeting?.accountNo || ''} />
                     </div>
                 </header>
                 <div style={{
@@ -375,7 +432,13 @@ const GroupDetailPage = () => {
                 <div className="header-actions">
                     <NotificationDropdown />
 
-                    <GroupContextMenu groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
+                    <GroupContextMenu
+                        groupId={id}
+                        groupName={meeting?.title || '모임'}
+                        groupRole={currentUserGroupRole}
+                        meetingAccountNo={meeting?.accountNo || ''}
+                        inviteCode={meeting?.inviteCode}
+                    />
                 </div>
             </header>
 
@@ -585,7 +648,9 @@ const GroupDetailPage = () => {
 
                             {recentExpenses.map((expense, index) => (
                                 <div key={`${expense.date}-${expense.merchantName}-${index}`} className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                                    <div className="expense-icon">{getExpenseIcon(expense.categoryName)}</div>
+                                    <div className={`expense-icon ${getDashboardExpenseIconClass(expense.categoryName)}`}>
+                                        {renderDashboardExpenseIcon(expense.categoryName)}
+                                    </div>
                                     <div className="expense-details">
                                         <div className="expense-name">{expense.merchantName || '가맹점 정보 없음'}</div>
                                         <div className="expense-date">{expense.date || '-'}</div>

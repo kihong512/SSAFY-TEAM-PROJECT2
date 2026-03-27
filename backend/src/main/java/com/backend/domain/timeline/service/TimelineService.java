@@ -1,9 +1,9 @@
 package com.backend.domain.timeline.service;
 
+import com.backend.domain.account.support.MerchantTransferPresetResolver;
+import com.backend.domain.account.support.MerchantTransferPresetResolver.MerchantTransferPreset;
 import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.meeting.entity.Meeting;
-import com.backend.domain.meeting.entity.MeetingMember;
-import com.backend.domain.meeting.entity.MeetingRole;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.timeline.dto.request.PostForm;
 import com.backend.domain.timeline.dto.response.CommentItem;
@@ -82,12 +82,9 @@ public class TimelineService {
 
     @Transactional
     public void updatePost(Long userId, Long meetingId, Long postId, PostForm form) {
-        MeetingMember member = meetingService.getMembership(userId, meetingId);
+        meetingService.getMembership(userId, meetingId);
         TimelinePost post = timelinePostRepository.findByPostIdAndMeetingMeetingId(postId, meetingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        if (!post.getAuthor().getUserId().equals(userId) && member.getRole() != MeetingRole.OWNER) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
-        }
         if (post.getStatus() == PostStatus.DRAFT) {
             post.publish(
                     form.getTitle(),
@@ -120,12 +117,9 @@ public class TimelineService {
 
     @Transactional
     public void deletePost(Long userId, Long meetingId, Long postId) {
-        MeetingMember member = meetingService.getMembership(userId, meetingId);
+        meetingService.getMembership(userId, meetingId);
         TimelinePost post = timelinePostRepository.findByPostIdAndMeetingMeetingId(postId, meetingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        if (!post.getAuthor().getUserId().equals(userId) && member.getRole() != MeetingRole.OWNER) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
-        }
         List<String> urls = postImageRepository.findAllByPostPostIdOrderBySortOrderAsc(postId)
                 .stream()
                 .map(PostImage::getImageUrl)
@@ -179,15 +173,36 @@ public class TimelineService {
 
     @Transactional
     public TimelinePost createDraftFromCardPayment(CardPayment payment) {
-        TimelinePost post = timelinePostRepository.save(TimelinePost.createDraft(
+        return createDraftPostIfAbsent(
                 payment.getMeeting(),
                 payment.getUserCard().getUser(),
                 payment.getTransactionUniqueNo(),
-                LocalDateTime.now(),
                 payment.getPaymentBalance(),
                 payment.getMerchantName()
-        ));
-        return post;
+        );
+    }
+
+    @Transactional
+    public TimelinePost createDraftFromMerchantTransfer(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            Long spentAmount,
+            String merchantName,
+            String depositAccountNo
+    ) {
+        MerchantTransferPreset preset = MerchantTransferPresetResolver.resolvePreset(depositAccountNo, merchantName);
+        return createDraftPostIfAbsent(
+                meeting,
+                author,
+                transactionUniqueNo,
+                spentAmount,
+                preset.title(),
+                preset.roadAddress(),
+                preset.address(),
+                preset.latitude(),
+                preset.longitude()
+        );
     }
 
     private void saveImages(TimelinePost post, List<MultipartFile> images) {
@@ -209,6 +224,50 @@ public class TimelineService {
 
     private LocalDateTime parseDateTime(String date, String time) {
         return LocalDate.parse(date).atTime(LocalTime.parse(time));
+    }
+
+    private TimelinePost createDraftPostIfAbsent(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            Long spentAmount,
+            String roadAddress
+    ) {
+        return timelinePostRepository.findByMeetingMeetingIdAndTransactionUniqueNo(meeting.getMeetingId(), transactionUniqueNo)
+                .orElseGet(() -> timelinePostRepository.save(TimelinePost.createDraft(
+                        meeting,
+                        author,
+                        transactionUniqueNo,
+                        LocalDateTime.now(),
+                        spentAmount,
+                        roadAddress
+                )));
+    }
+
+    private TimelinePost createDraftPostIfAbsent(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            Long spentAmount,
+            String title,
+            String roadAddress,
+            String address,
+            Double latitude,
+            Double longitude
+    ) {
+        return timelinePostRepository.findByMeetingMeetingIdAndTransactionUniqueNo(meeting.getMeetingId(), transactionUniqueNo)
+                .orElseGet(() -> timelinePostRepository.save(TimelinePost.createDraft(
+                        meeting,
+                        author,
+                        transactionUniqueNo,
+                        LocalDateTime.now(),
+                        spentAmount,
+                        title,
+                        roadAddress,
+                        address,
+                        latitude,
+                        longitude
+                )));
     }
 
     private Set<String> normalizeHashtags(List<String> hashtags) {

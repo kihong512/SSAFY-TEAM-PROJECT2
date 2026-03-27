@@ -150,6 +150,7 @@ public class FeeService {
         String depositAccountNo = depositAccount.getAccountNo();
         String depositBankCode = depositAccount.getBankCode();
         Long totalAmount = memberFee.getAmount() + memberFee.getInterestAmount();
+        String memberName = memberFee.getMeetingMember().getUser().getName();
         // -----------------------------------------------------------------------
 
         // 3. 중복 처리 방지를 위한 상태 선점 (PENDING -> PROCESSING)
@@ -169,7 +170,7 @@ public class FeeService {
                     depositBankCode,
                     depositAccountNo,
                     totalAmount,
-                    "정산 납부: " + meetingTitle);
+                    "정산납부: " + meetingTitle + "(" + memberName + ")");
             log.info("SSAFY 이체 성공: transactionUniqueNo={}", transferResult.transactionUniqueNo());
         } catch (Exception e) {
             log.error("SSAFY 이체 실패: {}", e.getMessage());

@@ -470,6 +470,30 @@
 .timeline-item {
     display: flex;
     min-height: 100px;
+    scroll-margin-top: 120px;
+}
+
+.timeline-item-linked .timeline-card {
+    border-color: #E2886E;
+    box-shadow: 0 0 0 3px rgba(226, 136, 110, 0.18), 0 16px 36px rgba(226, 136, 110, 0.16);
+    animation: timeline-item-linked-pulse 2.6s ease-out;
+}
+
+@keyframes timeline-item-linked-pulse {
+    0% {
+        transform: translateY(-4px);
+        box-shadow: 0 0 0 0 rgba(226, 136, 110, 0.3), 0 18px 38px rgba(226, 136, 110, 0.2);
+    }
+
+    45% {
+        transform: translateY(0);
+        box-shadow: 0 0 0 8px rgba(226, 136, 110, 0.08), 0 16px 36px rgba(226, 136, 110, 0.16);
+    }
+
+    100% {
+        transform: translateY(0);
+        box-shadow: 0 0 0 3px rgba(226, 136, 110, 0.18), 0 16px 36px rgba(226, 136, 110, 0.16);
+    }
 }
 
 .timeline-line-container {

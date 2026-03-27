@@ -530,7 +530,7 @@ const BillingStatusPage = () => {
                                                             <div className="billing-charge-member-main">
                                                                 <p className="billing-charge-member-name">
                                                                     {fee.userName}
-                                                                    {fee.memberId === user?.userId && (
+                                                                    {user?.userId && (String(fee.memberId) === String(user?.userId) || String(fee.userId) === String(user?.userId)) && (
                                                                         <span className="me-badge" style={{
                                                                             marginLeft: '6px',
                                                                             fontSize: '0.65rem',
@@ -547,7 +547,7 @@ const BillingStatusPage = () => {
                                                                 </p>
                                                             </div>
                                                             <div className="billing-charge-member-actions">
-                                                                {fee.status !== 'COMPLETED' && fee.memberId === user?.userId ? (
+                                                                {fee.status !== 'COMPLETED' && user?.userId && (String(fee.memberId) === String(user?.userId) || String(fee.userId) === String(user?.userId)) ? (
                                                                     <Button
                                                                         type="button"
                                                                         size="sm"

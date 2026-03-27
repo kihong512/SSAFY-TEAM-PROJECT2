@@ -46,7 +46,7 @@ public class CardPaymentEventListener {
                     "MOIM_PAID",
                     "모임 결제 완료",
                     payment.getMerchantName() + " 결제가 완료되었습니다.",
-                    "/meeting/" + payment.getMeeting().getMeetingId() + "/payment"
+                    "/groups/" + payment.getMeeting().getMeetingId() + "/expenses"
             );
         } catch (Exception e) {
             log.error("카드 결제 후처리 중 오류가 발생했습니다. paymentId={}", event.paymentId(), e);

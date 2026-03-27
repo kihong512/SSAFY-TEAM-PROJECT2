@@ -125,15 +125,21 @@ function buildExpenseGroups(transactions) {
 
     transactions.forEach((transaction, index) => {
         const dateKey = toMonthDayLabel(transaction.transactionDate);
+        const displayName = transaction.merchantName || transaction.transactionSummary || '지출 내역';
+        const detailText = transaction.merchantName && transaction.transactionSummary !== transaction.merchantName
+            ? transaction.transactionSummary
+            : transaction.merchantName || transaction.transactionSummary || '';
         const item = {
             id: `${transaction.transactionDate || 'date'}-${transaction.transactionTime || 'time'}-${index}`,
             category: getCategoryName(transaction),
-            name: transaction.transactionSummary || transaction.merchantName || '지출 내역',
+            name: displayName,
             time: (transaction.transactionTime || '--:--').slice(0, 5),
             amount: formatNumber(transaction.transactionBalance || 0),
             balance: formatNumber(transaction.transactionAfterBalance || 0),
             isDeposit: isDepositTransaction(transaction.transactionType),
-            detail: transaction.transactionSummary || transaction.merchantName || '',
+            detail: detailText,
+            transactionUniqueNo: transaction.transactionUniqueNo || '',
+            timelineStatus: transaction.timelineStatus || '',
         };
 
         if (!grouped.has(dateKey)) {
@@ -144,6 +150,17 @@ function buildExpenseGroups(transactions) {
     });
 
     return Array.from(grouped.entries()).map(([date, items]) => ({ date, items }));
+}
+
+function buildTimelinePath(groupId, transactionUniqueNo) {
+    const params = new URLSearchParams();
+    params.set('groupId', String(groupId));
+
+    if (transactionUniqueNo) {
+        params.set('transactionUniqueNo', transactionUniqueNo);
+    }
+
+    return `/timeline?${params.toString()}`;
 }
 
 const ExpenseHistoryPage = () => {
@@ -697,9 +714,9 @@ const ExpenseHistoryPage = () => {
                                         {!item.isDeposit && (
                                             <div
                                                 className="sub-row"
-                                                onClick={() => navigate(`/timeline?groupId=${id}`)}
+                                                onClick={() => navigate(buildTimelinePath(id, item.transactionUniqueNo))}
                                             >
-                                                <div className="sub-info">
+                                                <div className={`sub-info ${item.timelineStatus === 'PUBLISHED' ? 'sub-info-published' : 'sub-info-draft'}`}>
                                                     타임라인 새기러가기
                                                     <span className="action-arrow-wrap">
                                                         <ChevronRight size={12} color="#666" />

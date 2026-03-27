@@ -9,10 +9,13 @@ import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
+import com.backend.domain.account.support.MerchantTransferPresetResolver;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.repository.MeetingRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
+import com.backend.domain.timeline.entity.TimelinePost;
+import com.backend.domain.timeline.repository.TimelinePostRepository;
 import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
@@ -28,9 +31,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +45,21 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AccountService {
 
+    private static final String SUPPORTED_MERCHANT_BANK_CODE = "001";
+    private static final Set<String> SUPPORTED_MERCHANT_ACCOUNT_NOS = Set.of(
+            "0019119232780315",
+            "카페", "0010592825080703",
+            "음식점", "0015194330678510",
+            "방탈출", "0016063852355059"
+    );
+
+    private static final Set<String> SUPPORTED_MERCHANT_TRANSFER_ACCOUNT_NOS = Set.of(
+            "0019119232780315",
+            "0010592825080703",
+            "0015194330678510",
+            "0016063852355059"
+    );
+
     private final AccountRepository accountRepository;
     private final AccountTransactionRepository accountTransactionRepository;
     private final AccountTransactionService accountTransactionService;
@@ -46,9 +67,11 @@ public class AccountService {
     private final MeetingRepository meetingRepository;
     private final MeetingService meetingService;
     private final NotificationService notificationService;
+    private final TimelinePostRepository timelinePostRepository;
     private final SsafyApiClient ssafyApiClient;
     private final SsafyProperties ssafyProperties;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional(readOnly = true)
     public List<AccountItem> getMyAccounts(Long userId) {
@@ -82,32 +105,42 @@ public class AccountService {
                 .toList();
     }
 
-
+    @Transactional
     public void transfer(Long userId, Long accountId, TransferRequest request) {
-        getOwnedAccount(userId, accountId);
+        Account ownedAccount = getOwnedAccount(userId, accountId);
+        TransferRequest normalizedRequest = new TransferRequest(
+                request.depositBankCode(),
+                request.depositAccountNo(),
+                request.transactionBalance(),
+                ownedAccount.getAccountNo(),
+                request.transactionSummary(),
+                request.merchantName(),
+                request.categoryName()
+        );
         User user = userQueryService.getByIdOrThrow(userId);
         SsafyApiClient.TransferResult result = null;
         try {
             result = ssafyApiClient.transfer(
                     user.getUserKey(),
-                    request.withdrawalAccountNo(),
-                    request.depositBankCode(),
-                    request.depositAccountNo(),
-                    request.transactionBalance(),
+                    normalizedRequest.withdrawalAccountNo(),
+                    normalizedRequest.depositBankCode(),
+                    normalizedRequest.depositAccountNo(),
+                    normalizedRequest.transactionBalance(),
                     "송금"
             );
-            Long depositUserId = accountTransactionService.saveTransferResult(accountId, request, result, user.getName());
-
-            notificationService.send(userId, "REMITTANCE", "송금 완료", request.depositAccountNo() + " 계좌로 송금이 완료되었습니다.", "/account/transfer");
+            Long depositUserId = accountTransactionService.saveTransferResult(accountId, normalizedRequest, result, user.getName());
+            Optional<Meeting> merchantTransferMeeting = findMerchantTransferMeeting(ownedAccount, normalizedRequest, result);
+            publishMerchantTransferTimelineEvent(ownedAccount, userId, normalizedRequest, result, merchantTransferMeeting);
+            sendTransferCompletionNotification(userId, normalizedRequest, merchantTransferMeeting);
             if (depositUserId != null) {
                 notificationService.send(depositUserId, "REMITTANCE", "입금 알림",
-                        request.withdrawalAccountNo() + " 계좌에서 " + request.transactionBalance() + "원이 입금되었습니다.", "/account");
+                        normalizedRequest.withdrawalAccountNo() + " 계좌에서 " + normalizedRequest.transactionBalance() + "원이 입금되었습니다.", "/account");
             }
         } catch (SsafyApiException e) {
             if ("TIMEOUT".equalsIgnoreCase(e.getCode())) {
                 accountTransactionService.savePendingTransaction(
                         "TRANSFER",
-                        safeJson(new RecoveryPayloads.TransferRecoveryRequest(accountId, request))
+                        safeJson(new RecoveryPayloads.TransferRecoveryRequest(accountId, normalizedRequest))
                 );
             }
             throw mapSsafyException(e);
@@ -115,7 +148,7 @@ public class AccountService {
             accountTransactionService.saveFailedTransaction(
                     "TRANSFER",
                     safeJson(result),
-                    safeJson(new RecoveryPayloads.TransferRecoveryRequest(accountId, request)),
+                    safeJson(new RecoveryPayloads.TransferRecoveryRequest(accountId, normalizedRequest)),
                     e.getMessage()
             );
             throw new BusinessException(ErrorCode.LOCAL_SAVE_FAILED, "외부 거래 성공 후 로컬 저장에 실패했습니다.");
@@ -129,11 +162,22 @@ public class AccountService {
         if (meetingAccount == null) {
             throw new BusinessException(ErrorCode.MEETING_ACCOUNT_REQUIRED);
         }
-        return accountTransactionRepository.findByAccountAndYearMonth(meetingAccount, year + month)
+        List<AccountTransaction> transactions = accountTransactionRepository.findByAccountAndYearMonth(meetingAccount, year + month)
                 .stream()
                 .filter(transaction -> transactionType == null || transactionType.equals(transaction.getTransactionType()))
                 .filter(transaction -> category == null || category.equals(transaction.getCategoryName()))
-                .map(TransactionItem::from)
+                .toList();
+
+        Map<String, String> timelineStatusByTransactionUniqueNo = getTimelineStatusByTransactionUniqueNo(
+                meetingId,
+                transactions
+        );
+
+        return transactions.stream()
+                .map(transaction -> TransactionItem.from(
+                        transaction,
+                        timelineStatusByTransactionUniqueNo.get(transaction.getTransactionUniqueNo())
+                ))
                 .toList();
     }
 
@@ -228,12 +272,131 @@ public class AccountService {
         return new BusinessException(ErrorCode.SSAFY_API_ERROR, exception.getMessage());
     }
 
+    private Optional<Meeting> findMerchantTransferMeeting(
+            Account ownedAccount,
+            TransferRequest request,
+            SsafyApiClient.TransferResult result
+    ) {
+        if (!isSupportedMerchantTransfer(request) || result == null) {
+            return Optional.empty();
+        }
+
+        return meetingRepository.findByMeetingAccountAccountIdAndStatus(ownedAccount.getAccountId(), "ACTIVE");
+    }
+
+    private void publishMerchantTransferTimelineEvent(
+            Account ownedAccount,
+            Long userId,
+            TransferRequest request,
+            SsafyApiClient.TransferResult result,
+            Optional<Meeting> merchantTransferMeeting
+    ) {
+        if (!isSupportedMerchantTransfer(request) || result == null) {
+            return;
+        }
+
+        merchantTransferMeeting
+                .ifPresentOrElse(meeting -> {
+                    log.info(
+                            "상점 결제 타임라인 초안 생성을 요청합니다. meetingId={}, accountId={}, transactionUniqueNo={}, merchantName={}",
+                            meeting.getMeetingId(),
+                            meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountId() : null,
+                            result.transactionUniqueNo(),
+                            request.merchantName()
+                    );
+                    applicationEventPublisher.publishEvent(new MerchantTransferCompletedEvent(
+                            meeting.getMeetingId(),
+                            userId,
+                            result.transactionUniqueNo(),
+                            request.transactionBalance(),
+                            request.merchantName(),
+                            request.depositAccountNo()
+                    ));
+                }, () -> log.warn(
+                        "상점 결제 타임라인 초안을 생성하지 못했습니다. 모임 공용 계좌 연결을 찾지 못했습니다. accountId={}, accountNo={}, depositAccountNo={}",
+                        ownedAccount.getAccountId(),
+                        ownedAccount.getAccountNo(),
+                        request.depositAccountNo()
+                ));
+    }
+
+    private void sendTransferCompletionNotification(
+            Long userId,
+            TransferRequest request,
+            Optional<Meeting> merchantTransferMeeting
+    ) {
+        if (isSupportedMerchantTransfer(request)) {
+            String targetUrl = merchantTransferMeeting
+                    .map(meeting -> "/groups/" + meeting.getMeetingId() + "/expenses")
+                    .orElse("/groups/none/expenses");
+            String merchantName = MerchantTransferPresetResolver.resolveTitle(
+                    request.depositAccountNo(),
+                    request.merchantName()
+            );
+
+            notificationService.send(
+                    userId,
+                    "MERCHANT_PAYMENT",
+                    "결제 완료",
+                    merchantName + " 결제가 완료되었습니다.",
+                    targetUrl
+            );
+            return;
+        }
+
+        notificationService.send(
+                userId,
+                "REMITTANCE",
+                "송금 완료",
+                request.depositAccountNo() + " 계좌로 송금이 완료되었습니다.",
+                "/account/transfer"
+        );
+    }
+
+    private boolean isSupportedMerchantTransfer(TransferRequest request) {
+        if (request == null) {
+            return false;
+        }
+        if (request.merchantName() == null || request.merchantName().isBlank()) {
+            return false;
+        }
+        if (request.categoryName() == null || request.categoryName().isBlank()) {
+            return false;
+        }
+        if (request.transactionSummary() == null || request.transactionSummary().isBlank()) {
+            return false;
+        }
+
+        return SUPPORTED_MERCHANT_BANK_CODE.equals(request.depositBankCode())
+                && SUPPORTED_MERCHANT_TRANSFER_ACCOUNT_NOS.contains(request.depositAccountNo());
+    }
+
     private String safeJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
         } catch (JsonProcessingException e) {
             return "{}";
         }
+    }
+
+    private Map<String, String> getTimelineStatusByTransactionUniqueNo(Long meetingId, List<AccountTransaction> transactions) {
+        List<String> transactionUniqueNos = transactions.stream()
+                .map(AccountTransaction::getTransactionUniqueNo)
+                .filter(transactionUniqueNo -> transactionUniqueNo != null && !transactionUniqueNo.isBlank())
+                .distinct()
+                .toList();
+
+        if (transactionUniqueNos.isEmpty()) {
+            return Map.of();
+        }
+
+        return timelinePostRepository.findAllByMeetingMeetingIdAndTransactionUniqueNoIn(meetingId, transactionUniqueNos)
+                .stream()
+                .collect(Collectors.toMap(
+                        TimelinePost::getTransactionUniqueNo,
+                        timelinePost -> timelinePost.getStatus().name(),
+                        (currentStatus, nextStatus) -> currentStatus
+                ));
     }
 
 }

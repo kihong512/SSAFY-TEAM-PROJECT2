@@ -41,6 +41,13 @@ public class NotificationService {
     }
 
     @Transactional
+    public void delete(Long userId, Long notificationId) {
+        Notification notification = notificationRepository.findByNotificationIdAndUserUserId(notificationId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND));
+        notificationRepository.delete(notification);
+    }
+
+    @Transactional
     public void send(Long userId, String type, String title, String body, String targetUrl) {
         User user = userQueryService.getByIdOrThrow(userId);
         notificationRepository.save(Notification.create(user, type, title, body, targetUrl));

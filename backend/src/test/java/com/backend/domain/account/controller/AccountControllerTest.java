@@ -52,27 +52,27 @@ class AccountControllerTest {
     private JpaMetamodelMappingContext jpaMetamodelMappingContext;
 
     @Test
-    void 이체_성공응답은_message를_포함한다() throws Exception {
-        // 준비: 이체 요청 DTO를 만든다.
-        TransferRequest request = new TransferRequest("088", "9988776655443322", 50_000L, "1111222233334444");
+    void 이체_성공_응답은_message를_포함한다() throws Exception {
+        TransferRequest request = new TransferRequest(
+                "088",
+                "9988776655443322",
+                50_000L,
+                "1111222233334444",
+                null,
+                null,
+                null
+        );
 
-        // 실행: 인증된 사용자가 이체를 요청한다.
         mockMvc.perform(authenticatedJsonPost("/api/v1/accounts/{accountId}/transfer", () -> objectMapper, request, 10L))
-                // 검증: 성공 응답과 message가 내려와야 한다.
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("이체가 완료되었습니다."));
     }
 
     @Test
-    void 인증되지_않은_내계좌조회는_401을_반환한다() throws Exception {
-        // 준비: 인증 실패만 검증한다.
-
-        // 실행: 인증 없이 내 계좌 목록을 조회한다.
+    void 인증하지_않은_사용자에게는_401을_반환한다() throws Exception {
         mockMvc.perform(get("/api/v1/accounts/me"))
-                // 검증: 공통 인증 에러가 반환되어야 한다.
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("AUTH_001"));
     }
-
 }

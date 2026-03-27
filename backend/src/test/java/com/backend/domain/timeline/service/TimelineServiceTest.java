@@ -132,23 +132,88 @@ class TimelineServiceTest {
     }
 
     @Test
-    void 작성자가_아닌_일반멤버는_게시물을_수정할수없다() {
-        // 준비: 게시물 작성자와 수정 요청 사용자를 다르게 둔다.
+    void 같은_모임의_일반멤버도_타인의_게시물을_수정할수있다() {
+        // 준비: 게시물 작성자와 수정 요청 사용자를 다르게 두되 같은 모임 ACTIVE 멤버로 둔다.
         User author = DomainFixtures.user(1L);
-        User anotherUser = DomainFixtures.user(2L);
+        User editor = DomainFixtures.user(2L);
         Meeting meeting = DomainFixtures.meeting(100L, null);
-        MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, anotherUser, MeetingRole.MEMBER);
+        MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, editor, MeetingRole.MEMBER);
         TimelinePost post = DomainFixtures.publishedPost(300L, meeting, author);
         PostForm form = postForm("수정 제목", "수정 내용");
 
         when(meetingService.getMembership(2L, 100L)).thenReturn(membership);
         when(timelinePostRepository.findByPostIdAndMeetingMeetingId(300L, 100L)).thenReturn(Optional.of(post));
 
-        // 실행 + 검증: 일반 멤버는 타인의 게시물을 수정할 수 없어야 한다.
+        // 실행: 같은 모임 멤버가 타인의 게시물을 수정한다.
+        timelineService.updatePost(2L, 100L, 300L, form);
+
+        // 검증: 게시물 내용이 요청값으로 반영되어야 한다.
+        assertThat(post.getTitle()).isEqualTo("수정 제목");
+        assertThat(post.getContent()).isEqualTo("수정 내용");
+    }
+
+    @Test
+    void 같은_모임의_일반멤버도_타인의_게시물을_삭제할수있다() {
+        // 준비: 삭제 요청 사용자를 같은 모임 ACTIVE 멤버로 둔다.
+        User author = DomainFixtures.user(1L);
+        User deleter = DomainFixtures.user(2L);
+        Meeting meeting = DomainFixtures.meeting(100L, null);
+        MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, deleter, MeetingRole.MEMBER);
+        TimelinePost post = DomainFixtures.publishedPost(300L, meeting, author);
+
+        when(meetingService.getMembership(2L, 100L)).thenReturn(membership);
+        when(timelinePostRepository.findByPostIdAndMeetingMeetingId(300L, 100L)).thenReturn(Optional.of(post));
+        when(postImageRepository.findAllByPostPostIdOrderBySortOrderAsc(300L))
+                .thenReturn(List.of(PostImage.create(post, "/api/v1/images/100/300/old.jpg", 0)));
+        when(timelineCommentRepository.findAllByPostPostIdOrderByCreatedAtAsc(300L)).thenReturn(List.of());
+
+        // 실행: 같은 모임 멤버가 타인의 게시물을 삭제한다.
+        timelineService.deletePost(2L, 100L, 300L);
+
+        // 검증: 이미지와 댓글 정리 후 게시물이 삭제되어야 한다.
+        verify(imageStorageService).deleteAll(List.of("/api/v1/images/100/300/old.jpg"));
+        verify(postImageRepository).deleteAllByPostPostId(300L);
+        verify(timelinePostRepository).delete(post);
+    }
+
+    @Test
+    void 모임_비멤버는_타임라인_게시물을_수정할수없다() {
+        // 준비: 권한 확인 단계에서 비멤버 예외가 발생하도록 둔다.
+        PostForm form = postForm("수정 제목", "수정 내용");
+
+        when(meetingService.getMembership(2L, 100L))
+                .thenThrow(new BusinessException(ErrorCode.NOT_MEETING_MEMBER));
+
+        // 실행 + 검증: ACTIVE 멤버가 아니면 수정할 수 없어야 한다.
         assertThatThrownBy(() -> timelineService.updatePost(2L, 100L, 300L, form))
                 .isInstanceOf(BusinessException.class)
                 .extracting(exception -> ((BusinessException) exception).getErrorCode())
-                .isEqualTo(ErrorCode.FORBIDDEN);
+                .isEqualTo(ErrorCode.NOT_MEETING_MEMBER);
+    }
+
+    @Test
+    void 상점_결제_초안은_하드코딩된_장소_정보로_생성된다() {
+        User author = DomainFixtures.user(1L);
+        Meeting meeting = DomainFixtures.meeting(100L, null);
+
+        when(timelinePostRepository.findByMeetingMeetingIdAndTransactionUniqueNo(100L, "TX-CGV"))
+                .thenReturn(Optional.empty());
+        when(timelinePostRepository.save(any(TimelinePost.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TimelinePost draftPost = timelineService.createDraftFromMerchantTransfer(
+                meeting,
+                author,
+                "TX-CGV",
+                15_000L,
+                "CGV",
+                "0019119232780315"
+        );
+
+        assertThat(draftPost.getTitle()).isEqualTo("\u0043\u0047\u0056\u0020\uB300\uC804\uD0C4\uBC29");
+        assertThat(draftPost.getRoadAddress()).isEqualTo("\uB300\uC804\u0020\uC11C\uAD6C\u0020\uBB38\uC815\uB85C\u0020\u0038\u0035");
+        assertThat(draftPost.getAddress()).isEqualTo("\uB300\uC804\u0020\uC11C\uAD6C\u0020\uBB38\uC815\uB85C\u0020\u0038\u0035");
+        assertThat(draftPost.getLatitude()).isEqualTo(36.3470384080283);
+        assertThat(draftPost.getLongitude()).isEqualTo(127.388833434095);
     }
 
     private PostForm postForm(String title, String content) {

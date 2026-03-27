@@ -4,19 +4,14 @@ import { AuthApiError, authApi, isAuthDevBypassEnabled } from './authApi';
 import { AuthContext } from './authContextValue';
 import { AUTH_STATUS } from './authStatus';
 
-function isPublicBootstrapPath(pathname) {
-    return (
-        pathname === '/login' ||
-        pathname === '/onboarding' ||
-        pathname === '/auth/callback' ||
-        pathname.startsWith('/mfa/')
-    );
+function shouldSkipInitialBootstrap(pathname) {
+    return pathname === '/auth/callback';
 }
 
 export function AuthProvider({ children }) {
     const location = useLocation();
-    const skipInitialRefreshRef = useRef(location.pathname === '/auth/callback');
-    const allowInitialRefreshRef = useRef(!isPublicBootstrapPath(location.pathname));
+    const skipInitialRefreshRef = useRef(shouldSkipInitialBootstrap(location.pathname));
+    const allowInitialRefreshRef = useRef(!shouldSkipInitialBootstrap(location.pathname));
     const [status, setStatus] = useState(AUTH_STATUS.LOADING);
     const [user, setUser] = useState(null);
     const [mfaChallenge, setMfaChallenge] = useState(null);

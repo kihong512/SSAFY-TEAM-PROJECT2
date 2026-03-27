@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, CalendarDays, MapPin, RotateCcw, Search } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getTimelinePosts } from '../api/timeline';
+import BottomNav from '../components/layout/BottomNav';
 import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
 import { formatMoney } from '../lib/formatters';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import { determineMobileMarkerDetailsPlacement } from '../lib/timelineMapPlacement';
+import { shouldZoomOutForCenteredMarkers } from '../lib/timelineMapViewport';
 import {
     filterTimelineEntries,
     getShortTimelineAddress,
@@ -22,6 +24,19 @@ const DEFAULT_CENTER = {
 };
 
 const MOBILE_FILTER_BREAKPOINT = 640;
+const BOTTOM_NAV_BREAKPOINT = 768;
+const MOBILE_BOTTOM_NAV_ESTIMATED_HEIGHT = 70;
+const MOBILE_BOTTOM_NAV_PANEL_GAP = 0;
+const MOBILE_MAP_VIEWPORT_SIDE_PADDING = 24;
+const MOBILE_MAP_VIEWPORT_TOP_PADDING = 16;
+const MOBILE_MAP_VIEWPORT_BOTTOM_PADDING = 16;
+const MOBILE_MAP_VIEWPORT_RELAX_PADDING = 36;
+const DESKTOP_MAP_VIEWPORT_PADDING = {
+    top: 140,
+    right: 72,
+    bottom: 72,
+    left: 72,
+};
 const MOBILE_SHEET_COLLAPSED_HEIGHT = 56;
 const MOBILE_SHEET_DEFAULT_TARGET_HEIGHT = 360;
 const MOBILE_SHEET_TOP_GAP = 12;
@@ -499,6 +514,92 @@ function getSheetSnapForHeight(height, snapHeights) {
     return 'default';
 }
 
+function getMapViewportInsets({
+    isMobileViewport,
+    toolbarBottom,
+    activeSheetHeight,
+    reservedBottomNavHeight,
+}) {
+    if (!isMobileViewport) {
+        return {
+            ...DESKTOP_MAP_VIEWPORT_PADDING,
+            bottom: Math.max(
+                DESKTOP_MAP_VIEWPORT_PADDING.bottom,
+                reservedBottomNavHeight + MOBILE_MAP_VIEWPORT_BOTTOM_PADDING,
+            ),
+            shouldAdjustCenter: false,
+        };
+    }
+
+    return {
+        top: Math.max(
+            DESKTOP_MAP_VIEWPORT_PADDING.bottom,
+            Math.round(toolbarBottom + MOBILE_MAP_VIEWPORT_TOP_PADDING),
+        ),
+        right: MOBILE_MAP_VIEWPORT_SIDE_PADDING,
+        bottom: Math.max(
+            DESKTOP_MAP_VIEWPORT_PADDING.bottom,
+            Math.round(
+                (activeSheetHeight ?? MOBILE_SHEET_COLLAPSED_HEIGHT)
+                + reservedBottomNavHeight
+                + MOBILE_MAP_VIEWPORT_BOTTOM_PADDING,
+            ),
+        ),
+        left: MOBILE_MAP_VIEWPORT_SIDE_PADDING,
+        shouldAdjustCenter: true,
+    };
+}
+
+function getAdjustedMapCenterPosition({
+    map,
+    kakaoMaps,
+    position,
+    viewportInsets,
+}) {
+    if (!map || !position) {
+        return position;
+    }
+
+    if (!viewportInsets?.shouldAdjustCenter) {
+        return position;
+    }
+
+    const offsetX = Math.round(((viewportInsets?.left ?? 0) - (viewportInsets?.right ?? 0)) / 2);
+    const offsetY = Math.round(((viewportInsets?.bottom ?? 0) - (viewportInsets?.top ?? 0)) / 2);
+
+    if (!offsetX && !offsetY) {
+        return position;
+    }
+
+    const projection = map.getProjection?.();
+    const pointFromCoords =
+        projection?.containerPointFromCoords?.bind(projection)
+        ?? projection?.pointFromCoords?.bind(projection);
+    const coordsFromPoint =
+        projection?.coordsFromContainerPoint?.bind(projection)
+        ?? projection?.coordsFromPoint?.bind(projection);
+
+    if (!pointFromCoords || !coordsFromPoint) {
+        return position;
+    }
+
+    const currentPoint = pointFromCoords(position);
+
+    if (!Number.isFinite(currentPoint?.x) || !Number.isFinite(currentPoint?.y)) {
+        return position;
+    }
+
+    const nextPoint =
+        typeof kakaoMaps?.Point === 'function'
+            ? new kakaoMaps.Point(currentPoint.x + offsetX, currentPoint.y + offsetY)
+            : {
+                x: currentPoint.x + offsetX,
+                y: currentPoint.y + offsetY,
+            };
+
+    return coordsFromPoint(nextPoint) ?? position;
+}
+
 const TimelineMapPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -543,9 +644,13 @@ const TimelineMapPage = () => {
     const [isMobileViewport, setIsMobileViewport] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth <= MOBILE_FILTER_BREAKPOINT : false,
     );
+    const [isBottomNavViewport, setIsBottomNavViewport] = useState(() =>
+        typeof window !== 'undefined' ? window.innerWidth < BOTTOM_NAV_BREAKPOINT : false,
+    );
     const [viewportHeight, setViewportHeight] = useState(() =>
         typeof window !== 'undefined' ? window.innerHeight : 0,
     );
+    const [bottomNavHeight, setBottomNavHeight] = useState(0);
     const [toolbarBottom, setToolbarBottom] = useState(0);
     const [sheetSnap, setSheetSnap] = useState('default');
     const [dragHeightPx, setDragHeightPx] = useState(null);
@@ -629,9 +734,15 @@ const TimelineMapPage = () => {
         [rawEndDate, rawStartDate],
     );
     const showRoute = searchParams.get('route') !== 'off';
+    const reservedBottomNavHeight = isBottomNavViewport
+        ? bottomNavHeight || MOBILE_BOTTOM_NAV_ESTIMATED_HEIGHT
+        : 0;
+    const bottomNavPanelOffset = reservedBottomNavHeight > 0
+        ? reservedBottomNavHeight + MOBILE_BOTTOM_NAV_PANEL_GAP
+        : 0;
     const maxSheetHeight = Math.max(
         MOBILE_SHEET_COLLAPSED_HEIGHT,
-        viewportHeight - toolbarBottom - MOBILE_SHEET_TOP_GAP,
+        viewportHeight - toolbarBottom - MOBILE_SHEET_TOP_GAP - bottomNavPanelOffset,
     );
     const defaultSheetHeight = Math.min(
         maxSheetHeight,
@@ -659,6 +770,16 @@ const TimelineMapPage = () => {
     const activeSheetHeight = isMobileViewport
         ? effectiveDragHeight ?? sheetHeights[normalizedSheetSnap]
         : undefined;
+    const mapViewportInsets = useMemo(
+        () =>
+            getMapViewportInsets({
+                isMobileViewport,
+                toolbarBottom,
+                activeSheetHeight,
+                reservedBottomNavHeight,
+            }),
+        [activeSheetHeight, isMobileViewport, reservedBottomNavHeight, toolbarBottom],
+    );
     const isFilterPanelCollapsed = normalizedSheetSnap === 'collapsed';
     const isFilterPanelExpanded = normalizedSheetSnap === 'expanded';
     const backButtonLabel = location.state?.backLabel || '타임라인';
@@ -724,7 +845,9 @@ const TimelineMapPage = () => {
 
         const handleResize = () => {
             const isMobile = window.innerWidth <= MOBILE_FILTER_BREAKPOINT;
+            const hasBottomNav = window.innerWidth < BOTTOM_NAV_BREAKPOINT;
             setIsMobileViewport(isMobile);
+            setIsBottomNavViewport(hasBottomNav);
             setViewportHeight(window.innerHeight);
 
             if (!isMobile) {
@@ -739,6 +862,45 @@ const TimelineMapPage = () => {
 
         return () => {
             window.removeEventListener('resize', handleResize);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (typeof document === 'undefined' || typeof window === 'undefined') {
+            return undefined;
+        }
+
+        const updateBottomNavHeight = () => {
+            const navElement = document.querySelector('.bottom-nav');
+
+            if (!(navElement instanceof HTMLElement)) {
+                setBottomNavHeight(0);
+                return;
+            }
+
+            setBottomNavHeight(navElement.getBoundingClientRect().height);
+        };
+
+        updateBottomNavHeight();
+        window.addEventListener('resize', updateBottomNavHeight);
+
+        const navElement = document.querySelector('.bottom-nav');
+
+        if (typeof ResizeObserver === 'undefined' || !(navElement instanceof HTMLElement)) {
+            return () => {
+                window.removeEventListener('resize', updateBottomNavHeight);
+            };
+        }
+
+        const observer = new ResizeObserver(() => {
+            updateBottomNavHeight();
+        });
+
+        observer.observe(navElement);
+
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', updateBottomNavHeight);
         };
     }, []);
 
@@ -970,7 +1132,14 @@ const TimelineMapPage = () => {
             : false;
 
         if ((allTargetSinglesVisible && hasReachedTargetLevel) || mapInstance.getLevel() <= 1) {
-            mapInstance.setCenter(targetPosition);
+            mapInstance.setCenter(
+                getAdjustedMapCenterPosition({
+                    map: mapInstance,
+                    kakaoMaps: kakaoMapsApi,
+                    position: targetPosition,
+                    viewportInsets: mapViewportInsets,
+                }),
+            );
 
             const frameId = window.requestAnimationFrame(() => {
                 setPendingClusterZoom(null);
@@ -982,7 +1151,14 @@ const TimelineMapPage = () => {
         }
 
         if (allTargetSinglesVisible && !hasTargetLevel) {
-            mapInstance.setCenter(targetPosition);
+            mapInstance.setCenter(
+                getAdjustedMapCenterPosition({
+                    map: mapInstance,
+                    kakaoMaps: kakaoMapsApi,
+                    position: targetPosition,
+                    viewportInsets: mapViewportInsets,
+                }),
+            );
 
             const frameId = window.requestAnimationFrame(() => {
                 setPendingClusterZoom(null);
@@ -997,10 +1173,17 @@ const TimelineMapPage = () => {
             ? Math.max(mapInstance.getLevel() - 1, pendingClusterZoom.targetLevel)
             : Math.max(mapInstance.getLevel() - 1, 1);
 
-        mapInstance.setCenter(targetPosition);
+        mapInstance.setCenter(
+            getAdjustedMapCenterPosition({
+                map: mapInstance,
+                kakaoMaps: kakaoMapsApi,
+                position: targetPosition,
+                viewportInsets: mapViewportInsets,
+            }),
+        );
         mapInstance.setLevel(nextLevel);
         return undefined;
-    }, [isMapReady, kakaoMapsApi, mapInstance, pendingClusterZoom, renderedGroups, visibleEntries]);
+    }, [isMapReady, kakaoMapsApi, mapInstance, mapViewportInsets, pendingClusterZoom, renderedGroups, visibleEntries]);
 
     useEffect(() => {
         if (!isMapReady || !mapInstance || !kakaoMapsApi) {
@@ -1009,9 +1192,15 @@ const TimelineMapPage = () => {
 
         mapInstance.relayout();
 
-        const signature = visibleEntries
-            .map((entry) => `${entry.id}:${entry.location.lat}:${entry.location.lng}`)
-            .join('|');
+        const signature = [
+            visibleEntries
+                .map((entry) => `${entry.id}:${entry.location.lat}:${entry.location.lng}`)
+                .join('|'),
+            mapViewportInsets.top,
+            mapViewportInsets.right,
+            mapViewportInsets.bottom,
+            mapViewportInsets.left,
+        ].join('::');
 
         if (signature === lastAutoFitSignatureRef.current) {
             return;
@@ -1021,6 +1210,10 @@ const TimelineMapPage = () => {
 
         // If coming from another page with a specific target, we've already handled it or will handle it separately
         if (location.state?.targetId && location.state?.location) {
+            return;
+        }
+
+        if (activeSelectedEntryId || pendingClusterZoom) {
             return;
         }
 
@@ -1038,16 +1231,61 @@ const TimelineMapPage = () => {
 
         if (visibleEntries.length === 1) {
             mapInstance.setCenter(
-                new kakaoMapsApi.LatLng(
-                    visibleEntries[0].location.lat,
-                    visibleEntries[0].location.lng,
-                ),
+                getAdjustedMapCenterPosition({
+                    map: mapInstance,
+                    kakaoMaps: kakaoMapsApi,
+                    position: new kakaoMapsApi.LatLng(
+                        visibleEntries[0].location.lat,
+                        visibleEntries[0].location.lng,
+                    ),
+                    viewportInsets: mapViewportInsets,
+                }),
             );
             mapInstance.setLevel(4);
         } else {
-            mapInstance.setBounds(bounds, 140, 72, 72, 72);
+            const projection = mapInstance.getProjection?.();
+            const pointFromCoords =
+                projection?.containerPointFromCoords?.bind(projection)
+                ?? projection?.pointFromCoords?.bind(projection);
+            const mapViewportWidth =
+                mapContainerRef.current?.clientWidth
+                || (typeof window !== 'undefined' ? window.innerWidth : 0);
+            const mapViewportHeight =
+                mapContainerRef.current?.clientHeight
+                || (typeof window !== 'undefined' ? window.innerHeight : 0);
+            const projectedPoints = pointFromCoords
+                ? visibleEntries.map((entry) =>
+                    pointFromCoords(
+                        new kakaoMapsApi.LatLng(entry.location.lat, entry.location.lng),
+                    ),
+                )
+                : [];
+            const shouldRelaxViewport =
+                isMobileViewport
+                && shouldZoomOutForCenteredMarkers({
+                    points: projectedPoints,
+                    viewportWidth: mapViewportWidth,
+                    viewportHeight: mapViewportHeight,
+                    viewportInsets: mapViewportInsets,
+                });
+            const boundsInsets = shouldRelaxViewport
+                ? {
+                    top: mapViewportInsets.top + MOBILE_MAP_VIEWPORT_RELAX_PADDING,
+                    right: mapViewportInsets.right + MOBILE_MAP_VIEWPORT_RELAX_PADDING,
+                    bottom: mapViewportInsets.bottom + MOBILE_MAP_VIEWPORT_RELAX_PADDING,
+                    left: mapViewportInsets.left + MOBILE_MAP_VIEWPORT_RELAX_PADDING,
+                }
+                : mapViewportInsets;
+
+            mapInstance.setBounds(
+                bounds,
+                boundsInsets.top,
+                boundsInsets.right,
+                boundsInsets.bottom,
+                boundsInsets.left,
+            );
         }
-    }, [isMapReady, kakaoMapsApi, mapInstance, visibleEntries, location.state]);
+    }, [activeSelectedEntryId, isMapReady, isMobileViewport, kakaoMapsApi, mapInstance, mapViewportInsets, pendingClusterZoom, visibleEntries, location.state]);
 
     // Focus on target if provided via navigation state
     useEffect(() => {
@@ -1062,7 +1300,14 @@ const TimelineMapPage = () => {
             const moveLatLng = new kakaoMapsApi.LatLng(targetLocation.lat, targetLocation.lng);
 
             // Move to target
-            mapInstance.setCenter(moveLatLng);
+            mapInstance.setCenter(
+                getAdjustedMapCenterPosition({
+                    map: mapInstance,
+                    kakaoMaps: kakaoMapsApi,
+                    position: moveLatLng,
+                    viewportInsets: mapViewportInsets,
+                }),
+            );
             mapInstance.setLevel(4);
 
             // Select the entry
@@ -1071,7 +1316,44 @@ const TimelineMapPage = () => {
             // Clear location state to prevent refocusing on re-render/interaction
             // window.history.replaceState({}, document.title); // Optional: if we want to clear the state
         }
-    }, [isMapReady, kakaoMapsApi, mapInstance, location.state]);
+    }, [isMapReady, kakaoMapsApi, mapInstance, location.state, mapViewportInsets]);
+
+    useEffect(() => {
+        if (
+            !isMobileViewport
+            || pendingClusterZoom
+            || !activeSelectedEntryId
+            || !isMapReady
+            || !mapInstance
+            || !kakaoMapsApi
+        ) {
+            return;
+        }
+
+        const activeEntry = visibleEntries.find((entry) => entry.id === activeSelectedEntryId);
+
+        if (!activeEntry || !hasValidLocation(activeEntry)) {
+            return;
+        }
+
+        mapInstance.setCenter(
+            getAdjustedMapCenterPosition({
+                map: mapInstance,
+                kakaoMaps: kakaoMapsApi,
+                position: new kakaoMapsApi.LatLng(activeEntry.location.lat, activeEntry.location.lng),
+                viewportInsets: mapViewportInsets,
+            }),
+        );
+    }, [
+        activeSelectedEntryId,
+        isMobileViewport,
+        isMapReady,
+        kakaoMapsApi,
+        mapInstance,
+        mapViewportInsets,
+        pendingClusterZoom,
+        visibleEntries,
+    ]);
 
     useEffect(() => {
         if (!isMapReady || !mapInstance || !kakaoMapsApi) {
@@ -1408,9 +1690,18 @@ const TimelineMapPage = () => {
         });
     }, [isMobileViewport]);
 
+    const timelineMapRootClassName = `timeline-map-root${isBottomNavViewport ? ' has-bottom-nav' : ''}`;
+    const timelineMapRootStyle = isBottomNavViewport
+        ? { '--timeline-map-bottom-nav-height': `${reservedBottomNavHeight}px` }
+        : undefined;
+
     if (!selectedMeetingId && !isMeetingQueryLoading) {
         return (
-            <div className="timeline-map-root" style={{ background: '#F8F9FA', minHeight: '100vh' }}>
+            <>
+                <div
+                    className={timelineMapRootClassName}
+                    style={{ ...timelineMapRootStyle, background: '#F8F9FA', minHeight: '100vh' }}
+                >
                 <header style={{ 
                     position: 'fixed', 
                     top: 0, 
@@ -1440,10 +1731,14 @@ const TimelineMapPage = () => {
                     flexDirection: 'column', 
                     alignItems: 'center', 
                     justifyContent: 'center', 
-                    padding: '40px 20px', 
+                    padding: reservedBottomNavHeight
+                        ? `40px 20px ${reservedBottomNavHeight + 24}px`
+                        : '40px 20px',
                     textAlign: 'center',
                     marginTop: '80px',
-                    height: 'calc(100vh - 80px)'
+                    height: reservedBottomNavHeight
+                        ? `calc(100vh - 80px - ${reservedBottomNavHeight}px)`
+                        : 'calc(100vh - 80px)',
                 }}>
                     <div style={{ 
                         fontSize: '4rem', 
@@ -1486,12 +1781,15 @@ const TimelineMapPage = () => {
                         새 모임 만들기
                     </button>
                 </div>
-            </div>
+                </div>
+                <BottomNav />
+            </>
         );
     }
 
     return (
-        <div className="timeline-map-root">
+        <>
+            <div className={timelineMapRootClassName} style={timelineMapRootStyle}>
             <div ref={mapContainerRef} className="timeline-map-canvas" />
 
             <div ref={topbarRef} className="timeline-map-topbar">
@@ -1768,7 +2066,9 @@ const TimelineMapPage = () => {
                     </button>
                 </div>
             )}
-        </div>
+            </div>
+            <BottomNav />
+        </>
     );
 };
 

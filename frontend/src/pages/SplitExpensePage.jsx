@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { generateMockMembers } from '../mock/testData';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2, Minus, Plus, AlertCircle, Calendar } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
@@ -15,6 +14,8 @@ import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meeting
 import characterSitting from '../assets/character-sitting.png';
 import charRouletteBlue from '../assets/char-roulette-blue.png';
 import charRoulettePink from '../assets/char-roulette-pink.png';
+import charWin from '../assets/char-win.png';
+import charLose from '../assets/char-lose.png';
 
 const MEMBER_COLORS = ['#FFD1B3', '#FFDFCC', '#FFEBE0', '#FFF8F5', '#FFC4A3', '#FCD5CE'];
 const MEMBER_AVATARS = ['😀', '😎', '🥳', '🤓', '🦁', '🐰', '🐻', '🐱'];
@@ -22,6 +23,7 @@ const MEMBER_AVATARS = ['😀', '😎', '🥳', '🤓', '🦁', '🐰', '🐻', 
 function decorateMembers(rawMembers) {
     return rawMembers.map((member, index) => ({
         id: Number(member.meetingMemberId ?? member.userId),
+        userId: Number(member.userId),
         name: member.userName || member.name || `멤버 ${index + 1}`,
         avatar: member.profileImg || member.profileImageUrl || member.profileEmoji || null,
         color: MEMBER_COLORS[index % MEMBER_COLORS.length],
@@ -29,13 +31,6 @@ function decorateMembers(rawMembers) {
     }));
 }
 
-const MEMBERS = [
-    { id: 1, name: '김민수', avatar: '👨‍💼', color: '#FFD1B3', amount: 18000, desc: '성공할 종결!' },
-    { id: 2, name: '박준서', avatar: '👨‍🎨', color: '#FFDFCC', amount: 12000, desc: '1인 최대 부담' },
-    { id: 3, name: '이서연', avatar: '👩‍🎓', color: '#FFEBE0', amount: 10000, desc: '안정적인 분배' },
-    { id: 4, name: '정다은', avatar: '👱‍♀️', color: '#FFF8F5', amount: 10000, desc: '안정적인 분배' },
-    { id: 5, name: '최민호', avatar: '👨‍💻', color: '#FFC4A3', amount: 10000, desc: '안정적인 분배' },
-];
 
 const SplitExpensePage = () => {
     const { id } = useParams();
@@ -57,25 +52,6 @@ const SplitExpensePage = () => {
     const [errorMessage, setErrorMessage] = useState('');
     const [isLoading, setIsLoading] = useState(true);
 
-    const handleLoadTestData = () => {
-        // Keep all existing real members
-        const realMembers = members.filter(m => m.id < 1000);
-
-        // Ensure the current user is in the real list if not already
-        const currentUserProfile = realMembers.find(m => m.id === user?.userId);
-        let baseList = [...realMembers];
-
-        // Generate enough mock members to reach 30
-        const mockRaw = generateMockMembers(Math.max(0, 30 - baseList.length));
-        const decoratedMock = decorateMembers(mockRaw);
-
-        const finalMembers = [...baseList, ...decoratedMock];
-
-        setMembers(finalMembers);
-        setSelectedMemberIds(finalMembers.map(m => m.id));
-        if (amount <= 0) setAmount(300000);
-        setErrorMessage('');
-    };
 
     // Core State
     const [splitMode, setSplitMode] = useState('RANDOM'); // 'EQUAL', 'RANDOM', 'RESCUE'
@@ -98,6 +74,7 @@ const SplitExpensePage = () => {
     const [randomSplits, setRandomSplits] = useState([]);
     const [panelAmounts, setPanelAmounts] = useState([]);
     const [memberPositions, setMemberPositions] = useState([]); // Array of member IDs in their seat order
+    const [outcomeType, setOutcomeType] = useState('none'); // 'none', 'congrats', 'frustrate'
 
     // Rescue State (Manual Selection)
     const [exemptMembers, setExemptMembers] = useState([]);
@@ -203,8 +180,6 @@ const SplitExpensePage = () => {
         let prev = 0;
         for (let i = 0; i < count - 1; i++) {
             let chunk = Math.floor(points[i] - prev);
-            // Snap to 100s for cleaner numbers
-            chunk = Math.round(chunk / 100) * 100;
             result.push(chunk);
             prev = points[i];
         }
@@ -288,6 +263,7 @@ const SplitExpensePage = () => {
                 const member = activeMembers.find(m => m.id === mid);
                 return {
                     id: mid,
+                    userId: member?.userId,
                     name: member?.name,
                     avatar: member?.avatar,
                     amount: panelAmounts[panelIndex]
@@ -295,7 +271,25 @@ const SplitExpensePage = () => {
             });
 
             setRandomSplits(finalResults);
-            setTimeout(() => setShowParticles(false), 2000);
+
+            // Determine outcome type for animation (USER Request: Higher than average -> Fireworks)
+            const targetUserId = user?.userId;
+            const myResult = finalResults.find(rs => rs.userId && targetUserId && String(rs.userId) === String(targetUserId)) ||
+                finalResults.find(rs => String(rs.id) === String(targetUserId));
+
+            if (myResult && activeMembers.length > 1) {
+                const average = amount / activeMembers.length;
+                if (myResult.amount > average + 10) {
+                    setOutcomeType('frustrate');
+                } else if (myResult.amount < average - 10) {
+                    setOutcomeType('congrats');
+                }
+            }
+
+            setTimeout(() => {
+                setShowParticles(false);
+                setOutcomeType('none');
+            }, 4500);
 
             // Automatic Save to Billing Status
             try {
@@ -321,7 +315,7 @@ const SplitExpensePage = () => {
 
                 setSaveStatus('success');
                 if (isMobile) {
-                    setTimeout(() => setMobileActiveView('RESULTS'), 800);
+                    setTimeout(() => setMobileActiveView('RESULTS'), 4000);
                 }
             } catch (err) {
                 setSaveStatus('error');
@@ -388,7 +382,10 @@ const SplitExpensePage = () => {
             });
 
             setSaveStatus('success');
-            if (isMobile) setMobileActiveView('RESULTS');
+
+            if (isMobile) {
+                setTimeout(() => setMobileActiveView('RESULTS'), 1200);
+            }
         } catch (err) {
             setSaveStatus('error');
             window.alert(err?.message || '정산 요청을 저장하지 못했습니다.');
@@ -470,24 +467,8 @@ const SplitExpensePage = () => {
     const renderMemberSelection = () => (
         <div className="hub-container selection-hub">
             <div className="rescue-stage">
-                <div className="rescue-header">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <h4>참여자 선택하기</h4>
-                        <button
-                            onClick={handleLoadTestData}
-                            style={{
-                                fontSize: '0.7rem',
-                                background: 'rgba(232, 108, 63, 0.1)',
-                                color: '#E86C3F',
-                                border: '1px dashed #E86C3F',
-                                borderRadius: '4px',
-                                padding: '2px 8px',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            테스트 데이터(30명)
-                        </button>
-                    </div>
+                <div className="rescue-header" style={{ textAlign: 'center' }}>
+                    <h4>참여자 선택하기</h4>
                     <p>이번 정산에 함께할 멤버를 선택해주세요.</p>
                 </div>
                 <div className="rescue-member-list">
@@ -533,7 +514,7 @@ const SplitExpensePage = () => {
         const perPerson = activeMembers.length > 0 ? Math.floor(amount / activeMembers.length) : 0;
 
         return (
-            <div className="hub-container equal-hub">
+            <div className={`hub-container equal-hub ${outcomeType}`}>
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -606,7 +587,7 @@ const SplitExpensePage = () => {
         };
 
         return (
-            <div className="hub-container roulette-hub">
+            <div className={`hub-container roulette-hub ${outcomeType}`}>
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -615,6 +596,7 @@ const SplitExpensePage = () => {
                 )}
 
                 <div className="roulette-stage">
+                    <OutcomeEffects />
                     <div className={`roulette-3d-frame ${saveStatus === 'success' ? 'fade-out' : ''}`}>
                         <div
                             className={`roulette-wheel-inner ${isSpinning ? 'is-spinning' : ''}`}
@@ -622,22 +604,12 @@ const SplitExpensePage = () => {
                         >
                             {Array.from({ length: n }).map((_, i) => {
                                 const angle = i * sliceAngle;
-                                const amt = panelAmounts[i] || 0;
                                 return (
                                     <div
                                         key={i}
                                         className="wheel-slice-label-anchor"
                                         style={{ transform: `rotate(${angle}deg)` }}
-                                    >
-                                        <div className="panel-amount">
-                                            {n > 1 && !isVeryHighDensity && amt > 0 && (
-                                                <>
-                                                    <span className="currency">₩</span>
-                                                    <span className="value">{amt.toLocaleString()}</span>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
+                                    />
                                 );
                             })}
                         </div>
@@ -664,9 +636,6 @@ const SplitExpensePage = () => {
                                         <div className="pointer-avatar">
                                             <Avatar src={member.avatar?.startsWith('http') ? member.avatar : null} name={member.avatar?.startsWith('http') ? member.name : (member.avatar || member.name)} size={isVeryHighDensity ? "xs" : (isHighDensity ? "sm" : "md")} />
                                         </div>
-                                        {!isHighDensity && (
-                                            <div className="pointer-name">{member.name}</div>
-                                        )}
                                         <div className="pointer-arrow">▼</div>
                                     </div>
                                 </div>
@@ -678,8 +647,11 @@ const SplitExpensePage = () => {
                         <span className="highlight-label">나의 정산 금액</span>
                         <div className="highlight-amount">
                             ₩ {(() => {
-                                const targetId = user?.id || members[0]?.id;
-                                const myResult = randomSplits.find(rs => String(rs.id) === String(targetId));
+                                const targetUserId = user?.userId;
+                                // Find my result by comparing with userId (if available)
+                                const myResult = randomSplits.find(rs => rs.userId && targetUserId && String(rs.userId) === String(targetUserId)) ||
+                                    randomSplits.find(rs => String(rs.id) === String(targetUserId)) ||
+                                    (randomSplits.length > 0 ? randomSplits[0] : null);
                                 return (myResult?.amount || 0).toLocaleString();
                             })()}
                         </div>
@@ -800,7 +772,7 @@ const SplitExpensePage = () => {
         const previewAmountPerPerson = previewPayingCount > 0 ? Math.floor(amount / previewPayingCount) : amount;
 
         return (
-            <div className="hub-container rescue-hub">
+            <div className={`hub-container rescue-hub ${outcomeType}`}>
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -922,6 +894,129 @@ const SplitExpensePage = () => {
         );
     };
 
+    const OutcomeEffects = () => {
+        if (outcomeType === 'none') return null;
+
+        if (outcomeType === 'congrats') {
+            // "Optimized Grand Finale Fanfare" - 7 Sequential Bursts with reduced particle count for performance
+            const burstSets = useMemo(() => [
+                { id: 'c', count: 40, x: '50%', y: '50%', s: 1.2, d: 0 },
+                { id: 'tl', count: 20, x: '20%', y: '25%', s: 0.8, d: 0.2 },
+                { id: 'tr', count: 20, x: '80%', y: '25%', s: 0.8, d: 0.4 },
+                { id: 'bl', count: 20, x: '25%', y: '75%', s: 0.7, d: 0.6 },
+                { id: 'br', count: 20, x: '75%', y: '75%', s: 0.7, d: 0.8 },
+                { id: 'mt', count: 20, x: '50%', y: '20%', s: 0.6, d: 1.0 },
+                { id: 'mb', count: 20, x: '50%', y: '80%', s: 0.6, d: 1.2 }
+            ], []);
+
+            return (
+                <div className="outcome-effects-overlay congrats">
+                    {/* Floating Lucky Text */}
+                    <div className="lucky-text-wrap">
+                        <span className="lucky-text">LUCKY!!</span>
+                    </div>
+
+                    {/* Constant Sparkles - Reduced count */}
+                    <div className="sparkle-stream">
+                        {Array.from({ length: 20 }).map((_, i) => (
+                            <div
+                                key={`s-${i}`}
+                                className="tiny-sparkle"
+                                style={{
+                                    left: `${Math.random() * 100}%`,
+                                    top: `${Math.random() * 100}%`,
+                                    animationDelay: `${Math.random() * 2}s`
+                                }}
+                            />
+                        ))}
+                    </div>
+
+                    {/* Winning Character Bounce */}
+                    <div className="winner-character-wrap">
+                        <img src={charWin} alt="Winner" className="winner-character-img" />
+                    </div>
+
+                    {burstSets.map(burst => (
+                        <div
+                            key={burst.id}
+                            className="burst-group"
+                            style={{
+                                left: burst.x,
+                                top: burst.y,
+                                transform: `translate(-50%, -50%) scale(${burst.s})`,
+                                animationDelay: `${burst.d}s`
+                            }}
+                        >
+                            {Array.from({ length: burst.count }).map((_, i) => {
+                                const angle = Math.random() * 360;
+                                const velocity = 50 + Math.random() * 250;
+                                const tx = Math.cos(angle * Math.PI / 180) * velocity;
+                                const ty = Math.sin(angle * Math.PI / 180) * velocity;
+                                const delay = burst.d + (Math.random() * 0.4);
+                                const size = 4 + Math.random() * 12;
+                                const colors = ['#FFD700', '#FF8E5E', '#FF4E50', '#FACD3D', '#FFFFFF', '#4FACFE', '#00F2FE', '#7952B3', '#FF6B6B', '#51CF66', '#A5D8FF', '#E599F7'];
+                                const color = colors[i % colors.length];
+
+                                const rand = Math.random();
+                                const type = rand < 0.35 ? 'circle' : (rand < 0.7 ? 'strip' : 'star');
+
+                                return (
+                                    <div
+                                        key={`${burst.id}-${i}`}
+                                        className={`burst-particle ${type}`}
+                                        style={{
+                                            '--tx': `${tx}px`,
+                                            '--ty': `${ty}px`,
+                                            '--delay': `${delay}s`,
+                                            '--size': `${size}px`,
+                                            '--color': color
+                                        }}
+                                    />
+                                );
+                            })}
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        if (outcomeType === 'frustrate') {
+            // "Despair Rain (절망)" - Rain, Tears, and Shrinking/Crying Character
+            return (
+                <div className="outcome-effects-overlay frustrate">
+                    {/* Floating Unlucky Text */}
+                    <div className="lucky-text-wrap">
+                        <span className="unlucky-text">UNLUCKY..</span>
+                    </div>
+
+                    {/* Character Crying in Despair */}
+                    <div className="frustrated-character-wrap">
+                        <img src={charLose} alt="Lose" className="frustrated-character-img" />
+                    </div>
+
+                    <div className="rain-container">
+                        {Array.from({ length: 120 }).map((_, i) => {
+                            const isTear = Math.random() > 0.8;
+                            return (
+                                <div
+                                    key={i}
+                                    className={isTear ? 'tear-drop' : 'rain-drop'}
+                                    style={{
+                                        left: `${Math.random() * 100}%`,
+                                        animationDelay: `${Math.random() * 2.5}s`,
+                                        animationDuration: `${0.6 + Math.random() * 0.4}s`
+                                    }}
+                                />
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        }
+
+        return null;
+    };
+
     const renderActiveHub = () => {
         const showMobileResults = isMobile && mobileActiveView === 'RESULTS';
 
@@ -943,14 +1038,6 @@ const SplitExpensePage = () => {
                 <div className="hub-content-area">
                     {showMobileResults ? (
                         <div className="mobile-inline-results">
-                            <button className="back-to-hub-btn" onClick={() => {
-                                setMobileActiveView('HUB');
-                                setSaveStatus(null);
-                                setRandomSplits([]);
-                            }}>
-                                <ChevronLeft size={18} />
-                                <span>뒤로가기</span>
-                            </button>
                             {renderUnifiedResults()}
                         </div>
                     ) : (

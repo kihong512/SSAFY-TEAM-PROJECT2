@@ -13,6 +13,7 @@ export const NOTIFICATION_META = {
     TRANSFER: { label: '이체', color: '#0f766e' },
     NEW_MEMBER: { label: '새 멤버', color: '#9333ea' },
     CARD_ISSUED: { label: '카드 발급', color: '#e11d48' },
+    MERCHANT_PAYMENT: { label: '\uACB0\uC81C', color: '#0891b2' },
 };
 
 const CURRENT_ROUTE_PATTERNS = [
@@ -48,9 +49,13 @@ const BILLING_NOTIFICATION_TYPES = new Set([
     'DOCK_CHOCK',
 ]);
 
+const EXPENSE_NOTIFICATION_TYPES = new Set([
+    'MOIM_PAID',
+    'MERCHANT_PAYMENT',
+]);
+
 const TIMELINE_NOTIFICATION_TYPES = new Set([
     'PHOTO_REQUEST',
-    'MOIM_PAID',
 ]);
 
 function parseTargetUrl(targetUrl) {
@@ -87,8 +92,42 @@ function buildQueryPath(basePath, meetingId) {
     return meetingId ? `${basePath}?groupId=${meetingId}` : basePath;
 }
 
-function resolveLegacyNotificationTarget(targetUrl) {
-    const parsedUrl = parseTargetUrl(targetUrl);
+function resolveExpensePathByMeetingId(meetingId) {
+    return meetingId ? `/groups/${meetingId}/expenses` : '/groups/none/expenses';
+}
+
+function resolveCurrentAppNotificationTarget(notification, parsedUrl) {
+    if (!parsedUrl || !isCurrentAppRoute(parsedUrl.pathname)) {
+        return null;
+    }
+
+    const { pathname, searchParams } = parsedUrl;
+    const meetingId = searchParams.get('groupId');
+
+    if ((notification?.type === 'MOIM_PAID'
+        || notification?.type === 'MERCHANT_PAYMENT'
+        || notification?.type === 'REMITTANCE'
+        || notification?.type === 'TRANSFER')
+        && pathname === '/timeline'
+    ) {
+        return resolveExpensePathByMeetingId(meetingId);
+    }
+
+    if (notification?.type === 'REMITTANCE' || notification?.type === 'TRANSFER') {
+        if (pathname === '/profile/transfer') {
+            return '/profile/history';
+        }
+
+        if (pathname === '/timeline') {
+            return resolveExpensePathByMeetingId(meetingId);
+        }
+    }
+
+    return toInternalPath(parsedUrl);
+}
+
+function resolveLegacyNotificationTarget(notification) {
+    const parsedUrl = parseTargetUrl(notification?.targetUrl);
     if (!parsedUrl) {
         return null;
     }
@@ -101,6 +140,19 @@ function resolveLegacyNotificationTarget(targetUrl) {
     }
 
     if (/^\/(?:meeting|moim)\/\d+\/payment(?:\/.*)?$/.test(pathname)) {
+        if (notification?.type === 'PHOTO_REQUEST') {
+            return buildQueryPath('/timeline', meetingId);
+        }
+
+        if (
+            notification?.type === 'MOIM_PAID'
+            || notification?.type === 'MERCHANT_PAYMENT'
+            || notification?.type === 'REMITTANCE'
+            || notification?.type === 'TRANSFER'
+        ) {
+            return resolveExpensePathByMeetingId(meetingId);
+        }
+
         return buildQueryPath('/timeline', meetingId);
     }
 
@@ -113,7 +165,9 @@ function resolveLegacyNotificationTarget(targetUrl) {
     }
 
     if (pathname === '/account/transfer') {
-        return '/profile/transfer';
+        return notification?.type === 'REMITTANCE' || notification?.type === 'TRANSFER'
+            ? '/profile/history'
+            : '/profile/transfer';
     }
 
     if (pathname.startsWith('/mypage/auto-transfer')) {
@@ -132,12 +186,16 @@ function resolveNotificationFallback(type) {
         return '/billing';
     }
 
+    if (EXPENSE_NOTIFICATION_TYPES.has(type)) {
+        return '/groups/none/expenses';
+    }
+
     if (TIMELINE_NOTIFICATION_TYPES.has(type)) {
         return '/timeline';
     }
 
     if (type === 'REMITTANCE' || type === 'TRANSFER') {
-        return '/profile/transfer';
+        return '/profile/history';
     }
 
     if (type === 'AUTO_TRANSFER_SUCCESS' || type === 'AUTO_TRANSFER_FAIL') {
@@ -166,9 +224,9 @@ export function resolveNotificationTarget(notification) {
     const parsedUrl = parseTargetUrl(notification?.targetUrl);
 
     if (parsedUrl && isCurrentAppRoute(parsedUrl.pathname)) {
-        return toInternalPath(parsedUrl);
+        return resolveCurrentAppNotificationTarget(notification, parsedUrl);
     }
 
-    return resolveLegacyNotificationTarget(notification?.targetUrl)
+    return resolveLegacyNotificationTarget(notification)
         ?? resolveNotificationFallback(notification?.type);
 }

@@ -63,6 +63,7 @@ export function normalizeTimelinePost(post) {
 
     return {
         postId: post?.postId ?? null,
+        transactionUniqueNo: post?.transactionUniqueNo || '',
         authorId: post?.authorId ?? null,
         authorName: post?.authorName || '알 수 없음',
         title: post?.title || '제목 없음',
