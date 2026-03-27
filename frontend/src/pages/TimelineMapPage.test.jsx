@@ -37,6 +37,7 @@ function createMockKakao({ mountOverlays = false } = {}) {
     const state = {
         mapInstances: [],
         overlays: [],
+        polylines: [],
     };
 
     class LatLng {
@@ -131,7 +132,15 @@ function createMockKakao({ mountOverlays = false } = {}) {
     }
 
     class Polyline {
-        setMap() {}
+        constructor(options) {
+            this.options = options;
+            this.map = null;
+            state.polylines.push(this);
+        }
+
+        setMap(map) {
+            this.map = map;
+        }
     }
 
     return {
@@ -604,6 +613,80 @@ describe('TimelineMapPage', () => {
         expect(lastCenterCall.getLat()).toBeCloseTo(35.2);
         expect(lastCenterCall.getLng()).toBeCloseTo(129.2);
         expect(lastLevelCall).toBe(6);
+    });
+
+    it('동일 날짜 클러스터가 있어도 시간순 경로를 그린다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: 'cluster route meeting' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: 'cluster route meeting' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 10,
+                authorId: 1,
+                authorName: 'tester',
+                title: 'late',
+                postDate: '2026-03-20T12:00:00',
+                roadAddress: 'busan c',
+                address: 'busan c',
+                content: 'late',
+                spentAmount: 5000,
+                latitude: 35.1004,
+                longitude: 129.1004,
+                images: [],
+                hashtags: ['#cluster'],
+                comments: [],
+            },
+            {
+                postId: 11,
+                authorId: 2,
+                authorName: 'tester',
+                title: 'early',
+                postDate: '2026-03-20T09:00:00',
+                roadAddress: 'busan c',
+                address: 'busan c',
+                content: 'early',
+                spentAmount: 7000,
+                latitude: 35.1001,
+                longitude: 129.1001,
+                images: [],
+                hashtags: ['#cluster'],
+                comments: [],
+            },
+        ]);
+
+        const kakao = createMockKakao({ mountOverlays: true });
+        loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        const clusterBubble = await waitFor(() => {
+            const element = document.querySelector('.timeline-map-marker-bubble.is-cluster');
+            expect(element).not.toBeNull();
+            return element;
+        });
+
+        expect(clusterBubble).not.toBeNull();
+        expect(kakao.__state.polylines.length).toBeGreaterThan(0);
+
+        const drawnPolyline = kakao.__state.polylines[0];
+        const path = drawnPolyline.options.path;
+        expect(path).toHaveLength(2);
+        expect(path[0].getLat()).toBeCloseTo(35.1001);
+        expect(path[1].getLat()).toBeCloseTo(35.1004);
+        expect(path[0].getLng()).toBeCloseTo(129.1001);
+        expect(path[1].getLng()).toBeCloseTo(129.1004);
     });
 
     it('검색 결과 항목을 누르면 해당 위치로 확대되고 상세 정보가 열린다', async () => {

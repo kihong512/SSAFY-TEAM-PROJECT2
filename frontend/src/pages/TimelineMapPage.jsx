@@ -407,7 +407,7 @@ function createRouteSegments(entries) {
     return Array.from(groupedEntries.entries()).map(([date, dateEntries], index) => ({
         date,
         color: ROUTE_COLORS[index % ROUTE_COLORS.length],
-        entries: dateEntries,
+        entries: sortTimelineEntriesChronologically(dateEntries),
     }));
 }
 
@@ -1034,8 +1034,7 @@ const TimelineMapPage = () => {
         ? selectedEntryId
         : null;
     const routeSegments = useMemo(() => createRouteSegments(visibleEntries), [visibleEntries]);
-    const hasClusterGroups = renderedGroups.some((group) => group.type === 'cluster');
-    const shouldRenderRoute = showRoute && visibleEntries.length > 1 && !hasClusterGroups;
+    const shouldRenderRoute = showRoute && visibleEntries.length > 1;
 
     useEffect(() => {
         let isMounted = true;
