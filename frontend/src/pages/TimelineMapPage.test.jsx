@@ -7,6 +7,7 @@ import { getTimelinePosts } from '../api/timeline';
 import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
 import { determineMobileMarkerDetailsPlacement } from '../lib/timelineMapPlacement';
+import { shouldZoomOutForCenteredMarkers } from '../lib/timelineMapViewport';
 
 vi.mock('../api/timeline', () => ({
     getTimelinePosts: vi.fn(),
@@ -186,9 +187,171 @@ describe('determineMobileMarkerDetailsPlacement', () => {
     });
 });
 
+describe('shouldZoomOutForCenteredMarkers', () => {
+    it('returns true when centered markers would be too close to the viewport edge', () => {
+        expect(
+            shouldZoomOutForCenteredMarkers({
+                points: [
+                    { x: 40, y: 60 },
+                    { x: 300, y: 620 },
+                ],
+                viewportWidth: 390,
+                viewportHeight: 844,
+                viewportInsets: {
+                    top: 140,
+                    right: 24,
+                    bottom: 320,
+                    left: 24,
+                },
+            }),
+        ).toBe(true);
+    });
+
+    it('returns false when centered markers have enough breathing room', () => {
+        expect(
+            shouldZoomOutForCenteredMarkers({
+                points: [
+                    { x: 120, y: 180 },
+                    { x: 220, y: 320 },
+                ],
+                viewportWidth: 390,
+                viewportHeight: 844,
+                viewportInsets: {
+                    top: 140,
+                    right: 24,
+                    bottom: 320,
+                    left: 24,
+                },
+            }),
+        ).toBe(false);
+    });
+});
+
 describe('TimelineMapPage', () => {
     afterEach(() => {
         vi.clearAllMocks();
+    });
+
+    it('renders the bottom navigation on the timeline map page', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: 'test meeting' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: 'test meeting' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([]);
+        loadKakaoMapsSdk.mockRejectedValueOnce(new Error('failed to load map'));
+
+        const { container } = render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(container.querySelector('.bottom-nav')).not.toBeNull();
+        });
+    });
+
+    it('uses larger bottom padding for map bounds on mobile when the results sheet is visible', async () => {
+        const originalInnerWidth = window.innerWidth;
+        const originalInnerHeight = window.innerHeight;
+
+        Object.defineProperty(window, 'innerWidth', {
+            configurable: true,
+            writable: true,
+            value: 390,
+        });
+        Object.defineProperty(window, 'innerHeight', {
+            configurable: true,
+            writable: true,
+            value: 844,
+        });
+
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: 'mobile meeting' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: 'mobile meeting' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 10,
+                authorId: 1,
+                authorName: 'tester',
+                title: 'alpha',
+                postDate: '2026-03-18T13:20:00',
+                roadAddress: 'busan a',
+                address: 'busan a',
+                content: 'a',
+                spentAmount: 15000,
+                latitude: 35.1,
+                longitude: 129.1,
+                images: [],
+                hashtags: ['#a'],
+                comments: [],
+            },
+            {
+                postId: 11,
+                authorId: 2,
+                authorName: 'tester2',
+                title: 'beta',
+                postDate: '2026-03-18T15:00:00',
+                roadAddress: 'busan b',
+                address: 'busan b',
+                content: 'b',
+                spentAmount: 22000,
+                latitude: 35.12,
+                longitude: 129.12,
+                images: [],
+                hashtags: ['#b'],
+                comments: [],
+            },
+        ]);
+
+        const kakao = createMockKakao();
+        loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(kakao.__state.mapInstances).toHaveLength(1);
+            expect(kakao.__state.mapInstances[0].setBounds).toHaveBeenCalled();
+        });
+
+        const lastSetBoundsCall =
+            kakao.__state.mapInstances[0].setBounds.mock.calls[
+                kakao.__state.mapInstances[0].setBounds.mock.calls.length - 1
+            ];
+
+        expect(lastSetBoundsCall[1]).toBeGreaterThanOrEqual(72);
+        expect(lastSetBoundsCall[3]).toBeGreaterThan(lastSetBoundsCall[1]);
+        expect(lastSetBoundsCall[3]).toBeGreaterThan(300);
+
+        Object.defineProperty(window, 'innerWidth', {
+            configurable: true,
+            writable: true,
+            value: originalInnerWidth,
+        });
+        Object.defineProperty(window, 'innerHeight', {
+            configurable: true,
+            writable: true,
+            value: originalInnerHeight,
+        });
     });
 
     it('groupId 기준 타임라인 결과를 기존 지도 패널 UI에 렌더링한다', async () => {
@@ -251,7 +414,7 @@ describe('TimelineMapPage', () => {
 
         expect(screen.getByText('검색 결과')).toBeInTheDocument();
         expect(screen.getByText('지도를 불러오지 못했습니다.')).toBeInTheDocument();
-        expect(screen.getByText('타임라인')).toBeInTheDocument();
+        expect(screen.getAllByText('타임라인').length).toBeGreaterThan(0);
     });
 
     it('대시보드에서 진입하면 좌측 상단 버튼을 대시보드로 보여준다', async () => {
