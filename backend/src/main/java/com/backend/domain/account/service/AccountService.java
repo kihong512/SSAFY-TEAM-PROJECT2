@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,11 +42,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     private static final String SUPPORTED_MERCHANT_BANK_CODE = "001";
-    private static final Map<String, String> SUPPORTED_MERCHANT_ACCOUNT_NO_BY_NAME = Map.of(
-            "CGV", "0019119232780315",
+    private static final Set<String> SUPPORTED_MERCHANT_ACCOUNT_NOS = Set.of(
+            "0019119232780315",
             "카페", "0010592825080703",
             "음식점", "0015194330678510",
             "방탈출", "0016063852355059"
+    );
+
+    private static final Set<String> SUPPORTED_MERCHANT_TRANSFER_ACCOUNT_NOS = Set.of(
+            "0019119232780315",
+            "0010592825080703",
+            "0015194330678510",
+            "0016063852355059"
     );
 
     private final AccountRepository accountRepository;
@@ -282,10 +290,8 @@ public class AccountService {
             return false;
         }
 
-        String expectedAccountNo = SUPPORTED_MERCHANT_ACCOUNT_NO_BY_NAME.get(request.merchantName());
-        return expectedAccountNo != null
-                && SUPPORTED_MERCHANT_BANK_CODE.equals(request.depositBankCode())
-                && expectedAccountNo.equals(request.depositAccountNo());
+        return SUPPORTED_MERCHANT_BANK_CODE.equals(request.depositBankCode())
+                && SUPPORTED_MERCHANT_TRANSFER_ACCOUNT_NOS.contains(request.depositAccountNo());
     }
 
     private String safeJson(Object value) {
