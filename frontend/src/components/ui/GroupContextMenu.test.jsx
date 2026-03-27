@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,10 @@ vi.mock('../../api/meetings', () => ({
 vi.mock('../../auth/useAuth', () => ({
     useAuth: () => ({
         logout: vi.fn(),
+        user: {
+            userId: 7,
+            name: '테스트 사용자',
+        },
     }),
 }));
 
@@ -29,7 +33,10 @@ describe('GroupContextMenu', () => {
         getMeetingDetail.mockResolvedValue({
             title: '테스트 모임',
             inviteCode: 'INVITE',
-            role: 'MEMBER',
+            accountNo: '12345678901234',
+            members: [
+                { meetingMemberId: 1, userId: 7, userName: '테스트 사용자', profileImg: '', role: 'OWNER' },
+            ],
         });
     });
 
@@ -38,49 +45,63 @@ describe('GroupContextMenu', () => {
         vi.clearAllMocks();
     });
 
-    it('그룹이 명시되지 않은 화면에서는 저장된 최근 모임이 있어도 모임 탈퇴를 보여주지 않는다', async () => {
+    it('그룹을 명시하지 않은 화면에서는 이전 모임 정보가 있어도 모임 액션을 자동으로 보여주지 않는다', async () => {
         const user = userEvent.setup();
         window.localStorage.setItem('lastVisitedGroupId', '101');
 
-        const { container } = renderMenu(<GroupContextMenu />);
+        renderMenu(<GroupContextMenu />);
 
-        await user.click(container.querySelector('button.context-menu-trigger'));
+        await user.click(screen.getByRole('button', { name: '메뉴' }));
 
         await waitFor(() => {
-            expect(container.querySelector('[data-menu-action="leave-group"]')).not.toBeInTheDocument();
+            expect(screen.queryByText('모임 탈퇴')).not.toBeInTheDocument();
         });
 
         expect(getMeetingDetail).not.toHaveBeenCalled();
     });
 
-    it('모임 없음 상태에서는 이전 모임 정보가 남아 있어도 모임 탈퇴를 보여주지 않는다', async () => {
+    it('모임이 없는 상태에서는 상점 결제 메뉴를 보여주지 않는다', async () => {
         const user = userEvent.setup();
-        window.localStorage.setItem('lastVisitedGroupId', '202');
 
-        const { container } = renderMenu(<GroupContextMenu groupId="none" />);
+        renderMenu(<GroupContextMenu groupId="none" />);
 
-        await user.click(container.querySelector('button.context-menu-trigger'));
+        await user.click(screen.getByRole('button', { name: '메뉴' }));
 
-        await waitFor(() => {
-            expect(container.querySelector('[data-menu-action="leave-group"]')).not.toBeInTheDocument();
-        });
-
+        expect(screen.queryByText('상점 결제 (임시)')).not.toBeInTheDocument();
         expect(getMeetingDetail).not.toHaveBeenCalled();
     });
 
-    it('실제 그룹 컨텍스트가 있는 화면에서는 모임 탈퇴를 계속 보여준다', async () => {
+    it('모임장에게만 상점 결제 메뉴를 보여준다', async () => {
         const user = userEvent.setup();
 
-        const { container } = renderMenu(
-            <GroupContextMenu groupId="303" groupName="정산 모임" />,
-        );
+        renderMenu(<GroupContextMenu groupId="303" groupName="정산 모임" />);
 
-        await user.click(container.querySelector('button.context-menu-trigger'));
+        await user.click(screen.getByRole('button', { name: '메뉴' }));
 
         await waitFor(() => {
-            expect(container.querySelector('[data-menu-action="leave-group"]')).toBeInTheDocument();
+            expect(screen.getByText('상점 결제 (임시)')).toBeInTheDocument();
         });
 
         expect(getMeetingDetail).toHaveBeenCalledWith('303');
+    });
+
+    it('일반 멤버에게는 상점 결제 메뉴를 숨긴다', async () => {
+        const user = userEvent.setup();
+        getMeetingDetail.mockResolvedValueOnce({
+            title: '일반 모임',
+            inviteCode: 'INVITE',
+            accountNo: '12345678901234',
+            members: [
+                { meetingMemberId: 1, userId: 7, userName: '테스트 사용자', profileImg: '', role: 'MEMBER' },
+            ],
+        });
+
+        renderMenu(<GroupContextMenu groupId="404" groupName="일반 모임" />);
+
+        await user.click(screen.getByRole('button', { name: '메뉴' }));
+
+        await waitFor(() => {
+            expect(screen.queryByText('상점 결제 (임시)')).not.toBeInTheDocument();
+        });
     });
 });

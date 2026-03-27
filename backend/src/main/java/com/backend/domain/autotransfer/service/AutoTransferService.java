@@ -94,7 +94,10 @@ public class AutoTransferService {
                                 autoTransfer.getDepositBankCode(),
                                 autoTransfer.getDepositAccountNo(),
                                 autoTransfer.getAmount(),
-                                autoTransfer.getWithdrawalAccountNo()
+                                autoTransfer.getWithdrawalAccountNo(),
+                                null,
+                                null,
+                                null
                         )
                 );
                 notificationService.send(

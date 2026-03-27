@@ -1,98 +1,37 @@
 .transfer-main-container {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 0 20px 32px;
-    background-color: #F8F9FA;
     min-height: 100vh;
+    background: #f8f9fa;
+    padding: 0 20px 32px;
 }
 
-@media (min-width: 1024px) {
-    .transfer-main-container {
-        padding: 0;
-        gap: 8px;
-    }
-}
-
-/* Header & Back Button (Desktop Enlarged) */
 .transfer-main-container .detail-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
     position: sticky;
     top: 0;
-    z-index: 1000;
-    background-color: #F8F9FA;
-    padding: 8px 0;
-    max-width: 1200px;
-    margin-left: auto;
-    margin-right: auto;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 12px 0;
+    background: #f8f9fa;
 }
 
 .tr-header-back {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 4px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #444;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 10px;
     cursor: pointer;
-    padding: 4px 8px;
-    border-radius: 8px;
-    transition: background 0.2s;
-    margin-right: auto;
+    color: #344054;
+    font-size: 0.95rem;
+    font-weight: 700;
 }
 
 .tr-header-back:hover {
     background: rgba(0, 0, 0, 0.04);
-}
-
-@media (min-width: 1024px) {
-    .tr-header-back {
-        font-size: 1.15rem;
-        gap: 6px;
-    }
-
-    .tr-header-back svg {
-        width: 24px;
-        height: 24px;
-    }
-}
-
-@media (max-width: 1023px) {
-    .transfer-main-container .detail-header {
-        margin-left: -20px;
-        margin-right: -20px;
-        padding: 12px 20px;
-        width: calc(100% + 40px);
-        border-bottom: none;
-    }
-
-    .transfer-main-container .detail-header .icon-btn-sm {
-        background-color: #F8F9FA;
-        border: 1px solid rgba(0, 0, 0, 0.04);
-        box-shadow: none;
-    }
-
-    .transfer-main-container .tr-header-back {
-        color: var(--color-text-main);
-        font-size: 1.1rem;
-        padding: 0;
-        gap: 8px;
-        display: flex;
-        align-items: center;
-    }
-
-    .transfer-main-container .tr-header-back span {
-        display: none;
-    }
-
-    .transfer-main-container .tr-header-back::after {
-        content: '이체하기';
-        font-weight: 800;
-        font-size: 1.25rem;
-    }
 }
 
 .header-actions {
@@ -101,37 +40,27 @@
     gap: 12px;
 }
 
-.icon-btn-sm {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--color-text-main);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-@media (min-width: 1024px) {
-    .icon-btn-sm:hover {
-        background-color: rgba(0, 0, 0, 0.05);
-    }
-}
-
 .transfer-content {
     display: flex;
     flex-direction: column;
     gap: 20px;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
 }
 
 .content-title {
+    margin: 0;
     font-size: 1.5rem;
     font-weight: 800;
-    color: var(--color-text-main);
-    margin-top: 6px;
+    color: #111827;
+}
+
+.transfer-error-message {
+    margin: 0;
+    color: #d64545;
+    font-size: 0.92rem;
+    font-weight: 600;
 }
 
 .transfer-form-layout {
@@ -144,175 +73,171 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    position: relative;
 }
 
 .section-label {
+    padding-left: 4px;
+    color: #6b7280;
     font-size: 0.88rem;
     font-weight: 700;
-    color: var(--color-text-muted);
-    padding-left: 4px;
 }
 
-/* Bank Selector */
-.bank-selector {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px;
-    background: white;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.bank-selector:hover {
-    border-color: #247649;
-    background-color: #fcfdfe;
-}
-
-.selector-placeholder {
-    color: var(--color-text-muted);
-}
-
-.selected-bank-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.bank-logo-sm {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-}
-
-.bank-name {
-    font-weight: 600;
-}
-
-.selector-arrow {
-    color: var(--color-text-muted);
-    transition: transform 0.3s;
-}
-
-.selector-arrow.open {
-    transform: rotate(180deg);
-}
-
-.bank-grid-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
-    background: white;
-    border-radius: var(--radius-lg);
-    box-shadow: none;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-    padding: 20px;
-    z-index: 10;
-    animation: slideDown 0.2s ease-out;
-}
-
-.bank-grid-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
-
-.bank-logo {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: white;
-    font-weight: 800;
-    font-size: 1.1rem;
-    box-shadow: none;
-}
-
-.bank-grid-item span {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-text-main);
-}
-
-/* Styled Input */
 .input-with-icon {
     position: relative;
     display: flex;
     align-items: center;
 }
 
+.input-deco-icon {
+    position: absolute;
+    left: 16px;
+    color: #98a2b3;
+}
+
 .styled-input {
     width: 100%;
+    border: 1px solid #dde3df;
+    border-radius: 16px;
     padding: 16px 16px 16px 44px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    background: #fff;
+    color: #111827;
     font-size: 1rem;
     font-weight: 600;
     outline: none;
-    transition: all 0.2s;
 }
 
 .styled-input:focus {
     border-color: #247649;
-    box-shadow: none;
 }
 
-.input-deco-icon {
-    position: absolute;
-    left: 16px;
-    color: var(--color-text-muted);
+.transfer-select-input {
+    padding-left: 16px;
 }
 
 .recipient-preview {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.82rem;
-    color: var(--color-text-sub);
-    padding: 4px 8px;
-    background: white;
     width: fit-content;
-    border-radius: 8px;
-    margin-top: 4px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: #55606b;
+    font-size: 0.82rem;
 }
 
-/* Amount Input */
-.amount-input-wrapper {
-    position: relative;
+.merchant-payment-summary {
+    padding: 20px 22px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #1f6e43 0%, #2c8c57 100%);
+    color: #fff;
+    box-shadow: 0 16px 32px rgba(31, 110, 67, 0.16);
+}
+
+.merchant-summary-header {
     display: flex;
     align-items: center;
-    background: white;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.merchant-summary-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.merchant-summary-bank {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.merchant-summary-title {
+    font-size: 1.4rem;
+    font-weight: 800;
+}
+
+.merchant-summary-product {
+    margin-top: 4px;
+    font-size: 0.96rem;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.merchant-summary-amount {
+    margin-top: 18px;
+    font-size: 2rem;
+    font-weight: 900;
+}
+
+.locked-summary-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px;
+    border: 1px solid #dfe6e1;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.locked-summary-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.locked-summary-main strong {
+    color: #111827;
+    font-size: 0.98rem;
+}
+
+.locked-summary-main span {
+    color: #667085;
+    font-size: 0.86rem;
+}
+
+.locked-summary-meta {
+    color: #1f6e43;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.amount-lock-card strong {
+    font-size: 1.2rem;
+}
+
+.amount-input-wrapper {
+    display: flex;
+    align-items: center;
     overflow: hidden;
+    border: 1px solid #dde3df;
+    border-radius: 16px;
+    background: #fff;
 }
 
 .amount-input {
-    width: 100%;
-    padding: 20px 16px;
-    font-size: 1.5rem;
-    font-weight: 800;
+    flex: 1;
     border: none;
     outline: none;
-    color: var(--color-text-main);
+    padding: 20px 16px;
+    color: #111827;
+    font-size: 1.5rem;
+    font-weight: 800;
     text-align: right;
 }
 
 .currency-unit {
     padding-right: 20px;
+    color: #6b7280;
     font-size: 1.2rem;
     font-weight: 800;
-    color: var(--color-text-muted);
 }
 
 .quick-amount-btns {
@@ -322,84 +247,176 @@
 
 .quick-amount-btns button {
     flex: 1;
-    padding: 8px;
-    background: white;
-    border: 1px solid var(--color-border);
+    border: 1px solid #dde3df;
     border-radius: 12px;
+    background: #fff;
+    padding: 9px 10px;
+    color: #53616d;
     font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--color-text-sub);
+    font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s;
 }
 
 .quick-amount-btns button:hover {
-    background: var(--color-background);
-    color: #247649;
+    color: #1f6e43;
+    border-color: #1f6e43;
 }
 
 .balance-prediction {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.85rem;
-    color: var(--color-text-sub);
-    padding: 8px 12px;
-    background: rgba(36, 121, 75, 0.04);
+    padding: 9px 12px;
     border-radius: 12px;
-    margin-top: 8px;
+    background: rgba(36, 121, 75, 0.04);
+    color: #44525d;
+    font-size: 0.85rem;
 }
 
 .balance-prediction.negative {
-    background: rgba(220, 53, 69, 0.05);
-    color: var(--color-danger);
+    background: rgba(220, 53, 69, 0.06);
+    color: #c23d3d;
 }
 
 .balance-error {
     margin-left: auto;
-    font-weight: 700;
-    font-size: 0.75rem;
+    font-size: 0.76rem;
+    font-weight: 800;
 }
 
-/* Footer & Main Button */
 .transfer-footer {
-    margin-top: 20px;
+    margin-top: 8px;
 }
 
 .main-transfer-btn {
     width: 100%;
+    border: none;
+    border-radius: 18px;
     padding: 18px;
     background: #247649;
-    color: white;
-    border: none;
-    border-radius: var(--radius-lg);
-    font-size: 1.1rem;
+    color: #fff;
+    font-size: 1.08rem;
     font-weight: 800;
     cursor: pointer;
-    box-shadow: none;
-    transition: all 0.2s;
 }
 
 .main-transfer-btn:disabled {
-    background: #ccc;
-    box-shadow: none;
+    background: #c7cbd0;
     cursor: not-allowed;
+}
+
+.merchant-submit-guide {
+    margin: 12px 4px 0;
+    color: #5b6770;
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.merchant-complete-view {
+    gap: 24px;
+}
+
+.merchant-complete-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding-top: 8px;
+    text-align: center;
+}
+
+.merchant-complete-icon {
+    width: 78px;
+    height: 78px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(36, 118, 73, 0.1);
+    color: #247649;
+}
+
+.merchant-complete-description {
+    margin: 0;
+    color: #5a6771;
+    line-height: 1.6;
+}
+
+.merchant-receipt-card {
+    border: 1px solid #e9eceb;
+    border-radius: 22px;
+    background: #fff;
+    padding: 22px;
+    box-shadow: 0 14px 32px rgba(17, 24, 39, 0.06);
+}
+
+.merchant-receipt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px dashed #d7ddd9;
+}
+
+.merchant-receipt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: #f1f7f3;
+    color: #1f6e43;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.merchant-receipt-datetime {
+    color: #6b7280;
+    font-size: 0.8rem;
+}
+
+.merchant-receipt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f3f2;
+    color: #51606a;
+    font-size: 0.92rem;
+}
+
+.merchant-receipt-row:last-child {
+    border-bottom: none;
+}
+
+.merchant-receipt-row strong {
+    color: #111827;
+    text-align: right;
+}
+
+.merchant-complete-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.merchant-secondary-btn {
+    width: 100%;
+    border: 1px solid #d7ddd9;
+    border-radius: 16px;
+    padding: 16px;
+    background: #fff;
+    color: #2f3a43;
+    font-size: 0.98rem;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 .text-primary {
     color: #247649;
-}
-
-@keyframes slideDown {
-    from {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
 }
 
 @keyframes fadeIn {
@@ -414,4 +431,43 @@
 
 .animate-fade-in {
     animation: fadeIn 0.3s ease-in;
+}
+
+@media (max-width: 1023px) {
+    .transfer-main-container .detail-header {
+        width: calc(100% + 40px);
+        margin-left: -20px;
+        margin-right: -20px;
+        padding: 12px 20px;
+    }
+
+    .transfer-main-container .tr-header-back span {
+        display: none;
+    }
+
+    .transfer-main-container .tr-header-back::after {
+        content: attr(data-title);
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+    .merchant-summary-header,
+    .merchant-receipt-header,
+    .merchant-receipt-row,
+    .locked-summary-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .merchant-summary-bank,
+    .merchant-receipt-datetime,
+    .locked-summary-meta {
+        white-space: normal;
+    }
+}
+
+@media (min-width: 1024px) {
+    .transfer-main-container {
+        padding: 0 32px 40px;
+    }
 }

@@ -1,19 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+    Bell,
+    ChevronRight,
+    CreditCard,
+    HelpCircle,
+    Info,
+    LogOut,
     Menu,
     Settings,
-    UserPlus,
-    CreditCard,
-    Bell,
-    HelpCircle,
-    LogOut,
-    ChevronRight,
-    Info,
     Share2,
+    Store,
+    UserPlus,
 } from 'lucide-react';
-import { useAuth } from '../../auth/useAuth';
 import { getMeetingDetail } from '../../api/meetings';
+import { useAuth } from '../../auth/useAuth';
+import { formatMoney } from '../../lib/formatters';
+import {
+    maskMerchantAccountNo,
+    MERCHANT_PAYMENT_CATALOG,
+} from '../../lib/merchantPayments';
 import './GroupContextMenu.css';
 
 const meetingContextCache = new Map();
@@ -37,7 +43,25 @@ function normalizeGroupId(value) {
     return normalized;
 }
 
-function resolveImmediateGroupContext(groupId, location) {
+function supportsHoverInteraction() {
+    return typeof window !== 'undefined'
+        && typeof window.matchMedia === 'function'
+        && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
+function deriveGroupRole(meetingDetail, currentUserId) {
+    if (!meetingDetail || currentUserId == null) {
+        return null;
+    }
+
+    const member = Array.isArray(meetingDetail.members)
+        ? meetingDetail.members.find((item) => String(item.userId) === String(currentUserId))
+        : null;
+
+    return member?.role ?? null;
+}
+
+function resolveImmediateGroupContext(groupId, groupRole, location) {
     const searchParams = new URLSearchParams(location.search);
     const state = location.state ?? {};
 
@@ -53,6 +77,12 @@ function resolveImmediateGroupContext(groupId, location) {
                 : typeof state.groupName === 'string'
                     ? state.groupName
                     : '',
+        groupRole:
+            typeof groupRole === 'string'
+                ? groupRole
+                : typeof state.groupRole === 'string'
+                    ? state.groupRole
+                    : null,
     };
 }
 
@@ -63,17 +93,25 @@ function getStoredGroupId() {
     );
 }
 
-async function loadMeetingContext(groupId) {
+async function loadMeetingContext(groupId, currentUserId) {
     if (!groupId) {
         return null;
     }
 
     if (meetingContextCache.has(groupId)) {
-        return meetingContextCache.get(groupId);
+        const cached = meetingContextCache.get(groupId);
+        return {
+            ...cached,
+            role: deriveGroupRole(cached, currentUserId),
+        };
     }
 
     if (meetingContextPromiseCache.has(groupId)) {
-        return meetingContextPromiseCache.get(groupId);
+        const pending = await meetingContextPromiseCache.get(groupId);
+        return {
+            ...pending,
+            role: deriveGroupRole(pending, currentUserId),
+        };
     }
 
     const request = getMeetingDetail(groupId)
@@ -82,7 +120,8 @@ async function loadMeetingContext(groupId) {
                 groupId,
                 groupName: response?.title || '',
                 inviteCode: response?.inviteCode || null,
-                role: response?.role || null,
+                accountNo: response?.accountNo || '',
+                members: Array.isArray(response?.members) ? response.members : [],
             };
 
             meetingContextCache.set(groupId, context);
@@ -95,35 +134,42 @@ async function loadMeetingContext(groupId) {
         });
 
     meetingContextPromiseCache.set(groupId, request);
-    return request;
+
+    const resolved = await request;
+    return {
+        ...resolved,
+        role: deriveGroupRole(resolved, currentUserId),
+    };
 }
 
-const GroupContextMenu = (props) => {
-    const {
-        iconColor = '#333',
-        iconSize = 20,
-        groupId = null,
-        groupName = '',
-        extraActions = [],
-        inviteCode = null,
-        disableAutoGroupContext = true,
-    } = props;
+const GroupContextMenu = ({
+    iconColor = '#333',
+    iconSize = 20,
+    groupId = null,
+    groupName = '',
+    groupRole = null,
+    extraActions = [],
+    inviteCode = null,
+    disableAutoGroupContext = true,
+}) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [resolvedGroupContext, setResolvedGroupContext] = useState(null);
+    const [isMerchantFlyoutOpen, setIsMerchantFlyoutOpen] = useState(false);
+    const [selectedMerchant, setSelectedMerchant] = useState(null);
     const menuRef = useRef(null);
     const navigate = useNavigate();
     const location = useLocation();
-    const { logout } = useAuth();
+    const { logout, user } = useAuth();
 
-    const hasExplicitGroupIdProp = Object.prototype.hasOwnProperty.call(props, 'groupId');
+    const hoverEnabled = useMemo(() => supportsHoverInteraction(), []);
+    const hasExplicitGroupIdProp = groupId !== null;
     const immediateGroupContext = useMemo(
-        () => resolveImmediateGroupContext(groupId, location),
-        [groupId, location],
+        () => resolveImmediateGroupContext(groupId, groupRole, location),
+        [groupId, groupRole, location],
     );
     const hasExplicitEmptyGroupContext = hasExplicitGroupIdProp && !immediateGroupContext.groupId;
-
     const candidateGroupId = immediateGroupContext.groupId ?? (
         (disableAutoGroupContext || hasExplicitEmptyGroupContext) ? null : getStoredGroupId()
     );
@@ -136,7 +182,7 @@ const GroupContextMenu = (props) => {
             return undefined;
         }
 
-        loadMeetingContext(candidateGroupId)
+        loadMeetingContext(candidateGroupId, user?.userId)
             .then((context) => {
                 if (isMounted) {
                     setResolvedGroupContext(context);
@@ -151,7 +197,13 @@ const GroupContextMenu = (props) => {
         return () => {
             isMounted = false;
         };
-    }, [candidateGroupId]);
+    }, [candidateGroupId, user?.userId]);
+
+    useEffect(() => {
+        if (!isOpen) {
+            setIsMerchantFlyoutOpen(false);
+        }
+    }, [isOpen]);
 
     const effectiveGroupId = immediateGroupContext.groupId ?? resolvedGroupContext?.groupId ?? null;
     const effectiveGroupName = groupName.trim()
@@ -159,15 +211,26 @@ const GroupContextMenu = (props) => {
         || resolvedGroupContext?.groupName
         || '';
     const effectiveInviteCode = inviteCode ?? resolvedGroupContext?.inviteCode ?? null;
-    const effectiveGroupRole = resolvedGroupContext?.role ?? null;
+    const effectiveMeetingAccountNo = resolvedGroupContext?.accountNo || '';
+    const effectiveGroupRole = groupRole
+        || immediateGroupContext.groupRole
+        || resolvedGroupContext?.role
+        || null;
     const hasGroupContext = Boolean(effectiveGroupId);
+    const canUseMerchantPayment = hasGroupContext && effectiveGroupRole === 'OWNER';
+    const inviteLink = effectiveInviteCode
+        ? `${window.location.origin}/join/${effectiveInviteCode}`
+        : null;
 
     const toggleMenu = (event) => {
         event.stopPropagation();
         setIsOpen((prev) => !prev);
     };
 
-    const closeMenu = () => setIsOpen(false);
+    const closeMenu = () => {
+        setIsOpen(false);
+        setIsMerchantFlyoutOpen(false);
+    };
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -205,7 +268,8 @@ const GroupContextMenu = (props) => {
             groupId: effectiveGroupId,
             groupName: groupName.trim(),
             inviteCode: inviteCode ?? cachedContext.inviteCode ?? null,
-            role: cachedContext.role ?? null,
+            accountNo: cachedContext.accountNo ?? '',
+            members: cachedContext.members ?? [],
         });
     }, [effectiveGroupId, groupName, inviteCode]);
 
@@ -219,15 +283,14 @@ const GroupContextMenu = (props) => {
         closeMenu();
     };
 
-    const inviteLink = effectiveInviteCode
-        ? `${window.location.origin}/join/${effectiveInviteCode}`
-        : null;
-
     const handleCopyInviteCode = () => {
-        if (!inviteLink) return;
+        if (!inviteLink) {
+            return;
+        }
+
         navigator.clipboard.writeText(inviteLink).then(() => {
             setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+            window.setTimeout(() => setCopied(false), 2000);
         });
     };
 
@@ -256,7 +319,7 @@ const GroupContextMenu = (props) => {
 
     const handleManageGroup = () => {
         if (!effectiveGroupId) {
-            handleNotReady('수정할 모임 정보가 없습니다.');
+            handleNotReady('수정할 모임 정보를 찾을 수 없습니다.');
             return;
         }
 
@@ -267,6 +330,66 @@ const GroupContextMenu = (props) => {
 
         handleNavigate(`/groups/${effectiveGroupId}/edit`);
     };
+
+    const handleMerchantTriggerClick = (event) => {
+        event.stopPropagation();
+
+        if (!canUseMerchantPayment) {
+            return;
+        }
+
+        setIsMerchantFlyoutOpen((prev) => !prev);
+    };
+
+    const handleMerchantSelect = (merchant) => {
+        setSelectedMerchant(merchant);
+        setIsMerchantFlyoutOpen(false);
+        setIsOpen(false);
+    };
+
+    const handleProductSelect = (product) => {
+        if (!effectiveGroupId || !effectiveMeetingAccountNo || !selectedMerchant) {
+            handleNotReady('모임 결제 정보를 불러오지 못했습니다.');
+            return;
+        }
+
+        const merchantPayment = {
+            merchantKey: selectedMerchant.merchantKey,
+            merchantName: selectedMerchant.merchantName,
+            categoryName: selectedMerchant.categoryName,
+            depositBankCode: selectedMerchant.bankCode,
+            depositAccountNo: selectedMerchant.accountNo,
+            productId: product.productId,
+            productName: product.productName,
+            amount: product.amount,
+            bankName: selectedMerchant.bankName,
+        };
+
+        setSelectedMerchant(null);
+
+        navigate('/profile/transfer', {
+            state: {
+                meetingId: effectiveGroupId,
+                meetingTitle: effectiveGroupName,
+                meetingAccountNo: effectiveMeetingAccountNo,
+                returnPath: `${location.pathname}${location.search}`,
+                merchantPayment,
+            },
+        });
+    };
+
+    const renderMenuItem = (item, key, isDanger = false) => (
+        <div
+            key={key}
+            className={`menu-item ${isDanger ? 'danger' : ''}`}
+            onClick={item.onClick}
+            data-menu-action={item.actionId}
+        >
+            <span className="menu-icon">{item.icon}</span>
+            <span className="menu-label">{item.label}</span>
+            <ChevronRight size={14} className="arrow-icon" />
+        </div>
+    );
 
     const groupItems = [
         {
@@ -321,131 +444,196 @@ const GroupContextMenu = (props) => {
         },
     ];
 
-    const renderMenuItem = (item, key, isDanger = false) => (
-        <div
-            key={key}
-            className={`menu-item ${isDanger ? 'danger' : ''}`}
-            onClick={item.onClick}
-            data-menu-action={item.actionId}
-        >
-            <span className="menu-icon">{item.icon}</span>
-            <span className="menu-label">{item.label}</span>
-            <ChevronRight size={14} className="arrow-icon" />
-        </div>
-    );
-
     return (
         <>
-        {isInviteModalOpen && (
-            <div className="invite-modal-overlay" onClick={() => setIsInviteModalOpen(false)}>
-                <div className="invite-modal" onClick={(e) => e.stopPropagation()}>
-                    <div className="invite-modal-header">
-                        <span className="invite-modal-title">멤버 초대</span>
-                        <button className="invite-modal-close" onClick={() => setIsInviteModalOpen(false)}>✕</button>
-                    </div>
-                    <p className="invite-modal-group-name">{effectiveGroupName || '모임'}</p>
-                    <p className="invite-modal-desc">아래 링크를 공유해서 멤버를 초대하세요.</p>
-                    <div className="invite-code-box">
-                        <span className="invite-code-text">{inviteLink || '초대 링크 없음'}</span>
-                        <button
-                            className={`invite-copy-btn ${copied ? 'copied' : ''}`}
-                            onClick={handleCopyInviteCode}
-                            disabled={!inviteLink}
-                        >
-                            {copied ? '복사됨!' : '복사'}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        )}
-        <div className="group-context-menu-container" ref={menuRef}>
-            <button
-                className={`icon-btn-sm context-menu-trigger ${isOpen ? 'active' : ''}`}
-                onClick={toggleMenu}
-                aria-label="메뉴"
-                type="button"
-            >
-                <Menu size={iconSize} color={iconColor} />
-            </button>
-
-            {isOpen && (
-                <div className="context-menu-dropdown animate-dropdown">
-                    {hasGroupContext ? (
-                        <div className="group-context-section">
-                            <div className="menu-header">
-                                <Info size={16} className="header-icon" />
-                                <span className="group-context-name">{effectiveGroupName || '모임 정보'}</span>
-                            </div>
-                            <div className="menu-divider"></div>
-
-                            {extraActions.length > 0 && (
-                                <>
-                                    <div className="extra-actions-section">
-                                        {extraActions.map((action, index) => (
-                                            <div
-                                                key={`extra-${index}`}
-                                                className="menu-item extra-item"
-                                                onClick={() => {
-                                                    action.onClick();
-                                                    closeMenu();
-                                                }}
-                                            >
-                                                <span className="menu-icon">{action.icon || <Share2 size={18} />}</span>
-                                                <span className="menu-label">{action.label}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                    <div className="menu-divider"></div>
-                                </>
-                            )}
-
-                            <div className="standard-actions-section">
-                                {groupItems.filter((item) => !item.isDanger).map((item, index) =>
-                                    renderMenuItem(item, `group-${index}`),
-                                )}
-                            </div>
-
-                            <div className="menu-divider"></div>
-
-                            <div className="standard-actions-section">
-                                {globalItems.filter((item) => !item.isDanger).map((item, index) =>
-                                    renderMenuItem(item, `global-${index}`),
-                                )}
-                            </div>
-
-                            <div className="menu-divider"></div>
-
-                            <div className="danger-actions-section">
-                                {[...groupItems, ...globalItems]
-                                    .filter((item) => item.isDanger)
-                                    .map((item, index) => renderMenuItem(item, `danger-${index}`, true))}
-                            </div>
+            {isInviteModalOpen && (
+                <div className="invite-modal-overlay" onClick={() => setIsInviteModalOpen(false)}>
+                    <div className="invite-modal" onClick={(event) => event.stopPropagation()}>
+                        <div className="invite-modal-header">
+                            <span className="invite-modal-title">멤버 초대</span>
+                            <button className="invite-modal-close" onClick={() => setIsInviteModalOpen(false)}>×</button>
                         </div>
-                    ) : (
-                        <div className="global-context-section">
-                            <div className="menu-header">
-                                <span className="global-context-label">메뉴</span>
-                            </div>
-                            <div className="menu-divider"></div>
-
-                            <div className="standard-actions-section">
-                                {globalItems.filter((item) => !item.isDanger).map((item, index) =>
-                                    renderMenuItem(item, `default-${index}`),
-                                )}
-                            </div>
-
-                            <div className="menu-divider"></div>
-
-                            <div className="danger-actions-section">
-                                {globalItems
-                                    .filter((item) => item.isDanger)
-                                    .map((item, index) => renderMenuItem(item, `default-danger-${index}`, true))}
-                            </div>
+                        <p className="invite-modal-group-name">{effectiveGroupName || '모임'}</p>
+                        <p className="invite-modal-desc">아래 링크를 공유해서 멤버를 초대해 주세요.</p>
+                        <div className="invite-code-box">
+                            <span className="invite-code-text">{inviteLink || '초대 링크 없음'}</span>
+                            <button
+                                className={`invite-copy-btn ${copied ? 'copied' : ''}`}
+                                onClick={handleCopyInviteCode}
+                                disabled={!inviteLink}
+                            >
+                                {copied ? '복사됨' : '복사'}
+                            </button>
                         </div>
-                    )}
+                    </div>
                 </div>
             )}
-        </div>
+
+            {selectedMerchant && (
+                <div className="merchant-product-modal-overlay" onClick={() => setSelectedMerchant(null)}>
+                    <div className="merchant-product-modal" onClick={(event) => event.stopPropagation()}>
+                        <div className="merchant-product-modal-header">
+                            <div>
+                                <div className="merchant-product-modal-title">{selectedMerchant.merchantName}</div>
+                                <div className="merchant-product-modal-subtitle">
+                                    {selectedMerchant.bankName} {maskMerchantAccountNo(selectedMerchant.accountNo)}
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                className="merchant-product-close"
+                                onClick={() => setSelectedMerchant(null)}
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <div className="merchant-product-list">
+                            {selectedMerchant.products.map((product) => (
+                                <button
+                                    key={product.productId}
+                                    type="button"
+                                    className="merchant-product-card"
+                                    onClick={() => handleProductSelect(product)}
+                                >
+                                    <div className="merchant-product-name">{product.productName}</div>
+                                    <div className="merchant-product-price">{formatMoney(product.amount)}</div>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <div className="group-context-menu-container" ref={menuRef}>
+                <button
+                    className={`icon-btn-sm context-menu-trigger ${isOpen ? 'active' : ''}`}
+                    onClick={toggleMenu}
+                    aria-label="메뉴"
+                    type="button"
+                >
+                    <Menu size={iconSize} color={iconColor} />
+                </button>
+
+                {isOpen && (
+                    <div className="context-menu-dropdown animate-dropdown">
+                        {hasGroupContext ? (
+                            <div className="group-context-section">
+                                <div className="menu-header">
+                                    <Info size={16} className="header-icon" />
+                                    <span className="group-context-name">{effectiveGroupName || '모임 정보'}</span>
+                                </div>
+                                <div className="menu-divider"></div>
+
+                                {extraActions.length > 0 && (
+                                    <>
+                                        <div className="extra-actions-section">
+                                            {extraActions.map((action, index) => (
+                                                <div
+                                                    key={`extra-${index}`}
+                                                    className="menu-item extra-item"
+                                                    onClick={() => {
+                                                        action.onClick();
+                                                        closeMenu();
+                                                    }}
+                                                >
+                                                    <span className="menu-icon">{action.icon || <Share2 size={18} />}</span>
+                                                    <span className="menu-label">{action.label}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="menu-divider"></div>
+                                    </>
+                                )}
+
+                                <div className="standard-actions-section">
+                                    {canUseMerchantPayment && (
+                                        <div
+                                            className="merchant-flyout-wrap"
+                                            onMouseEnter={() => {
+                                                if (hoverEnabled) {
+                                                    setIsMerchantFlyoutOpen(true);
+                                                }
+                                            }}
+                                            onMouseLeave={() => {
+                                                if (hoverEnabled) {
+                                                    setIsMerchantFlyoutOpen(false);
+                                                }
+                                            }}
+                                        >
+                                            <div
+                                                className="menu-item merchant-trigger-item"
+                                                onClick={handleMerchantTriggerClick}
+                                                data-menu-action="merchant-payment"
+                                            >
+                                                <span className="menu-icon"><Store size={18} /></span>
+                                                <span className="menu-label">상점 결제 (임시)</span>
+                                                <ChevronRight size={14} className="arrow-icon" />
+                                            </div>
+
+                                            {isMerchantFlyoutOpen && (
+                                                <div className="merchant-flyout-menu">
+                                                    {MERCHANT_PAYMENT_CATALOG.map((merchant) => (
+                                                        <button
+                                                            key={merchant.merchantKey}
+                                                            type="button"
+                                                            className="merchant-flyout-item"
+                                                            onClick={() => handleMerchantSelect(merchant)}
+                                                        >
+                                                            <span>{merchant.merchantName}</span>
+                                                            <ChevronRight size={14} />
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {groupItems.filter((item) => !item.isDanger).map((item, index) =>
+                                        renderMenuItem(item, `group-${index}`),
+                                    )}
+                                </div>
+
+                                <div className="menu-divider"></div>
+
+                                <div className="standard-actions-section">
+                                    {globalItems.filter((item) => !item.isDanger).map((item, index) =>
+                                        renderMenuItem(item, `global-${index}`),
+                                    )}
+                                </div>
+
+                                <div className="menu-divider"></div>
+
+                                <div className="danger-actions-section">
+                                    {[...groupItems, ...globalItems]
+                                        .filter((item) => item.isDanger)
+                                        .map((item, index) => renderMenuItem(item, `danger-${index}`, true))}
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="global-context-section">
+                                <div className="menu-header">
+                                    <span className="global-context-label">메뉴</span>
+                                </div>
+                                <div className="menu-divider"></div>
+
+                                <div className="standard-actions-section">
+                                    {globalItems.filter((item) => !item.isDanger).map((item, index) =>
+                                        renderMenuItem(item, `default-${index}`),
+                                    )}
+                                </div>
+
+                                <div className="menu-divider"></div>
+
+                                <div className="danger-actions-section">
+                                    {globalItems
+                                        .filter((item) => item.isDanger)
+                                        .map((item, index) => renderMenuItem(item, `default-danger-${index}`, true))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
         </>
     );
 };

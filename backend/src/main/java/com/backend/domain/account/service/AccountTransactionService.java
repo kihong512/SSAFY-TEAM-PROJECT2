@@ -41,6 +41,9 @@ public class AccountTransactionService {
         // 수신 계좌 조회 (받는 사람 이름 확인용)
         var depositOpt = accountRepository.findByAccountNoAndStatusWithUser(request.depositAccountNo(), "ACTIVE");
         String receiverName = depositOpt.map(a -> a.getUser().getName()).orElse("외부 계좌");
+        String withdrawalSummary = request.transactionSummary() != null && !request.transactionSummary().isBlank()
+                ? request.transactionSummary()
+                : receiverName + "에게 송금";
 
         // 출금 내역 저장
         accountTransactionRepository.save(AccountTransaction.create(
@@ -53,9 +56,9 @@ public class AccountTransactionService {
                 request.depositAccountNo(),
                 result.transactionBalance(),
                 result.transactionAfterBalance(),
-                receiverName + "에게 송금",
-                null,
-                null
+                withdrawalSummary,
+                request.categoryName(),
+                request.merchantName()
         ));
         account.updateBalance(result.transactionAfterBalance());
 
