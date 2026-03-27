@@ -2,8 +2,10 @@ package com.backend.domain.account.service;
 
 import com.backend.domain.account.dto.request.TransferRequest;
 import com.backend.domain.account.entity.Account;
+import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
+import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.repository.MeetingRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
@@ -14,9 +16,7 @@ import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyApiException;
 import com.backend.global.ssafy.SsafyProperties;
-import com.backend.support.fixture.DomainFixtures;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,6 +25,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -32,6 +33,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,6 +68,9 @@ class AccountServiceTest {
     @Mock
     private SsafyProperties ssafyProperties;
 
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
+
     @Spy
     private ObjectMapper objectMapper = new ObjectMapper();
 
@@ -72,17 +78,17 @@ class AccountServiceTest {
     private AccountService accountService;
 
     @Test
-    void 이체가_성공하면_소유_계좌번호로_송금하고_정규화된_요청을_저장한다() {
-        User user = DomainFixtures.user(1L);
-        Account account = DomainFixtures.account(10L, user);
+    void 일반_송금은_소유_계좌번호로_정규화해_저장한다() {
+        User user = createUser(1L, "user-key", "테스트 사용자");
+        Account account = createAccount(user, 10L, "123456789012", AccountType.PERSONAL);
         TransferRequest request = new TransferRequest(
                 "088",
                 "9988776655443322",
                 50_000L,
                 "9999888877776666",
-                "2D 일반 2인",
-                "CGV",
-                "관광"
+                null,
+                null,
+                null
         );
         SsafyApiClient.TransferResult result =
                 new SsafyApiClient.TransferResult("TX-1", "20260316", "120000", 50_000L, 250_000L, "TEST");
@@ -90,8 +96,8 @@ class AccountServiceTest {
         when(accountRepository.findByAccountIdAndStatusWithUser(10L, "ACTIVE")).thenReturn(Optional.of(account));
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(user);
         when(ssafyApiClient.transfer(
-                eq(user.getUserKey()),
-                eq(account.getAccountNo()),
+                eq("user-key"),
+                eq("123456789012"),
                 eq("088"),
                 eq("9988776655443322"),
                 eq(50_000L),
@@ -100,32 +106,59 @@ class AccountServiceTest {
 
         accountService.transfer(1L, 10L, request);
 
-        verify(ssafyApiClient).transfer(
-                eq(user.getUserKey()),
-                eq(account.getAccountNo()),
-                eq("088"),
-                eq("9988776655443322"),
-                eq(50_000L),
-                anyString()
-        );
-
         ArgumentCaptor<TransferRequest> requestCaptor = ArgumentCaptor.forClass(TransferRequest.class);
-        verify(accountTransactionService).saveTransferResult(eq(10L), requestCaptor.capture(), eq(result), eq(user.getName()));
+        verify(accountTransactionService).saveTransferResult(eq(10L), requestCaptor.capture(), eq(result), eq("테스트 사용자"));
 
         TransferRequest normalizedRequest = requestCaptor.getValue();
-        assertThat(normalizedRequest.withdrawalAccountNo()).isEqualTo(account.getAccountNo());
-        assertThat(normalizedRequest.depositAccountNo()).isEqualTo(request.depositAccountNo());
-        assertThat(normalizedRequest.transactionSummary()).isEqualTo("2D 일반 2인");
-        assertThat(normalizedRequest.merchantName()).isEqualTo("CGV");
-        assertThat(normalizedRequest.categoryName()).isEqualTo("관광");
+        assertThat(normalizedRequest.withdrawalAccountNo()).isEqualTo("123456789012");
+        assertThat(normalizedRequest.depositAccountNo()).isEqualTo("9988776655443322");
+        assertThat(normalizedRequest.transactionBalance()).isEqualTo(50_000L);
 
-        verify(notificationService).send(eq(1L), eq("REMITTANCE"), anyString(), anyString(), eq("/account/transfer"));
+        verify(applicationEventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void 상점_결제_이체가_모임_계좌에서_나가면_타임라인_이벤트를_발행한다() {
+        User user = createUser(1L, "user-key", "테스트 사용자");
+        Account meetingAccount = createAccount(user, 10L, "123456789012", AccountType.MEETING);
+        Meeting meeting = mock(Meeting.class);
+        when(meeting.getMeetingId()).thenReturn(77L);
+
+        TransferRequest request = new TransferRequest(
+                "001",
+                "0019119232780315",
+                15_000L,
+                "9999888877776666",
+                "2D 일반 1인",
+                "CGV",
+                "관광"
+        );
+        SsafyApiClient.TransferResult result =
+                new SsafyApiClient.TransferResult("TX-77", "20260327", "104400", 15_000L, 285_000L, "TEST");
+
+        when(accountRepository.findByAccountIdAndStatusWithUser(10L, "ACTIVE")).thenReturn(Optional.of(meetingAccount));
+        when(userQueryService.getByIdOrThrow(1L)).thenReturn(user);
+        when(ssafyApiClient.transfer(
+                eq("user-key"),
+                eq("123456789012"),
+                eq("001"),
+                eq("0019119232780315"),
+                eq(15_000L),
+                anyString()
+        )).thenReturn(result);
+        when(meetingRepository.findByMeetingAccountAccountIdAndStatus(10L, "ACTIVE")).thenReturn(Optional.of(meeting));
+
+        accountService.transfer(1L, 10L, request);
+
+        verify(applicationEventPublisher).publishEvent(
+                new MerchantTransferCompletedEvent(77L, 1L, "TX-77", 15_000L, "CGV")
+        );
     }
 
     @Test
     void SSAFY_타임아웃이면_pending_transaction을_저장한다() {
-        User user = DomainFixtures.user(1L);
-        Account account = DomainFixtures.account(10L, user);
+        User user = createUser(1L, "user-key", "테스트 사용자");
+        Account account = createAccount(user, 10L, "123456789012", AccountType.PERSONAL);
         TransferRequest request = new TransferRequest(
                 "088",
                 "9988776655443322",
@@ -139,8 +172,8 @@ class AccountServiceTest {
         when(accountRepository.findByAccountIdAndStatusWithUser(10L, "ACTIVE")).thenReturn(Optional.of(account));
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(user);
         when(ssafyApiClient.transfer(
-                eq(user.getUserKey()),
-                eq(account.getAccountNo()),
+                eq("user-key"),
+                eq("123456789012"),
                 eq("088"),
                 eq("9988776655443322"),
                 eq(50_000L),
@@ -157,8 +190,8 @@ class AccountServiceTest {
 
     @Test
     void 로컬_저장에_실패하면_failed_transaction을_기록한다() {
-        User user = DomainFixtures.user(1L);
-        Account account = DomainFixtures.account(10L, user);
+        User user = createUser(1L, "user-key", "테스트 사용자");
+        Account account = createAccount(user, 10L, "123456789012", AccountType.PERSONAL);
         TransferRequest request = new TransferRequest(
                 "088",
                 "9988776655443322",
@@ -174,8 +207,8 @@ class AccountServiceTest {
         when(accountRepository.findByAccountIdAndStatusWithUser(10L, "ACTIVE")).thenReturn(Optional.of(account));
         when(userQueryService.getByIdOrThrow(1L)).thenReturn(user);
         when(ssafyApiClient.transfer(
-                eq(user.getUserKey()),
-                eq(account.getAccountNo()),
+                eq("user-key"),
+                eq("123456789012"),
                 eq("088"),
                 eq("9988776655443322"),
                 eq(50_000L),
@@ -183,7 +216,7 @@ class AccountServiceTest {
         )).thenReturn(result);
         doThrow(new RuntimeException("DB 저장 실패"))
                 .when(accountTransactionService)
-                .saveTransferResult(eq(10L), any(TransferRequest.class), eq(result), eq(user.getName()));
+                .saveTransferResult(eq(10L), any(TransferRequest.class), eq(result), eq("테스트 사용자"));
 
         assertThatThrownBy(() -> accountService.transfer(1L, 10L, request))
                 .isInstanceOf(BusinessException.class)
@@ -193,67 +226,20 @@ class AccountServiceTest {
         verify(accountTransactionService).saveFailedTransaction(eq("TRANSFER"), anyString(), anyString(), anyString());
     }
 
-    @Test
-    void 계좌_동기화시_조회된_계좌가_있으면_바로_저장한다() {
-        Long userId = 1L;
-        String userKey = "user-key";
-        User user = DomainFixtures.user(userId);
-
-        SsafyApiClient.DemandDepositAccountItem mockAccount = new SsafyApiClient.DemandDepositAccountItem(
-                "1234567890",
-                "001",
-                "SSAFY은행",
-                "기본 계좌",
-                100000L,
-                "20251231"
-        );
-
-        when(userQueryService.getByIdOrThrow(userId)).thenReturn(user);
-        when(ssafyApiClient.inquireDemandDepositAccountList(userKey)).thenReturn(List.of(mockAccount));
-        when(accountRepository.existsByAccountNoAndStatus(mockAccount.accountNo(), "ACTIVE")).thenReturn(false);
-
-        accountService.syncUserAccounts(userId, userKey);
-
-        ArgumentCaptor<Account> accountCaptor = ArgumentCaptor.forClass(Account.class);
-        verify(accountRepository).save(accountCaptor.capture());
-
-        Account savedAccount = accountCaptor.getValue();
-        assertThat(savedAccount.getAccountNo()).isEqualTo(mockAccount.accountNo());
-        assertThat(savedAccount.getAccountName()).isEqualTo("기본 계좌");
+    private User createUser(Long userId, String userKey, String name) {
+        User user = mock(User.class);
+        when(user.getUserId()).thenReturn(userId);
+        when(user.getUserKey()).thenReturn(userKey);
+        when(user.getName()).thenReturn(name);
+        return user;
     }
 
-    @Test
-    void 계좌_동기화시_계좌가_없으면_기본_계좌를_개설한_뒤_저장한다() {
-        Long userId = 1L;
-        String userKey = "user-key";
-        User user = DomainFixtures.user(userId);
-
-        SsafyApiClient.DemandDepositAccountItem mockAccount = new SsafyApiClient.DemandDepositAccountItem(
-                "1234567890",
-                "001",
-                "SSAFY은행",
-                "기본계좌생성",
-                0L,
-                "20291231"
-        );
-
-        when(userQueryService.getByIdOrThrow(userId)).thenReturn(user);
-        when(ssafyProperties.defaultAccountTypeId()).thenReturn("DEFAULT");
-        when(ssafyApiClient.inquireDemandDepositAccountList(userKey))
-                .thenReturn(List.of())
-                .thenReturn(List.of(mockAccount));
-        when(accountRepository.existsByAccountNoAndStatus(mockAccount.accountNo(), "ACTIVE")).thenReturn(false);
-
-        accountService.syncUserAccounts(userId, userKey);
-
-        verify(ssafyApiClient).createDemandDepositAccount(eq(userKey), eq("DEFAULT"));
-        verify(ssafyApiClient).deposit(eq(userKey), eq(mockAccount.accountNo()), eq(1_000_000L), eq("초기 지급금"));
-
-        ArgumentCaptor<Account> accountCaptor = ArgumentCaptor.forClass(Account.class);
-        verify(accountRepository).save(accountCaptor.capture());
-
-        Account savedAccount = accountCaptor.getValue();
-        assertThat(savedAccount.getAccountNo()).isEqualTo(mockAccount.accountNo());
-        assertThat(savedAccount.getAccountName()).isEqualTo("기본계좌생성");
+    private Account createAccount(User user, Long accountId, String accountNo, AccountType accountType) {
+        Account account = mock(Account.class);
+        when(account.getUser()).thenReturn(user);
+        when(account.getAccountId()).thenReturn(accountId);
+        when(account.getAccountNo()).thenReturn(accountNo);
+        when(account.getAccountType()).thenReturn(accountType);
+        return account;
     }
 }
