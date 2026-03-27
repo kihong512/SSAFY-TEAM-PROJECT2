@@ -15,6 +15,8 @@ import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meeting
 import characterSitting from '../assets/character-sitting.png';
 import charRouletteBlue from '../assets/char-roulette-blue.png';
 import charRoulettePink from '../assets/char-roulette-pink.png';
+import charWin from '../assets/char-win.png';
+import charLose from '../assets/char-lose.png';
 
 const MEMBER_COLORS = ['#FFD1B3', '#FFDFCC', '#FFEBE0', '#FFF8F5', '#FFC4A3', '#FCD5CE'];
 const MEMBER_AVATARS = ['😀', '😎', '🥳', '🤓', '🦁', '🐰', '🐻', '🐱'];
@@ -22,6 +24,7 @@ const MEMBER_AVATARS = ['😀', '😎', '🥳', '🤓', '🦁', '🐰', '🐻', 
 function decorateMembers(rawMembers) {
     return rawMembers.map((member, index) => ({
         id: Number(member.meetingMemberId ?? member.userId),
+        userId: Number(member.userId),
         name: member.userName || member.name || `멤버 ${index + 1}`,
         avatar: member.profileImg || member.profileImageUrl || member.profileEmoji || null,
         color: MEMBER_COLORS[index % MEMBER_COLORS.length],
@@ -98,6 +101,7 @@ const SplitExpensePage = () => {
     const [randomSplits, setRandomSplits] = useState([]);
     const [panelAmounts, setPanelAmounts] = useState([]);
     const [memberPositions, setMemberPositions] = useState([]); // Array of member IDs in their seat order
+    const [outcomeType, setOutcomeType] = useState('none'); // 'none', 'congrats', 'frustrate'
 
     // Rescue State (Manual Selection)
     const [exemptMembers, setExemptMembers] = useState([]);
@@ -286,6 +290,7 @@ const SplitExpensePage = () => {
                 const member = activeMembers.find(m => m.id === mid);
                 return {
                     id: mid,
+                    userId: member?.userId,
                     name: member?.name,
                     avatar: member?.avatar,
                     amount: panelAmounts[panelIndex]
@@ -293,7 +298,25 @@ const SplitExpensePage = () => {
             });
 
             setRandomSplits(finalResults);
-            setTimeout(() => setShowParticles(false), 2000);
+
+            // Determine outcome type for animation (USER Request: Higher than average -> Fireworks)
+            const targetUserId = user?.userId;
+            const myResult = finalResults.find(rs => rs.userId && targetUserId && String(rs.userId) === String(targetUserId)) ||
+                finalResults.find(rs => String(rs.id) === String(targetUserId));
+
+            if (myResult && activeMembers.length > 1) {
+                const average = amount / activeMembers.length;
+                if (myResult.amount > average + 10) {
+                    setOutcomeType('frustrate');
+                } else if (myResult.amount < average - 10) {
+                    setOutcomeType('congrats');
+                }
+            }
+
+            setTimeout(() => {
+                setShowParticles(false);
+                setOutcomeType('none');
+            }, 4500);
 
             // Automatic Save to Billing Status
             try {
@@ -386,6 +409,11 @@ const SplitExpensePage = () => {
             });
 
             setSaveStatus('success');
+
+            // Trigger animation for Equal mode (Everyone pays average -> Congrats)
+            setOutcomeType('congrats');
+            setTimeout(() => setOutcomeType('none'), 4500);
+
             if (isMobile) setMobileActiveView('RESULTS');
         } catch (err) {
             setSaveStatus('error');
@@ -408,6 +436,21 @@ const SplitExpensePage = () => {
         const chosen = shuffled.slice(0, count).map(m => m.id);
         setExemptMembers(chosen);
         setSaveStatus(null);
+
+        // Determine outcome type for RESCUE
+        if (user?.userId) {
+            const isExempt = chosen.some(id => String(id) === String(user.userId));
+            // Also check if the current user's meetingMemberId is in chosen
+            const myMember = activeMembers.find(m => String(m.userId) === String(user.userId));
+            const isMemberExempt = myMember && chosen.includes(myMember.id);
+
+            if (isExempt || isMemberExempt) {
+                setOutcomeType('congrats'); // Exempt (0 pay) < Average -> Congrats
+            } else {
+                setOutcomeType('frustrate'); // Paying > Average -> Despair
+            }
+            setTimeout(() => setOutcomeType('none'), 4500);
+        }
 
         // Immediately send request
         await handleSendRequest(chosen);
@@ -531,7 +574,8 @@ const SplitExpensePage = () => {
         const perPerson = activeMembers.length > 0 ? Math.floor(amount / activeMembers.length) : 0;
 
         return (
-            <div className="hub-container equal-hub">
+            <div className={`hub-container equal-hub ${outcomeType}`}>
+                <OutcomeEffects />
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -604,7 +648,7 @@ const SplitExpensePage = () => {
         };
 
         return (
-            <div className="hub-container roulette-hub">
+            <div className={`hub-container roulette-hub ${outcomeType}`}>
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -613,6 +657,7 @@ const SplitExpensePage = () => {
                 )}
 
                 <div className="roulette-stage">
+                    <OutcomeEffects />
                     <div className={`roulette-3d-frame ${saveStatus === 'success' ? 'fade-out' : ''}`}>
                         <div
                             className={`roulette-wheel-inner ${isSpinning ? 'is-spinning' : ''}`}
@@ -677,10 +722,10 @@ const SplitExpensePage = () => {
                         <div className="highlight-amount">
                             ₩ {(() => {
                                 const targetUserId = user?.userId;
-                                // Find my result by comparing with userId (if available) or falling back to first member for demo
-                                const myResult = randomSplits.find(rs => String(rs.userId || rs.id) === String(targetUserId)) || 
-                                               randomSplits.find(rs => String(rs.id) === String(targetUserId)) ||
-                                               (randomSplits.length > 0 ? randomSplits[0] : null);
+                                // Find my result by comparing with userId (if available)
+                                const myResult = randomSplits.find(rs => rs.userId && targetUserId && String(rs.userId) === String(targetUserId)) ||
+                                    randomSplits.find(rs => String(rs.id) === String(targetUserId)) ||
+                                    (randomSplits.length > 0 ? randomSplits[0] : null);
                                 return (myResult?.amount || 0).toLocaleString();
                             })()}
                         </div>
@@ -798,7 +843,8 @@ const SplitExpensePage = () => {
         const previewAmountPerPerson = previewPayingCount > 0 ? Math.floor(amount / previewPayingCount) : amount;
 
         return (
-            <div className="hub-container rescue-hub">
+            <div className={`hub-container rescue-hub ${outcomeType}`}>
+                <OutcomeEffects />
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -918,6 +964,129 @@ const SplitExpensePage = () => {
                 </div>
             </div>
         );
+    };
+
+    const OutcomeEffects = () => {
+        if (outcomeType === 'none') return null;
+
+        if (outcomeType === 'congrats') {
+            // "Optimized Grand Finale Fanfare" - 7 Sequential Bursts with reduced particle count for performance
+            const burstSets = useMemo(() => [
+                { id: 'c', count: 40, x: '50%', y: '50%', s: 1.2, d: 0 },
+                { id: 'tl', count: 20, x: '20%', y: '25%', s: 0.8, d: 0.2 },
+                { id: 'tr', count: 20, x: '80%', y: '25%', s: 0.8, d: 0.4 },
+                { id: 'bl', count: 20, x: '25%', y: '75%', s: 0.7, d: 0.6 },
+                { id: 'br', count: 20, x: '75%', y: '75%', s: 0.7, d: 0.8 },
+                { id: 'mt', count: 20, x: '50%', y: '20%', s: 0.6, d: 1.0 },
+                { id: 'mb', count: 20, x: '50%', y: '80%', s: 0.6, d: 1.2 }
+            ], []);
+
+            return (
+                <div className="outcome-effects-overlay congrats">
+                    {/* Floating Lucky Text */}
+                    <div className="lucky-text-wrap">
+                        <span className="lucky-text">LUCKY!!</span>
+                    </div>
+
+                    {/* Constant Sparkles - Reduced count */}
+                    <div className="sparkle-stream">
+                        {Array.from({ length: 20 }).map((_, i) => (
+                            <div
+                                key={`s-${i}`}
+                                className="tiny-sparkle"
+                                style={{
+                                    left: `${Math.random() * 100}%`,
+                                    top: `${Math.random() * 100}%`,
+                                    animationDelay: `${Math.random() * 2}s`
+                                }}
+                            />
+                        ))}
+                    </div>
+
+                    {/* Winning Character Bounce */}
+                    <div className="winner-character-wrap">
+                        <img src={charWin} alt="Winner" className="winner-character-img" />
+                    </div>
+
+                    {burstSets.map(burst => (
+                        <div
+                            key={burst.id}
+                            className="burst-group"
+                            style={{
+                                left: burst.x,
+                                top: burst.y,
+                                transform: `translate(-50%, -50%) scale(${burst.s})`,
+                                animationDelay: `${burst.d}s`
+                            }}
+                        >
+                            {Array.from({ length: burst.count }).map((_, i) => {
+                                const angle = Math.random() * 360;
+                                const velocity = 50 + Math.random() * 250;
+                                const tx = Math.cos(angle * Math.PI / 180) * velocity;
+                                const ty = Math.sin(angle * Math.PI / 180) * velocity;
+                                const delay = burst.d + (Math.random() * 0.4);
+                                const size = 4 + Math.random() * 12;
+                                const colors = ['#FFD700', '#FF8E5E', '#FF4E50', '#FACD3D', '#FFFFFF', '#4FACFE', '#00F2FE', '#7952B3', '#FF6B6B', '#51CF66', '#A5D8FF', '#E599F7'];
+                                const color = colors[i % colors.length];
+
+                                const rand = Math.random();
+                                const type = rand < 0.35 ? 'circle' : (rand < 0.7 ? 'strip' : 'star');
+
+                                return (
+                                    <div
+                                        key={`${burst.id}-${i}`}
+                                        className={`burst-particle ${type}`}
+                                        style={{
+                                            '--tx': `${tx}px`,
+                                            '--ty': `${ty}px`,
+                                            '--delay': `${delay}s`,
+                                            '--size': `${size}px`,
+                                            '--color': color
+                                        }}
+                                    />
+                                );
+                            })}
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        if (outcomeType === 'frustrate') {
+            // "Despair Rain (절망)" - Rain, Tears, and Shrinking/Crying Character
+            return (
+                <div className="outcome-effects-overlay frustrate">
+                    {/* Floating Unlucky Text */}
+                    <div className="lucky-text-wrap">
+                        <span className="unlucky-text">UNLUCKY..</span>
+                    </div>
+
+                    {/* Character Crying in Despair */}
+                    <div className="frustrated-character-wrap">
+                        <img src={charLose} alt="Lose" className="frustrated-character-img" />
+                    </div>
+
+                    <div className="rain-container">
+                        {Array.from({ length: 120 }).map((_, i) => {
+                            const isTear = Math.random() > 0.8;
+                            return (
+                                <div
+                                    key={i}
+                                    className={isTear ? 'tear-drop' : 'rain-drop'}
+                                    style={{
+                                        left: `${Math.random() * 100}%`,
+                                        animationDelay: `${Math.random() * 2.5}s`,
+                                        animationDuration: `${0.6 + Math.random() * 0.4}s`
+                                    }}
+                                />
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        }
+
+        return null;
     };
 
     const renderActiveHub = () => {

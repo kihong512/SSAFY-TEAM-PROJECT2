@@ -754,7 +754,7 @@
     padding-right: 8px;
 }
 
-/* Custom Scrollbar for Результат List */
+/* Custom Scrollbar for ?筠鈞?剋??逵? List */
 .sophisticated-results-list::-webkit-scrollbar {
     width: 6px;
 }
@@ -1755,7 +1755,7 @@
     }
 }
 
-/* --- Rescue Action Footer (버튼) --- */
+/* --- Rescue Action Footer (踰꾪듉) --- */
 .rescue-action-footer {
     width: 100%;
     margin-top: 20px;
@@ -1874,7 +1874,7 @@
     overflow-y: visible;
 }
 
-/* --- Mobile Inline Results (hub card 내부) --- */
+/* --- Mobile Inline Results (hub card ?대?) --- */
 .mobile-inline-results {
     width: 100%;
     display: flex;
@@ -2587,3 +2587,300 @@
     font-size: 1.1rem;
     color: #1E293B;
 }
+
+/* --- Outcome Animations (Area-Specific) --- */
+.outcome-effects-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1001;
+    overflow: visible;
+}
+
+@keyframes burst-out {
+    0% { transform: translate3d(-50%, -50%, 0) scale(0) rotate(0deg); opacity: 0; }
+    15% { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1.4) rotate(180deg); }
+    100% { transform: translate3d(calc(-50% + var(--tx)), calc(-50% + var(--ty)), 0) scale(0) rotate(1080deg); opacity: 0; }
+}
+
+.outcome-effects-overlay.frustrate {
+    position: absolute;
+    inset: -20px;
+    width: calc(100% + 40px);
+    height: calc(100% + 40px);
+    left: -20px;
+    top: -20px;
+    background: rgba(0, 0, 0, 0.1);
+    animation: darkenOverlay 0.5s ease-out;
+    border-radius: 50%;
+}
+
+@keyframes darkenOverlay {
+    from { background: transparent; }
+    to { background: rgba(0, 0, 0, 0.2); }
+}
+
+.floating-emoji {
+    position: absolute;
+    white-space: nowrap;
+    will-change: transform;
+    z-index: 10000;
+}
+
+/* --- Jackpot Burst (Congrats) / Fanfare (빵빠레) --- */
+.burst-particle {
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    background: var(--color);
+    box-shadow: 0 0 10px var(--color);
+    animation: burst-out 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) var(--delay) forwards;
+    opacity: 0;
+    z-index: 10001;
+    left: 0;
+    top: 0;
+    will-change: transform, opacity;
+}
+
+/* --- Winning Character Anim --- */
+.burst-group {
+    position: absolute;
+    /* translate included in JS to support scale */
+    width: 0;
+    height: 0;
+    overflow: visible;
+}
+
+.lucky-text-wrap {
+    position: absolute;
+    top: -40px; /* Moved even higher (outside top border) */
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10010;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.lucky-text {
+    font-family: 'Arial Black', sans-serif;
+    font-size: 4rem;
+    font-weight: 900;
+    color: #ff8c00; /* Vibrant Orange */
+    text-shadow: 
+        -4px -4px 0 #000,  
+         4px -4px 0 #000,
+        -4px  4px 0 #000,
+         4px  4px 0 #000,
+        -6px 0 0 #000,
+         6px 0 0 #000,
+         0 -6px 0 #000,
+         0  6px 0 #000,
+         0 0 20px rgba(255, 69, 0, 0.6); /* Orange/Red glow */
+    letter-spacing: 2px;
+    display: inline-block;
+    animation: lucky-bounce 0.6s ease-in-out infinite alternate,
+               lucky-appear 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    opacity: 0;
+}
+
+.unlucky-text {
+    font-family: 'Arial Black', sans-serif;
+    font-size: 3.5rem;
+    font-weight: 900;
+    color: #b19cd9; /* Gloomy Purple */
+    text-shadow: 
+        -4px -4px 0 #000,  
+         4px -4px 0 #000,
+        -4px  4px 0 #000,
+         4px  4px 0 #000,
+        -6px 0 0 #000,
+         6px 0 0 #000,
+         0 -6px 0 #000,
+         0  6px 0 #000;
+    letter-spacing: 2px;
+    display: inline-block;
+    animation: unlucky-shake 0.8s ease-in-out infinite,
+               lucky-appear 0.5s ease-out forwards;
+    opacity: 0;
+}
+
+@keyframes unlucky-shake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-2px, 2px) rotate(-1deg); }
+    75% { transform: translate(2px, -2px) rotate(1deg); }
+}
+
+@keyframes lucky-appear {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes lucky-bounce {
+    from { transform: translateY(0) rotate(-2deg); }
+    to { transform: translateY(-15px) rotate(2deg); }
+}
+
+.winner-character-wrap {
+    position: absolute;
+    top: 55%; /* Slightly lower to clear text */
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10005;
+    pointer-events: none;
+}
+
+.sparkle-stream {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+.tiny-sparkle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 10px white;
+    animation: twinkle 1s infinite alternate;
+    opacity: 0;
+}
+
+.winner-character-img {
+    width: 300px;
+    height: 300px;
+    object-fit: contain;
+    will-change: transform;
+    animation: win-appear-bounce 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+               win-jump 0.6s ease-in-out infinite 1.5s;
+}
+
+@keyframes win-appear-bounce {
+    0% { transform: scale3d(0, 0, 1); opacity: 0; }
+    50% { transform: scale3d(1.3, 1.3, 1); opacity: 1; }
+    75% { transform: scale3d(1.1, 1.1, 1); }
+    100% { transform: scale3d(1.2, 1.2, 1); opacity: 1; }
+}
+
+@keyframes win-jump {
+    0%, 100% { transform: translate3d(0, 0, 0) scale3d(1.2, 1.2, 1); }
+    50% { transform: translate3d(0, -45px, 0) scale3d(1.1, 1.3, 1); }
+}
+
+.burst-particle.circle {
+    border-radius: 50%;
+}
+
+.burst-particle.strip {
+    width: calc(var(--size) * 0.4);
+    height: calc(var(--size) * 1.5);
+    border-radius: 2px;
+}
+
+.burst-particle.star {
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    animation: burst-out 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) var(--delay) forwards,
+               twinkle 0.4s ease-in-out infinite alternate var(--delay);
+}
+
+@keyframes twinkle {
+    0% { opacity: 0; }
+    50% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+/* Ensure hubs allow overflow for fanfare */
+.roulette-stage, .equal-hub, .rescue-hub, .equal-animation-box, .rescue-stage {
+    position: relative;
+    overflow: visible !important;
+    perspective: 1000px;
+}
+
+/* --- Despair Rain (Frustrate) --- */
+.frustrate {
+    background: rgba(0, 0, 80, 0.1); /* Subtle blue tint */
+}
+
+.rain-container {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    top: 0;
+    left: 0;
+}
+
+.rain-drop {
+    position: absolute;
+    width: 1px;
+    height: 15px;
+    background: rgba(255, 255, 255, 0.4);
+    top: -20px;
+    animation: rainDown 0.6s linear infinite;
+}
+
+.tear-drop {
+    position: absolute;
+    width: 6px;
+    height: 8px;
+    background: #A5D8FF;
+    border-radius: 0 50% 50% 50%;
+    transform: rotate(45deg);
+    top: -20px;
+    animation: rainDown 0.8s ease-in infinite;
+}
+
+@keyframes rainDown {
+    0% { transform: translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(300px); opacity: 0; }
+}
+
+.frustrated-character-wrap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10005;
+}
+
+.frustrated-character-img {
+    width: 300px;
+    height: 300px;
+    object-fit: contain;
+    filter: grayscale(0.8) contrast(0.8);
+    animation: despair-shrink 4s ease-in-out forwards,
+               sob 0.3s ease-in-out infinite;
+}
+
+@keyframes sob {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, 4px, 0); }
+}
+
+@keyframes despair-shrink {
+    0% { transform: scale3d(0.8, 0.8, 1); opacity: 0; }
+    20% { transform: scale3d(1.8, 1.8, 1); opacity: 1; } /* Even bigger peak */
+    100% { transform: scale3d(0.3, 0.3, 1); opacity: 0.4; } /* Gradually shrink */
+}
+
+/* --- Despair Styles (Grey Amounts) --- */
+.hub-container.frustrate .result-amount .value,
+.hub-container.frustrate .result-amount .unit,
+.hub-container.frustrate .result-amount .suffix,
+.hub-container.frustrate .panel-amount .value,
+.hub-container.frustrate .panel-amount .currency,
+.hub-container.frustrate .rescue-result-value,
+.hub-container.frustrate .rescue-result-unit {
+    color: #999 !important;
+    text-shadow: none !important;
+}
+
+.hub-container.frustrate .equal-animation-box,
+.hub-container.frustrate .rescue-summary-card {
+    border-color: #ddd !important;
+    background: rgba(0, 0, 0, 0.05) !important;
+}
+
