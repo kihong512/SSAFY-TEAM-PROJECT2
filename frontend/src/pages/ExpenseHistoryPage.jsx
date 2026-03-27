@@ -711,12 +711,12 @@ const ExpenseHistoryPage = () => {
                                             </div>
                                         </div>
 
-                                        {!item.isDeposit && item.timelineStatus !== 'PUBLISHED' && (
+                                        {!item.isDeposit && (
                                             <div
                                                 className="sub-row"
                                                 onClick={() => navigate(buildTimelinePath(id, item.transactionUniqueNo))}
                                             >
-                                                <div className="sub-info">
+                                                <div className={`sub-info ${item.timelineStatus === 'PUBLISHED' ? 'sub-info-published' : 'sub-info-draft'}`}>
                                                     타임라인 새기러가기
                                                     <span className="action-arrow-wrap">
                                                         <ChevronRight size={12} color="#666" />
