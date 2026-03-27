@@ -515,7 +515,7 @@ const ExpenseHistoryPage = () => {
                                         <ChevronDown size={24} color="white" />
                                     </div>
                                 </div>
-                                <div className="group-account-number">
+                                <div className="group-account-number" data-selectable="true">
                                     {meetingAccountNo ? `계좌번호 ${meetingAccountNo}` : '계좌번호를 확인할 수 없습니다'}
                                 </div>
                             </div>

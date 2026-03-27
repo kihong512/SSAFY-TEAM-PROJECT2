@@ -61,6 +61,14 @@ body {
   line-height: 1.5;
 }
 
+html,
+body,
+#root {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 button {
   font-family: inherit;
   cursor: pointer;
@@ -97,6 +105,21 @@ textarea {
 input:focus,
 textarea:focus {
   border-color: var(--color-primary);
+}
+
+input,
+textarea,
+select,
+option,
+[contenteditable='true'],
+[data-selectable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: initial;
+}
+
+[data-selectable='true'] {
+  cursor: text;
 }
 
 /* Base Layout Containers */

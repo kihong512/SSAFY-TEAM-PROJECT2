@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import { AuthProvider } from './auth/AuthContext';
@@ -31,9 +31,28 @@ import PushNotificationPage from './pages/PushNotificationPage';
 import MfaIntroPage from './pages/MfaIntroPage';
 import MfaSetupPage from './pages/MfaSetupPage';
 import JoinGroupPage from './pages/JoinGroupPage';
+import { shouldAllowGuardedInteraction } from './lib/interactionGuards';
 import './styles/integration.css';
 
 function App() {
+  useEffect(() => {
+    const preventGuardedInteraction = (event) => {
+      if (shouldAllowGuardedInteraction(event.target)) {
+        return;
+      }
+
+      event.preventDefault();
+    };
+
+    document.addEventListener('selectstart', preventGuardedInteraction);
+    document.addEventListener('dragstart', preventGuardedInteraction);
+
+    return () => {
+      document.removeEventListener('selectstart', preventGuardedInteraction);
+      document.removeEventListener('dragstart', preventGuardedInteraction);
+    };
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>

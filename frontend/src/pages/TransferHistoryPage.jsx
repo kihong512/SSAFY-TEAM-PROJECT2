@@ -359,7 +359,7 @@ const TransferHistoryPage = () => {
                                     <div className="th-card-bank">
                                         {selectedAccount?.bankName || '대표 계좌'}
                                     </div>
-                                    <div className="th-card-account-number">
+                                    <div className="th-card-account-number" data-selectable="true">
                                         {selectedAccount?.accountNo || '계좌가 없습니다'}
                                     </div>
                                 </div>
@@ -384,6 +384,7 @@ const TransferHistoryPage = () => {
                                         </div>
                                         <div
                                             className="th-card-account-number"
+                                            data-selectable="true"
                                             style={{
                                                 color: 'rgba(255,255,255,0.8)',
                                                 fontSize: '0.85rem',

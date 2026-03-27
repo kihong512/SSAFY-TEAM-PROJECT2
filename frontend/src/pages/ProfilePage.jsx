@@ -175,7 +175,7 @@ const ProfilePage = () => {
                                                 <div className="chip-line v" />
                                             </div>
                                         </div>
-                                        <div className="account-card-number-row">
+                                        <div className="account-card-number-row" data-selectable="true">
                                             {(primaryAccount.accountNo || '').replace(/-/g, ' ')}
                                         </div>
                                         <div className="account-card-bottom-row">

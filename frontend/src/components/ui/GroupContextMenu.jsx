@@ -495,7 +495,7 @@ const GroupContextMenu = ({
                         <div className="merchant-product-modal-header">
                             <div>
                                 <div className="merchant-product-modal-title">{selectedMerchant.merchantName}</div>
-                                <div className="merchant-product-modal-subtitle">
+                                <div className="merchant-product-modal-subtitle" data-selectable="true">
                                     {selectedMerchant.bankName} {maskMerchantAccountNo(selectedMerchant.accountNo)}
                                 </div>
                             </div>

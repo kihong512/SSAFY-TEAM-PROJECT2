@@ -489,7 +489,7 @@ const TransferPage = () => {
                         </div>
                         <div className="merchant-receipt-row">
                             <span>가맹점 계좌</span>
-                            <strong>
+                            <strong data-selectable="true">
                                 {completionInfo.bankName} {maskMerchantAccountNo(completionInfo.accountNo)}
                             </strong>
                         </div>
@@ -536,7 +536,7 @@ const TransferPage = () => {
                                 <Store size={16} />
                                 <span>상점 결제 (임시)</span>
                             </div>
-                            <span className="merchant-summary-bank">
+                            <span className="merchant-summary-bank" data-selectable="true">
                                 {merchantPayment.bankName || depositBank.name} {maskMerchantAccountNo(depositAccountNo)}
                             </span>
                         </div>
@@ -553,7 +553,7 @@ const TransferPage = () => {
                             <div className="locked-summary-card">
                                 <div className="locked-summary-main">
                                     <strong>{selectedAccount?.bankName || '모임 공용 계좌'}</strong>
-                                    <span>{selectedAccount?.accountNo || '모임 공용 계좌를 찾는 중입니다.'}</span>
+                                    <span data-selectable="true">{selectedAccount?.accountNo || '모임 공용 계좌를 찾는 중입니다.'}</span>
                                 </div>
                                 <span className="locked-summary-meta">
                                     {selectedAccount?.meetingName || meetingTitle || '모임 결제 전용'}
@@ -584,7 +584,7 @@ const TransferPage = () => {
                             <div className="locked-summary-card merchant-lock-card">
                                 <div className="locked-summary-main">
                                     <strong>{merchantPayment.merchantName}</strong>
-                                    <span>{merchantPayment.bankName || depositBank.name} {maskMerchantAccountNo(depositAccountNo)}</span>
+                                    <span data-selectable="true">{merchantPayment.bankName || depositBank.name} {maskMerchantAccountNo(depositAccountNo)}</span>
                                 </div>
                                 <span className="locked-summary-meta">{merchantPayment.categoryName}</span>
                             </div>

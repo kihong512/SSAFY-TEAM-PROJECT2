@@ -464,7 +464,7 @@ const GroupDetailPage = () => {
                             <div ref={titleRefDesktop} className="header-title header-title-dropdown desktop-only" style={{ margin: 0, color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.1)', cursor: 'pointer', position: 'relative' }} onClick={(e) => handleDropdownToggle(e, titleRefDesktop)}>
                                 {renderTitleContent(24)}
                             </div>
-                            <div className="group-account-number">
+                            <div className="group-account-number" data-selectable="true">
                                 {meeting?.accountNo ? `계좌번호 ${meeting.accountNo}` : '계좌번호를 확인할 수 없습니다'}
                             </div>
                             <span
