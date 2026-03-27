@@ -138,6 +138,7 @@ function buildExpenseGroups(transactions) {
             balance: formatNumber(transaction.transactionAfterBalance || 0),
             isDeposit: isDepositTransaction(transaction.transactionType),
             detail: detailText,
+            transactionUniqueNo: transaction.transactionUniqueNo || '',
         };
 
         if (!grouped.has(dateKey)) {
@@ -148,6 +149,17 @@ function buildExpenseGroups(transactions) {
     });
 
     return Array.from(grouped.entries()).map(([date, items]) => ({ date, items }));
+}
+
+function buildTimelinePath(groupId, transactionUniqueNo) {
+    const params = new URLSearchParams();
+    params.set('groupId', String(groupId));
+
+    if (transactionUniqueNo) {
+        params.set('transactionUniqueNo', transactionUniqueNo);
+    }
+
+    return `/timeline?${params.toString()}`;
 }
 
 const ExpenseHistoryPage = () => {
@@ -701,7 +713,7 @@ const ExpenseHistoryPage = () => {
                                         {!item.isDeposit && (
                                             <div
                                                 className="sub-row"
-                                                onClick={() => navigate(`/timeline?groupId=${id}`)}
+                                                onClick={() => navigate(buildTimelinePath(id, item.transactionUniqueNo))}
                                             >
                                                 <div className="sub-info">
                                                     타임라인 새기러가기

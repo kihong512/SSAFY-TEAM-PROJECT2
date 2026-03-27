@@ -136,6 +136,7 @@ export function toTimelineCardItem(post, { formatMoney }) {
     return {
         id: post?.postId ?? null,
         postId: post?.postId ?? null,
+        transactionUniqueNo: post?.transactionUniqueNo || '',
         authorId: post?.authorId ?? null,
         authorName: post?.authorName || '알 수 없음',
         title: post?.title || '제목 없음',

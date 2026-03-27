@@ -10,7 +10,8 @@ public record TransactionItem(
         Long transactionBalance,
         Long transactionAfterBalance,
         String categoryName,
-        String merchantName
+        String merchantName,
+        String transactionUniqueNo
 ) {
     public static TransactionItem from(AccountTransaction transaction) {
         return new TransactionItem(
@@ -21,7 +22,8 @@ public record TransactionItem(
                 transaction.getTransactionBalance(),
                 transaction.getTransactionAfterBalance(),
                 transaction.getCategoryName(),
-                transaction.getMerchantName()
+                transaction.getMerchantName(),
+                transaction.getTransactionUniqueNo()
         );
     }
 

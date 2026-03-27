@@ -22,6 +22,7 @@ public record PostItem(
         Long spentAmount,
         Double latitude,
         Double longitude,
+        String transactionUniqueNo,
         List<String> images,
         List<CommentItem> comments
 ) {
@@ -41,6 +42,7 @@ public record PostItem(
                 post.getSpentAmount(),
                 post.getLatitude(),
                 post.getLongitude(),
+                post.getTransactionUniqueNo(),
                 images.stream().map(PostImage::getImageUrl).toList(),
                 comments.stream().map(CommentItem::from).toList()
         );
