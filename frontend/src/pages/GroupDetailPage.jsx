@@ -1,7 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { ChevronDown, MapPin, Receipt, ArrowRight, Plus } from 'lucide-react';
+import {
+    ArrowRight,
+    Bed,
+    Car,
+    ChevronDown,
+    Coffee,
+    MapPin,
+    Receipt,
+    ShoppingBag,
+    Ticket,
+    Utensils,
+} from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
 import GroupContextMenu from '../components/ui/GroupContextMenu';
 import Button from '../components/ui/Button';
@@ -37,6 +48,34 @@ function getExpenseIcon(categoryName) {
     if (categoryName.includes('교통')) return '🚌';
     if (categoryName.includes('숙박')) return '🏨';
     return '💳';
+}
+
+function renderDashboardExpenseIcon(categoryName) {
+    if (!categoryName) {
+        return <Receipt size={24} />;
+    }
+
+    if (categoryName.includes('카페')) return <Coffee size={24} />;
+    if (categoryName.includes('식')) return <Utensils size={24} />;
+    if (categoryName.includes('교통')) return <Car size={24} />;
+    if (categoryName.includes('숙소') || categoryName.includes('숙박')) return <Bed size={24} />;
+    if (categoryName.includes('관광')) return <Ticket size={24} />;
+    if (categoryName.includes('쇼핑')) return <ShoppingBag size={24} />;
+    return <Receipt size={24} />;
+}
+
+function getDashboardExpenseIconClass(categoryName) {
+    if (!categoryName) {
+        return 'etc';
+    }
+
+    if (categoryName.includes('카페')) return 'cafe';
+    if (categoryName.includes('식')) return 'meal';
+    if (categoryName.includes('교통')) return 'transport';
+    if (categoryName.includes('숙소') || categoryName.includes('숙박')) return 'accommodation';
+    if (categoryName.includes('관광')) return 'tour';
+    if (categoryName.includes('쇼핑')) return 'shopping';
+    return 'etc';
 }
 
 const GroupDetailPage = () => {
@@ -609,7 +648,9 @@ const GroupDetailPage = () => {
 
                             {recentExpenses.map((expense, index) => (
                                 <div key={`${expense.date}-${expense.merchantName}-${index}`} className="expense-item" onClick={() => navigate(`/groups/${id}/expenses`)}>
-                                    <div className="expense-icon">{getExpenseIcon(expense.categoryName)}</div>
+                                    <div className={`expense-icon ${getDashboardExpenseIconClass(expense.categoryName)}`}>
+                                        {renderDashboardExpenseIcon(expense.categoryName)}
+                                    </div>
                                     <div className="expense-details">
                                         <div className="expense-name">{expense.merchantName || '가맹점 정보 없음'}</div>
                                         <div className="expense-date">{expense.date || '-'}</div>

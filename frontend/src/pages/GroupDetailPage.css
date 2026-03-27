@@ -616,6 +616,11 @@
     margin: -var(--spacing-sm);
 }
 
+.expense-widget .expense-item {
+    padding-left: 4px;
+    margin-left: -4px;
+}
+
 .expense-item:active {
     transform: scale(0.98);
     background-color: rgba(0, 0, 0, 0.02);
@@ -624,12 +629,43 @@
 .expense-icon {
     width: 40px;
     height: 40px;
-    border-radius: 50%;
+    border-radius: 12px;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 1.25rem;
-    background-color: var(--color-background);
+    background-color: #F5F5F5;
+    color: #757575;
+    flex-shrink: 0;
+}
+
+.expense-icon.cafe {
+    background-color: #FFEEDD;
+    color: #F28C4B;
+}
+
+.expense-icon.meal {
+    background-color: #E6F3EA;
+    color: var(--color-primary);
+}
+
+.expense-icon.transport {
+    background-color: #E8F0FE;
+    color: #4285F4;
+}
+
+.expense-icon.accommodation {
+    background-color: #F3E5F5;
+    color: #9C27B0;
+}
+
+.expense-icon.tour {
+    background-color: #FFFDE7;
+    color: #FBC02D;
+}
+
+.expense-icon.shopping {
+    background-color: #FCE4EC;
+    color: #E91E63;
 }
 
 .expense-details {
