@@ -2,6 +2,7 @@ package com.backend.domain.account.service;
 
 import com.backend.domain.account.dto.request.TransferRequest;
 import com.backend.domain.account.entity.Account;
+import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
@@ -9,6 +10,9 @@ import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.repository.MeetingRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
+import com.backend.domain.timeline.entity.PostStatus;
+import com.backend.domain.timeline.entity.TimelinePost;
+import com.backend.domain.timeline.repository.TimelinePostRepository;
 import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
@@ -63,6 +67,9 @@ class AccountServiceTest {
 
     @Mock
     private NotificationService notificationService;
+
+    @Mock
+    private TimelinePostRepository timelinePostRepository;
 
     @Mock
     private SsafyApiClient ssafyApiClient;
@@ -173,7 +180,7 @@ class AccountServiceTest {
                 1L,
                 "MERCHANT_PAYMENT",
                 "\uACB0\uC81C \uC644\uB8CC",
-                "CGV \uACB0\uC81C\uAC00 \uC644\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.",
+                "CGV \uB300\uC804\uD0C4\uBC29 \uACB0\uC81C\uAC00 \uC644\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.",
                 "/groups/77/expenses"
         );
         verify(notificationService, never()).send(
@@ -319,6 +326,39 @@ class AccountServiceTest {
         accountService.transfer(1L, 10L, request);
 
         verify(applicationEventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void getMeetingTransactions_returns_timeline_status_when_linked_post_exists() {
+        Meeting meeting = mock(Meeting.class);
+        User user = createUser(1L, "user-key", "test-user");
+        Account meetingAccount = createAccount(user, 10L, "123456789012", AccountType.MEETING);
+        AccountTransaction transaction = mock(AccountTransaction.class);
+        TimelinePost timelinePost = mock(TimelinePost.class);
+
+        when(meeting.getMeetingAccount()).thenReturn(meetingAccount);
+        when(meetingService.ensureActiveMember(1L, 77L)).thenReturn(meeting);
+        when(accountTransactionRepository.findByAccountAndYearMonth(meetingAccount, "202603"))
+                .thenReturn(java.util.List.of(transaction));
+        when(transaction.getTransactionType()).thenReturn("2");
+        when(transaction.getCategoryName()).thenReturn("관광");
+        when(transaction.getTransactionUniqueNo()).thenReturn("TX-LINKED");
+        when(transaction.getTransactionDate()).thenReturn("20260327");
+        when(transaction.getTransactionTime()).thenReturn("190000");
+        when(transaction.getTransactionSummary()).thenReturn("2D 일반 1인");
+        when(transaction.getTransactionBalance()).thenReturn(15_000L);
+        when(transaction.getTransactionAfterBalance()).thenReturn(285_000L);
+        when(transaction.getMerchantName()).thenReturn("CGV 대전탄방");
+        when(timelinePost.getTransactionUniqueNo()).thenReturn("TX-LINKED");
+        when(timelinePost.getStatus()).thenReturn(PostStatus.PUBLISHED);
+        when(timelinePostRepository.findAllByMeetingMeetingIdAndTransactionUniqueNoIn(77L, java.util.List.of("TX-LINKED")))
+                .thenReturn(java.util.List.of(timelinePost));
+
+        var items = accountService.getMeetingTransactions(1L, 77L, "2026", "03", null, null);
+
+        assertThat(items).hasSize(1);
+        assertThat(items.get(0).transactionUniqueNo()).isEqualTo("TX-LINKED");
+        assertThat(items.get(0).timelineStatus()).isEqualTo("PUBLISHED");
     }
 
     private User createUser(Long userId, String userKey, String name) {

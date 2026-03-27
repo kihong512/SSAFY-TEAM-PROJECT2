@@ -147,11 +147,15 @@ const TimelinePage = () => {
     const [expandedDescriptions, setExpandedDescriptions] = useState({});
     const [draggedIndex, setDraggedIndex] = useState(null);
     const [dragOverIndex, setDragOverIndex] = useState(null);
+    const [highlightedPostId, setHighlightedPostId] = useState(null);
     const modalScrollRef = useRef(null);
     const groupPickerRef = useRef(null);
     const imageInputRef = useRef(null);
+    const timelineItemRefs = useRef({});
+    const linkedPostHighlightTimeoutRef = useRef(null);
 
     const selectedGroup = selectedMeeting?.title || '모임을 선택해 주세요';
+    const focusedTransactionUniqueNo = searchParams.get('transactionUniqueNo') || '';
 
     useEffect(() => {
         let isMounted = true;
@@ -260,6 +264,62 @@ const TimelinePage = () => {
     }, [endDate, startDate, timelineData]);
 
     useEffect(() => {
+        return () => {
+            if (linkedPostHighlightTimeoutRef.current) {
+                window.clearTimeout(linkedPostHighlightTimeoutRef.current);
+            }
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!selectedMeetingId || !focusedTransactionUniqueNo || isLoading || errorMessage) {
+            return;
+        }
+
+        const matchedPost = filteredData.find(
+            (item) => item.transactionUniqueNo === focusedTransactionUniqueNo,
+        );
+
+        if (!matchedPost?.postId) {
+            return;
+        }
+
+        const targetElement = timelineItemRefs.current[matchedPost.postId];
+        if (!targetElement) {
+            return;
+        }
+
+        targetElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+        });
+
+        setHighlightedPostId(matchedPost.postId);
+
+        if (linkedPostHighlightTimeoutRef.current) {
+            window.clearTimeout(linkedPostHighlightTimeoutRef.current);
+        }
+
+        linkedPostHighlightTimeoutRef.current = window.setTimeout(() => {
+            setHighlightedPostId((currentPostId) =>
+                currentPostId === matchedPost.postId ? null : currentPostId,
+            );
+        }, 2600);
+
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('transactionUniqueNo');
+        setSearchParams(nextParams, { replace: true });
+    }, [
+        errorMessage,
+        filteredData,
+        focusedTransactionUniqueNo,
+        isLoading,
+        searchParams,
+        selectedMeetingId,
+        setSearchParams,
+    ]);
+
+    useEffect(() => {
         if (!isImgModalOpen) {
             document.body.style.overflow = 'auto';
             return undefined;
@@ -314,8 +374,7 @@ const TimelinePage = () => {
         modalScrollRef.current.scrollLeft = activeImageIndex * itemWidth;
     }, [activeImageIndex, isImgModalOpen]);
 
-    const canManagePost = (item) =>
-        item.authorId === user?.userId || selectedMeeting?.role === 'OWNER';
+    const canManagePost = () => Boolean(selectedMeetingId && selectedMeeting);
 
     const canManageComment = (comment) => comment.userId === user?.userId;
 
@@ -1138,7 +1197,16 @@ const TimelinePage = () => {
                                         </div>
                                     )}
 
-                                    <div className="timeline-item">
+                                    <div
+                                        className={`timeline-item${highlightedPostId === item.postId ? ' timeline-item-linked' : ''}`}
+                                        ref={(element) => {
+                                            if (element) {
+                                                timelineItemRefs.current[item.postId] = element;
+                                                return;
+                                            }
+                                            delete timelineItemRefs.current[item.postId];
+                                        }}
+                                    >
                                         <div className="timeline-line-container">
                                             <div className="timeline-dot-wrapper">
                                                 <div className="timeline-dot" />

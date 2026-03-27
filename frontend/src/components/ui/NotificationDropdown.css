@@ -6,7 +6,6 @@
     align-items: center;
 }
 
-/* Bell 버튼 뱃지 */
 .notif-bell-btn {
     position: relative;
     background: transparent !important;
@@ -58,7 +57,6 @@
     }
 }
 
-/* ===== 드롭다운 패널 ===== */
 .notif-panel {
     position: absolute;
     top: calc(100% + 10px);
@@ -88,7 +86,6 @@
     }
 }
 
-/* 패널 상단 헤더 */
 .notif-panel-header {
     display: flex;
     align-items: center;
@@ -141,7 +138,6 @@
     color: #111827;
 }
 
-/* ===== 알림 목록 ===== */
 .notif-list {
     overflow-y: auto;
     flex: 1;
@@ -160,7 +156,6 @@
     border-radius: 4px;
 }
 
-/* 빈 상태 */
 .notif-empty {
     display: flex;
     flex-direction: column;
@@ -177,15 +172,14 @@
     font-weight: 500;
 }
 
-/* ===== 개별 알림 아이템 ===== */
 .notif-item {
-    display: flex;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
     gap: 12px;
     padding: 13px 16px;
     cursor: pointer;
     transition: background 0.15s;
-    position: relative;
     border-bottom: 1px solid #f9fafb;
 }
 
@@ -202,20 +196,38 @@
     opacity: 0.8;
 }
 
-.notif-item:hover {
+.notif-item:hover,
+.notif-item:focus-within {
     background: #f3f4f6;
 }
 
-/* 텍스트 영역 */
+.notif-status {
+    width: 10px;
+    display: flex;
+    justify-content: center;
+    padding-top: 6px;
+}
+
+.notif-dot,
+.notif-dot-placeholder {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.notif-dot-placeholder {
+    background: transparent;
+}
+
 .notif-content {
-    flex: 1;
     min-width: 0;
 }
 
 .notif-item-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     margin-bottom: 2px;
 }
 
@@ -225,12 +237,21 @@
     letter-spacing: 0.01em;
 }
 
+.notif-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    min-width: 56px;
+}
+
 .notif-time {
     font-size: 0.68rem;
     color: #9ca3af;
     font-weight: 500;
     flex-shrink: 0;
-    margin-left: 6px;
+    text-align: right;
 }
 
 .notif-title {
@@ -255,18 +276,31 @@
     overflow: hidden;
 }
 
-/* 읽음/삭제 버튼 */
 .notif-actions {
-    flex-shrink: 0;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
-    opacity: 0;
-    transition: opacity 0.15s;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    opacity: 0.82;
+    transition: opacity 0.15s ease;
 }
 
-.notif-item:hover .notif-actions {
+.notif-item:hover .notif-actions,
+.notif-item:focus-within .notif-actions {
     opacity: 1;
+}
+
+.notif-action-placeholder,
+.notif-read-btn,
+.notif-delete-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+}
+
+.notif-action-placeholder {
+    display: inline-flex;
+    flex-shrink: 0;
 }
 
 .notif-read-btn,
@@ -274,12 +308,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
     border: none;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s, transform 0.15s;
+}
+
+.notif-read-btn:hover,
+.notif-delete-btn:hover {
+    transform: translateY(-1px);
 }
 
 .notif-read-btn {
@@ -300,19 +336,6 @@
     background: #fee2e2;
 }
 
-/* 읽지 않은 표시 점 */
-.notif-dot {
-    position: absolute;
-    left: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    flex-shrink: 0;
-}
-
-/* 모바일 반응형 */
 @media (max-width: 767px) {
     .notif-panel {
         width: 300px;

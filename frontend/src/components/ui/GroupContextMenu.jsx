@@ -599,7 +599,7 @@ const GroupContextMenu = ({
                                                             className="merchant-flyout-item"
                                                             onClick={() => handleMerchantSelect(merchant)}
                                                         >
-                                                            <span>{merchant.merchantName}</span>
+                                                            <span>{merchant.menuLabel || merchant.merchantName}</span>
                                                             <ChevronRight size={14} />
                                                         </button>
                                                     ))}
