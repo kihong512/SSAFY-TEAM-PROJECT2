@@ -59,7 +59,8 @@ const TransferPage = () => {
 
             try {
                 const response = await getMyAccounts();
-                const nextAccounts = Array.isArray(response) ? response : emptyAccounts;
+                const nextAccounts = (Array.isArray(response) ? response : emptyAccounts)
+                    .filter((a) => !(a.accountType === 'MEETING' && !a.meetingName));
 
                 if (isMounted) {
                     setAccounts(nextAccounts);
