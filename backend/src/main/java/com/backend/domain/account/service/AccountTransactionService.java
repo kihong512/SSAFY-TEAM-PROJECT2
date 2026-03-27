@@ -5,13 +5,14 @@ import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
+import com.backend.domain.account.support.MerchantTransferPresetResolver;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
+import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.entity.FailedTransaction;
 import com.backend.global.ssafy.entity.PendingTransaction;
 import com.backend.global.ssafy.repository.FailedTransactionRepository;
 import com.backend.global.ssafy.repository.PendingTransactionRepository;
-import com.backend.global.ssafy.SsafyApiClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,14 +39,16 @@ public class AccountTransactionService {
             return null;
         }
 
-        // 수신 계좌 조회 (받는 사람 이름 확인용)
         var depositOpt = accountRepository.findByAccountNoAndStatusWithUser(request.depositAccountNo(), "ACTIVE");
-        String receiverName = depositOpt.map(a -> a.getUser().getName()).orElse("외부 계좌");
+        String receiverName = depositOpt.map(target -> target.getUser().getName()).orElse("외부 계좌");
+        String merchantDisplayName = MerchantTransferPresetResolver.resolveTitle(
+                request.depositAccountNo(),
+                request.merchantName()
+        );
         String withdrawalSummary = request.transactionSummary() != null && !request.transactionSummary().isBlank()
                 ? request.transactionSummary()
                 : receiverName + "에게 송금";
 
-        // 출금 내역 저장
         accountTransactionRepository.save(AccountTransaction.create(
                 account,
                 result.transactionUniqueNo(),
@@ -58,16 +61,17 @@ public class AccountTransactionService {
                 result.transactionAfterBalance(),
                 withdrawalSummary,
                 request.categoryName(),
-                request.merchantName()
+                merchantDisplayName
         ));
         account.updateBalance(result.transactionAfterBalance());
 
-        // 수신 계좌가 우리 시스템에 존재하면 입금 내역 저장 + 잔액 반영
         Long depositUserId = null;
         if (depositOpt.isPresent()) {
             Account depositAccount = depositOpt.get();
             Long depositBalance = ssafyApiClient.fetchBalance(
-                    depositAccount.getUser().getUserKey(), depositAccount.getAccountNo());
+                    depositAccount.getUser().getUserKey(),
+                    depositAccount.getAccountNo()
+            );
             depositAccount.updateBalance(depositBalance);
 
             accountTransactionRepository.save(AccountTransaction.create(
@@ -86,6 +90,7 @@ public class AccountTransactionService {
             ));
             depositUserId = depositAccount.getUser().getUserId();
         }
+
         return depositUserId;
     }
 

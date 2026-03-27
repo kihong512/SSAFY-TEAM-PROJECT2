@@ -9,6 +9,7 @@ import com.backend.domain.account.entity.AccountTransaction;
 import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.account.repository.AccountTransactionRepository;
+import com.backend.domain.account.support.MerchantTransferPresetResolver;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.repository.MeetingRepository;
 import com.backend.domain.meeting.service.MeetingService;
@@ -314,9 +315,10 @@ public class AccountService {
             String targetUrl = merchantTransferMeeting
                     .map(meeting -> "/groups/" + meeting.getMeetingId() + "/expenses")
                     .orElse("/groups/none/expenses");
-            String merchantName = request.merchantName() == null || request.merchantName().isBlank()
-                    ? "상점"
-                    : request.merchantName();
+            String merchantName = MerchantTransferPresetResolver.resolveTitle(
+                    request.depositAccountNo(),
+                    request.merchantName()
+            );
 
             notificationService.send(
                     userId,

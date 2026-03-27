@@ -1,7 +1,8 @@
 export const MERCHANT_PAYMENT_CATALOG = [
     {
         merchantKey: 'cgv',
-        merchantName: 'CGV',
+        menuLabel: 'CGV',
+        merchantName: 'CGV 대전탄방',
         categoryName: '관광',
         bankCode: '001',
         bankName: 'SSAFY은행',
@@ -13,7 +14,8 @@ export const MERCHANT_PAYMENT_CATALOG = [
     },
     {
         merchantKey: 'cafe',
-        merchantName: '카페',
+        menuLabel: '카페',
+        merchantName: '파스쿠찌 유성온천역점',
         categoryName: '카페',
         bankCode: '001',
         bankName: 'SSAFY은행',
@@ -25,7 +27,8 @@ export const MERCHANT_PAYMENT_CATALOG = [
     },
     {
         merchantKey: 'restaurant',
-        merchantName: '음식점',
+        menuLabel: '음식점',
+        merchantName: '김희선제육짜글이',
         categoryName: '식사',
         bankCode: '001',
         bankName: 'SSAFY은행',
@@ -37,7 +40,8 @@ export const MERCHANT_PAYMENT_CATALOG = [
     },
     {
         merchantKey: 'escape-room',
-        merchantName: '방탈출',
+        menuLabel: '방탈출',
+        merchantName: '도어이스케이프 NC대전유성점',
         categoryName: '관광',
         bankCode: '001',
         bankName: 'SSAFY은행',

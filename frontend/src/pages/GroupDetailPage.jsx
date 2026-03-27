@@ -179,7 +179,7 @@ const GroupDetailPage = () => {
                 if (transactionsResult.status === 'fulfilled' && Array.isArray(transactionsResult.value)) {
                     const latest = transactionsResult.value.slice(0, 2).map(t => ({
                         categoryName: t.categoryName,
-                        merchantName: t.transactionSummary || t.merchantName || '지출 내역',
+                        merchantName: t.merchantName || t.transactionSummary || '지출 내역',
                         date: t.transactionDate || '-',
                         amount: t.transactionBalance || 0,
                         isDeposit: isDepositTransaction(t.transactionType)

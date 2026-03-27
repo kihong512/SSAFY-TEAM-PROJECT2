@@ -125,15 +125,19 @@ function buildExpenseGroups(transactions) {
 
     transactions.forEach((transaction, index) => {
         const dateKey = toMonthDayLabel(transaction.transactionDate);
+        const displayName = transaction.merchantName || transaction.transactionSummary || '지출 내역';
+        const detailText = transaction.merchantName && transaction.transactionSummary !== transaction.merchantName
+            ? transaction.transactionSummary
+            : transaction.merchantName || transaction.transactionSummary || '';
         const item = {
             id: `${transaction.transactionDate || 'date'}-${transaction.transactionTime || 'time'}-${index}`,
             category: getCategoryName(transaction),
-            name: transaction.transactionSummary || transaction.merchantName || '지출 내역',
+            name: displayName,
             time: (transaction.transactionTime || '--:--').slice(0, 5),
             amount: formatNumber(transaction.transactionBalance || 0),
             balance: formatNumber(transaction.transactionAfterBalance || 0),
             isDeposit: isDepositTransaction(transaction.transactionType),
-            detail: transaction.transactionSummary || transaction.merchantName || '',
+            detail: detailText,
         };
 
         if (!grouped.has(dateKey)) {
