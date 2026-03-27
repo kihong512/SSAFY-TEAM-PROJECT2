@@ -1,6 +1,7 @@
 package com.backend.domain;
 
 import com.backend.domain.account.entity.Account;
+import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.autotransfer.entity.AutoTransfer;
 import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.card.entity.CardProduct;
@@ -29,7 +30,7 @@ class DomainEntityTests {
     @Test
     void 모임_삭제시_상태가_deleted로_변경된다() {
         User user = createUser();
-        Account account = Account.create(user, "1111222233334444", "004", "국민은행", "모임통장", 1_000_000L, 1_000_000L, 1_000_000L, "20991231");
+        Account account = Account.create(user, "1111222233334444", "004", "국민은행", "모임통장", 1_000_000L, 1_000_000L, 1_000_000L, "20991231", AccountType.MEETING);
         Meeting meeting = Meeting.create("테스트 모임", "설명", null, 30000L, 15, 0.0, account);
 
         meeting.delete();
@@ -43,7 +44,7 @@ class DomainEntityTests {
         User user = createUser();
         Meeting meeting = Meeting.create("정산 모임", "설명", null, 30000L, 15, 0.0, null);
         MeetingMember member = MeetingMember.create(meeting, user, MeetingRole.MEMBER);
-        FeeEvent feeEvent = FeeEvent.create(meeting, FeeType.EQUAL, 10000L, "점심");
+        FeeEvent feeEvent = FeeEvent.create(meeting, FeeType.EQUAL, 10000L, "점심", LocalDate.now());
         MemberFee memberFee = MemberFee.create(feeEvent, member, 10000L, LocalDate.now());
 
         memberFee.markAsProcessing();

@@ -14,10 +14,24 @@ import { formatMoney, formatNumber } from '../lib/formatters';
 import { useMeetingQueryParam } from '../hooks/useMeetingQueryParam';
 import './BillingStatusPage.css';
 
+function isPaidStatus(status) {
+    return status === 'COMPLETED';
+}
+
+function isRescuedStatus(status) {
+    return status === 'RESCUED';
+}
+
+function isResolvedStatus(status) {
+    return isPaidStatus(status) || isRescuedStatus(status);
+}
+
 function getStatusLabel(status) {
     switch (status) {
         case 'COMPLETED':
             return '납부 완료';
+        case 'RESCUED':
+            return '구제';
         case 'PROCESSING':
             return '처리 중';
         default:
@@ -26,7 +40,9 @@ function getStatusLabel(status) {
 }
 
 function getStatusChipClass(status) {
-    return status === 'COMPLETED' ? 'status-chip paid' : 'status-chip unpaid';
+    if (status === 'COMPLETED') return 'status-chip paid';
+    if (status === 'RESCUED') return 'status-chip rescued';
+    return 'status-chip unpaid';
 }
 
 function formatDueDate(dueDateStr) {
@@ -175,10 +191,10 @@ const BillingStatusPage = () => {
         else if (filterTab === 'RANDOM') groups = groupedFees.filter((g) => g.type === 'RANDOM' || g.type === 'RESCUE');
 
         return [...groups].sort((a, b) => {
-            // 1) 모든 멤버가 완료된 그룹은 아래로
-            const aAllPaid = a.members.length > 0 && a.members.every((m) => m.status === 'COMPLETED');
-            const bAllPaid = b.members.length > 0 && b.members.every((m) => m.status === 'COMPLETED');
-            if (aAllPaid !== bAllPaid) return aAllPaid ? 1 : -1;
+            // 1) 모든 멤버 처리가 끝난 그룹은 아래로
+            const aAllResolved = a.members.length > 0 && a.members.every((m) => isResolvedStatus(m.status));
+            const bAllResolved = b.members.length > 0 && b.members.every((m) => isResolvedStatus(m.status));
+            if (aAllResolved !== bAllResolved) return aAllResolved ? 1 : -1;
 
             // 2) 마감일 빠른 순 (없으면 맨 뒤)
             const aDate = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
@@ -203,17 +219,19 @@ const BillingStatusPage = () => {
         );
     }, [fees, currentYear, currentMonth]);
 
-    const paidMemberCount = currentMonthFees.filter((fee) => fee.status === 'COMPLETED').length;
+    const paidMemberCount = currentMonthFees.filter((fee) => isPaidStatus(fee.status)).length;
+    const rescuedMemberCount = currentMonthFees.filter((fee) => isRescuedStatus(fee.status)).length;
+    const resolvedMemberCount = currentMonthFees.filter((fee) => isResolvedStatus(fee.status)).length;
     const totalFeeAmount = useMemo(
         () => currentMonthFees.reduce((sum, fee) => sum + Number(fee.amount || 0), 0),
         [currentMonthFees],
     );
     const paidFeeAmount = useMemo(
-        () => currentMonthFees.filter(fee => fee.status === 'COMPLETED').reduce((sum, fee) => sum + Number(fee.amount || 0), 0),
+        () => currentMonthFees.filter(fee => isPaidStatus(fee.status)).reduce((sum, fee) => sum + Number(fee.amount || 0), 0),
         [currentMonthFees],
     );
     const progressRate = currentMonthFees.length > 0
-        ? Math.round((paidMemberCount / currentMonthFees.length) * 100)
+        ? Math.round((resolvedMemberCount / currentMonthFees.length) * 100)
         : 0;
     const monthYearTitle = `${currentYear}년 ${currentMonth}월`;
 
@@ -404,6 +422,7 @@ const BillingStatusPage = () => {
                             <div className="billing-monthly-summary-row">
                                 <div className="monthly-fee">
                                     총 {groupedFees.length}개 항목 · 납부 {paidMemberCount}/{currentMonthFees.length}명
+                                    {rescuedMemberCount > 0 ? ` · 구제 ${rescuedMemberCount}명` : ''}
                                 </div>
                                 <p className="billing-hero-progress-text">
                                     전체 {progressRate}% 완료
@@ -451,10 +470,11 @@ const BillingStatusPage = () => {
                                 <div className="billing-empty-inline-item">등록된 회비 현황이 없습니다.</div>
                             ) : (
                                 filteredGroups.map((group) => {
-                                    const groupPaidCount = group.members.filter(m => m.status === 'COMPLETED').length;
+                                    const groupPaidCount = group.members.filter(m => isPaidStatus(m.status)).length;
+                                    const groupRescuedCount = group.members.filter(m => isRescuedStatus(m.status)).length;
                                     const groupTotalCount = group.members.length;
-                                    const groupUnpaidCount = groupTotalCount - groupPaidCount;
-                                    const groupProgress = groupTotalCount > 0 ? Math.round((groupPaidCount / groupTotalCount) * 100) : 0;
+                                    const groupResolvedCount = group.members.filter(m => isResolvedStatus(m.status)).length;
+                                    const groupProgress = groupTotalCount > 0 ? Math.round((groupResolvedCount / groupTotalCount) * 100) : 0;
                                     // Use original total amount if available, fallback to manual sum
                                     const groupTotalAmount = group.totalAmount || group.members.reduce((sum, m) => sum + Number(m.amount), 0);
 
@@ -494,8 +514,8 @@ const BillingStatusPage = () => {
                                                     <strong>{groupPaidCount}명</strong>
                                                 </div>
                                                 <div className="billing-stat-item">
-                                                    <p>미납 인원</p>
-                                                    <strong>{groupUnpaidCount}명</strong>
+                                                    <p>구제 인원</p>
+                                                    <strong>{groupRescuedCount}명</strong>
                                                 </div>
                                                 <div className="billing-stat-item">
                                                     <p>총 회비 금액</p>
@@ -547,7 +567,7 @@ const BillingStatusPage = () => {
                                                                 </p>
                                                             </div>
                                                             <div className="billing-charge-member-actions">
-                                                                {fee.status !== 'COMPLETED' && user?.userId && (String(fee.memberId) === String(user?.userId) || String(fee.userId) === String(user?.userId)) ? (
+                                                                {fee.status !== 'COMPLETED' && fee.status !== 'RESCUED' && user?.userId && (String(fee.memberId) === String(user?.userId) || String(fee.userId) === String(user?.userId)) ? (
                                                                     <Button
                                                                         type="button"
                                                                         size="sm"

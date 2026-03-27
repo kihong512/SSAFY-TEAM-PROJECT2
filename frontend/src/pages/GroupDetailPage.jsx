@@ -33,9 +33,22 @@ import characterStanding from '../assets/character-standing.png';
 import timelineBlue from '../assets/timeline_blue.png';
 import timelinePink from '../assets/timeline_pink.png';
 
+function isResolvedStatus(status) {
+    return status === 'COMPLETED' || status === 'PAID' || status === 'RESCUED';
+}
 
-function isPaidStatus(status) {
-    return status === 'COMPLETED' || status === 'PAID';
+function getFeeStatusLabel(status) {
+    if (status === 'RESCUED') {
+        return '구제';
+    }
+    return isResolvedStatus(status) ? '완료' : '미납';
+}
+
+function getFeeStatusClassName(status) {
+    if (status === 'RESCUED') {
+        return 'status-rescued';
+    }
+    return isResolvedStatus(status) ? 'status-success' : 'status-danger';
 }
 
 function getExpenseIcon(categoryName) {
@@ -531,7 +544,7 @@ const GroupDetailPage = () => {
                                     <div className="horizontal-member-list">
                                         {displayedMembers.map((member) => {
                                             const status = feeStatusByUserId[member.userId]?.status;
-                                            const paid = isPaidStatus(status);
+                                            const resolved = isResolvedStatus(status);
 
                                             return (
                                                 <div key={member.userId} className="horizontal-member-item">
@@ -539,9 +552,9 @@ const GroupDetailPage = () => {
                                                         size="md"
                                                         name={member.userName}
                                                         src={member.profileImg}
-                                                        className={paid ? '' : 'unpaid-avatar'}
+                                                        className={resolved ? '' : 'unpaid-avatar'}
                                                     />
-                                                    <span className={paid ? '' : 'unpaid-name'}>{member.userName}</span>
+                                                    <span className={resolved ? '' : 'unpaid-name'}>{member.userName}</span>
                                                 </div>
                                             );
                                         })}
@@ -551,7 +564,7 @@ const GroupDetailPage = () => {
                                 <div className="vertical-member-list desktop-only-flex">
                                     {displayedMembers.map((member) => {
                                         const status = feeStatusByUserId[member.userId]?.status;
-                                        const paid = isPaidStatus(status);
+                                        const resolved = isResolvedStatus(status);
 
                                         return (
                                             <div key={member.userId} className="vertical-member-item">
@@ -560,15 +573,15 @@ const GroupDetailPage = () => {
                                                         size="sm"
                                                         name={member.userName}
                                                         src={member.profileImg}
-                                                        className={paid ? '' : 'unpaid-avatar'}
+                                                        className={resolved ? '' : 'unpaid-avatar'}
                                                     />
                                                     <span className="member-name-ellipsis">
                                                         {member.userName}
                                                     </span>
                                                 </div>
-                                                <span className={`status-pill ${paid ? 'status-success' : 'status-danger'}`}>
-                                                    {paid ? '완료' : '미납'}
-                                                    {!paid && <ArrowRight size={12} />}
+                                                <span className={`status-pill ${getFeeStatusClassName(status)}`}>
+                                                    {getFeeStatusLabel(status)}
+                                                    {!resolved && <ArrowRight size={12} />}
                                                 </span>
                                             </div>
                                         );

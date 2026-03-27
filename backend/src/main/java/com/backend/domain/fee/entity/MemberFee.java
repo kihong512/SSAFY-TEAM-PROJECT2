@@ -58,11 +58,11 @@ public class MemberFee extends BaseTimeEntity {
     private LocalDate dueDate;
 
     @Builder
-    private MemberFee(FeeEvent feeEvent, MeetingMember meetingMember, Long amount, LocalDate dueDate) {
+    private MemberFee(FeeEvent feeEvent, MeetingMember meetingMember, Long amount, LocalDate dueDate, FeeStatus status) {
         this.feeEvent = feeEvent;
         this.meetingMember = meetingMember;
         this.amount = amount;
-        this.status = FeeStatus.PENDING;
+        this.status = status;
         this.interestAmount = 0L;
         this.dueDate = dueDate;
     }
@@ -73,6 +73,17 @@ public class MemberFee extends BaseTimeEntity {
                 .meetingMember(meetingMember)
                 .amount(amount)
                 .dueDate(dueDate)
+                .status(FeeStatus.PENDING)
+                .build();
+    }
+
+    public static MemberFee createRescued(FeeEvent feeEvent, MeetingMember meetingMember, LocalDate dueDate) {
+        return MemberFee.builder()
+                .feeEvent(feeEvent)
+                .meetingMember(meetingMember)
+                .amount(0L)
+                .dueDate(dueDate)
+                .status(FeeStatus.RESCUED)
                 .build();
     }
 

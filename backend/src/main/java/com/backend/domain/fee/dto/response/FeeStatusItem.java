@@ -14,7 +14,11 @@ public record FeeStatusItem(
         String status
 ) {
     public static FeeStatusItem from(MemberFee memberFee) {
-        String status = "PAID".equals(memberFee.getStatus().name()) ? "COMPLETED" : memberFee.getStatus().name();
+        String status = switch (memberFee.getStatus()) {
+            case PAID -> "COMPLETED";
+            case RESCUED -> "RESCUED";
+            default -> memberFee.getStatus().name();
+        };
         return new FeeStatusItem(
                 memberFee.getFeeEvent().getFeeEventId(),
                 memberFee.getFeeEvent().getDescription(),

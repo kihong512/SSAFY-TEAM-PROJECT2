@@ -7,6 +7,8 @@ import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 import { getTimelinePosts } from '../api/timeline';
 import { loadKakaoMapsSdk } from '../lib/kakaoMaps';
+import { getMeetingTransactions } from '../api/accounts';
+import { useAuth } from '../auth/useAuth';
 
 vi.mock('../api/dashboard', () => ({
     getMeetingDashboard: vi.fn(),
@@ -24,6 +26,14 @@ vi.mock('../api/timeline', () => ({
 
 vi.mock('../lib/kakaoMaps', () => ({
     loadKakaoMapsSdk: vi.fn(),
+}));
+
+vi.mock('../auth/useAuth', () => ({
+    useAuth: vi.fn(),
+}));
+
+vi.mock('../api/accounts', () => ({
+    getMeetingTransactions: vi.fn(),
 }));
 
 vi.mock('../components/ui/NotificationDropdown', () => ({
@@ -87,6 +97,10 @@ describe('GroupDetailPage', () => {
     });
 
     it('모임 상세와 대시보드 데이터를 화면에 매핑한다', async () => {
+        useAuth.mockReturnValue({
+            user: { userId: 1, name: '김커피' },
+        });
+
         getMeetingDetail.mockResolvedValueOnce({
             meetingId: 7,
             title: '백엔드 연동 모임',
@@ -150,6 +164,16 @@ describe('GroupDetailPage', () => {
             },
         ]);
 
+        getMeetingTransactions.mockResolvedValueOnce([
+            {
+                transactionDate: '2026-03-18',
+                merchantName: '성수 카페',
+                categoryName: '식비',
+                transactionBalance: 18000,
+                transactionType: '2',
+            },
+        ]);
+
         loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
 
         render(
@@ -174,6 +198,10 @@ describe('GroupDetailPage', () => {
     });
 
     it('회비가 없으면 메인 카드에 회비 안내 문구와 배지를 노출하지 않는다', async () => {
+        useAuth.mockReturnValue({
+            user: { userId: 1, name: '김커피' },
+        });
+
         getMeetingDetail.mockResolvedValueOnce({
             meetingId: 8,
             title: '회비 없는 모임',
@@ -207,6 +235,7 @@ describe('GroupDetailPage', () => {
         });
 
         getTimelinePosts.mockResolvedValueOnce([]);
+        getMeetingTransactions.mockResolvedValueOnce([]);
         loadKakaoMapsSdk.mockResolvedValueOnce(createMockKakao());
 
         const { container } = render(

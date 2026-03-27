@@ -13,6 +13,7 @@ import com.backend.domain.meeting.repository.MeetingMemberRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.timeline.repository.PostImageRepository;
 import com.backend.domain.timeline.repository.TimelinePostRepository;
+import com.backend.domain.fee.entity.MemberFee;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,14 @@ public class DashboardService {
     private final PostImageRepository postImageRepository;
     private final MemberFeeRepository memberFeeRepository;
     private final MeetingMemberRepository meetingMemberRepository;
+
+    private String toClientFeeStatus(MemberFee memberFee) {
+        return switch (memberFee.getStatus()) {
+            case PAID -> "COMPLETED";
+            case RESCUED -> "RESCUED";
+            default -> memberFee.getStatus().name();
+        };
+    }
 
     public DashboardResponse getDashboard(Long userId, Long meetingId, int memberLimit) {
         Meeting meeting = meetingService.ensureActiveMember(userId, meetingId);
@@ -69,7 +78,7 @@ public class DashboardService {
                         memberFee.getMeetingMember().getUser().getUserId(),
                         memberFee.getMeetingMember().getUser().getName(),
                         memberFee.getMeetingMember().getUser().getProfileImg(),
-                        "PAID".equals(memberFee.getStatus().name()) ? "COMPLETED" : memberFee.getStatus().name()
+                        toClientFeeStatus(memberFee)
                 ))
                 .toList();
         int totalMemberCount = meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(meetingId, "ACTIVE").size();

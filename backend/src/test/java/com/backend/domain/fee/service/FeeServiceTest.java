@@ -20,6 +20,7 @@ import com.backend.domain.user.entity.User;
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.support.fixture.DomainFixtures;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Disabled;
@@ -89,7 +90,8 @@ class FeeServiceTest {
                 "EQUAL",
                 List.of(2L, 3L),
                 null,
-                null
+                null,
+                LocalDate.of(2026, 3, 31)
         );
 
         when(meetingService.getMembership(1L, 100L)).thenReturn(owner);
@@ -109,11 +111,60 @@ class FeeServiceTest {
     }
 
     @Test
+    void 구제정산을_생성하면_구제멤버도_정산대상에_남고_구제상태로_저장된다() {
+        Meeting meeting = DomainFixtures.meeting(100L, null);
+        MeetingMember owner = DomainFixtures.meetingMember(1L, meeting, DomainFixtures.user(1L), MeetingRole.OWNER);
+        MeetingMember rescuedMember = DomainFixtures.meetingMember(2L, meeting, DomainFixtures.user(2L), MeetingRole.MEMBER);
+        MeetingMember memberA = DomainFixtures.meetingMember(3L, meeting, DomainFixtures.user(3L), MeetingRole.MEMBER);
+        MeetingMember memberB = DomainFixtures.meetingMember(4L, meeting, DomainFixtures.user(4L), MeetingRole.MEMBER);
+        FeeEvent savedEvent = DomainFixtures.feeEvent(300L, meeting, FeeType.RESCUE);
+        SettlementRequest request = new SettlementRequest(
+                20_000L,
+                "구제 정산",
+                "RESCUE",
+                List.of(2L, 3L, 4L),
+                null,
+                List.of(2L),
+                LocalDate.of(2026, 3, 31)
+        );
+
+        when(meetingService.getMembership(1L, 100L)).thenReturn(owner);
+        when(meetingMemberRepository.findById(2L)).thenReturn(Optional.of(rescuedMember));
+        when(meetingMemberRepository.findById(3L)).thenReturn(Optional.of(memberA));
+        when(meetingMemberRepository.findById(4L)).thenReturn(Optional.of(memberB));
+        when(feeEventRepository.save(any(FeeEvent.class))).thenReturn(savedEvent);
+
+        SettlementResponse response = feeService.createSettlement(1L, 100L, request);
+
+        ArgumentCaptor<MemberFee> memberFeeCaptor = ArgumentCaptor.forClass(MemberFee.class);
+        ArgumentCaptor<List> notificationTargetsCaptor = ArgumentCaptor.forClass(List.class);
+
+        verify(memberFeeRepository, times(3)).save(memberFeeCaptor.capture());
+        verify(notificationService).sendBulk(notificationTargetsCaptor.capture(), any(), any(), any(), any());
+
+        List<MemberFee> savedMemberFees = memberFeeCaptor.getAllValues();
+        MemberFee rescuedFee = savedMemberFees.stream()
+                .filter(memberFee -> memberFee.getMeetingMember().getMeetingMemberId().equals(2L))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(response.memberFees()).hasSize(3);
+        assertThat(response.memberFees()).extracting(MemberAmount::amount).containsExactlyInAnyOrder(0L, 10_000L, 10_000L);
+        assertThat(rescuedFee.getStatus()).isEqualTo(FeeStatus.RESCUED);
+        assertThat(rescuedFee.getAmount()).isZero();
+        assertThat(savedMemberFees.stream()
+                .filter(memberFee -> memberFee.getStatus() == FeeStatus.PENDING)
+                .map(MemberFee::getAmount)
+                .toList()).containsExactlyInAnyOrder(10_000L, 10_000L);
+        assertThat(notificationTargetsCaptor.getValue()).containsExactlyInAnyOrder(3L, 4L);
+    }
+
+    @Test
     void 일반멤버는_정산을_생성할수없다() {
         // 준비: 호출 사용자의 역할을 MEMBER로 둔다.
         Meeting meeting = DomainFixtures.meeting(100L, null);
         MeetingMember member = DomainFixtures.meetingMember(1L, meeting, DomainFixtures.user(1L), MeetingRole.MEMBER);
-        SettlementRequest request = new SettlementRequest(20_000L, "저녁 정산", "EQUAL", List.of(2L), null, null);
+        SettlementRequest request = new SettlementRequest(20_000L, "저녁 정산", "EQUAL", List.of(2L), null, null, LocalDate.of(2026, 3, 31));
 
         when(meetingService.getMembership(1L, 100L)).thenReturn(member);
 
@@ -148,6 +199,7 @@ class FeeServiceTest {
         when(memberFeeRepository.findByFeeEventFeeEventIdAndMeetingMemberUserUserId(feeEventId, memberId)).thenReturn(Optional.of(memberFee));
         when(accountRepository.findByAccountNoAndStatus(eq(memberAccount.getAccountNo()), eq("ACTIVE"))).thenReturn(Optional.of(memberAccount));
         when(memberFeeRepository.markAsProcessing(10L)).thenReturn(1);
+        when(memberFeeRepository.existsByFeeEventFeeEventIdAndStatus(feeEventId, FeeStatus.PENDING)).thenReturn(true);
         
         SsafyApiClient.TransferResult transferResult = new SsafyApiClient.TransferResult("TX-123", "20240320", "150000", 10000L, 90000L, "테스트");
         when(ssafyApiClient.transfer(anyString(), anyString(), anyString(), anyString(), anyLong(), anyString()))
@@ -199,6 +251,7 @@ class FeeServiceTest {
         when(accountRepository.findByAccountNoAndStatus(eq(memberAccount.getAccountNo()), eq("ACTIVE")))
                 .thenReturn(Optional.of(memberAccount));
         when(memberFeeRepository.markAsProcessing(10L)).thenReturn(1);
+        when(memberFeeRepository.existsByFeeEventFeeEventIdAndStatus(feeEventId, FeeStatus.PENDING)).thenReturn(true);
         
         SsafyApiClient.TransferResult transferResult = new SsafyApiClient.TransferResult("TX-123", "20240320", "150000", 10000L, 90000L, "테스트");
         when(ssafyApiClient.transfer(anyString(), anyString(), anyString(), anyString(), anyLong(), anyString()))

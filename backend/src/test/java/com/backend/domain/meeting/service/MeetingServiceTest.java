@@ -3,7 +3,7 @@ package com.backend.domain.meeting.service;
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.meeting.dto.request.CreateRequest;
-import com.backend.domain.meeting.dto.request.UpdateRequest;
+import com.backend.domain.meeting.dto.request.MeetingPatchRequest;
 import com.backend.domain.meeting.dto.response.CreateResponse;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.entity.MeetingMember;
@@ -112,13 +112,13 @@ class MeetingServiceTest {
         User memberUser = DomainFixtures.user(1L);
         Meeting meeting = DomainFixtures.meeting(100L, null);
         MeetingMember membership = DomainFixtures.meetingMember(1000L, meeting, memberUser, MeetingRole.MEMBER);
-        UpdateRequest request = new UpdateRequest("수정 이름", "설명", null, 40_000L, 20, 4.0, 10L);
+        MeetingPatchRequest request = new MeetingPatchRequest("수정 이름", "설명", null, 40_000L, 20, 4.0, 10L);
 
         when(meetingMemberRepository.findByMeetingMeetingIdAndUserUserIdAndStatus(100L, 1L, "ACTIVE"))
                 .thenReturn(Optional.of(membership));
 
         // 실행 + 검증: OWNER 권한 부족 예외가 발생해야 한다.
-        assertThatThrownBy(() -> meetingService.updateMeeting(1L, 100L, request))
+        assertThatThrownBy(() -> meetingService.patchMeeting(1L, 100L, request))
                 .isInstanceOf(BusinessException.class)
                 .extracting(exception -> ((BusinessException) exception).getErrorCode())
                 .isEqualTo(ErrorCode.NOT_MEETING_OWNER);

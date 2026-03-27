@@ -2,6 +2,7 @@ package com.backend.support.fixture;
 
 import com.backend.domain.account.entity.Account;
 import com.backend.domain.account.entity.AccountTransaction;
+import com.backend.domain.account.entity.AccountType;
 import com.backend.domain.autotransfer.entity.AutoTransfer;
 import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.card.entity.CardProduct;
@@ -37,7 +38,7 @@ public final class DomainFixtures {
     }
 
     public static Account account(Long accountId, User user) {
-        Account account = Account.create(user, "11112222333344" + String.format("%02d", accountId), "004", "국민은행", "테스트 계좌", 1_000_000L, 1_000_000L, 1_000_000L, "20991231");
+        Account account = Account.create(user, "11112222333344" + String.format("%02d", accountId), "004", "국민은행", "테스트 계좌", 1_000_000L, 1_000_000L, 1_000_000L, "20991231", AccountType.PERSONAL);
         ReflectionTestUtils.setField(account, "accountId", accountId);
         account.updateBalance(300_000L);
         touch(account);
@@ -92,7 +93,7 @@ public final class DomainFixtures {
     }
 
     public static FeeEvent feeEvent(Long feeEventId, Meeting meeting, FeeType feeType) {
-        FeeEvent feeEvent = FeeEvent.create(meeting, feeType, 20_000L, "정산 요청");
+        FeeEvent feeEvent = FeeEvent.create(meeting, feeType, 20_000L, "정산 요청", LocalDate.now().plusDays(7));
         ReflectionTestUtils.setField(feeEvent, "feeEventId", feeEventId);
         touch(feeEvent);
         return feeEvent;

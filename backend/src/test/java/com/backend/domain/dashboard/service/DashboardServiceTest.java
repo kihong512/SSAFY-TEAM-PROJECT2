@@ -6,6 +6,7 @@ import com.backend.domain.card.entity.CardProduct;
 import com.backend.domain.card.entity.UserCard;
 import com.backend.domain.card.repository.CardPaymentRepository;
 import com.backend.domain.dashboard.dto.response.DashboardResponse;
+import com.backend.domain.dashboard.dto.response.FeeMemberItem;
 import com.backend.domain.fee.entity.FeeType;
 import com.backend.domain.fee.entity.MemberFee;
 import com.backend.domain.fee.repository.MemberFeeRepository;
@@ -92,5 +93,33 @@ class DashboardServiceTest {
         assertThat(response.timelines()).hasSize(2);
         assertThat(response.feeStatus().paidMemberCount()).isEqualTo(1);
         assertThat(response.feeStatus().totalMemberCount()).isEqualTo(2);
+    }
+
+    @Test
+    void 대시보드는_구제된_멤버상태를_그대로_내려준다() {
+        User owner = DomainFixtures.user(1L);
+        User member = DomainFixtures.user(2L);
+        Account meetingAccount = DomainFixtures.account(10L, owner);
+        Meeting meeting = DomainFixtures.meeting(100L, meetingAccount);
+        MeetingMember ownerMember = DomainFixtures.meetingMember(1L, meeting, owner, MeetingRole.OWNER);
+        MeetingMember memberMember = DomainFixtures.meetingMember(2L, meeting, member, MeetingRole.MEMBER);
+        MemberFee rescuedFee = MemberFee.createRescued(
+                DomainFixtures.feeEvent(200L, meeting, FeeType.RESCUE),
+                memberMember,
+                java.time.LocalDate.now()
+        );
+
+        when(meetingService.ensureActiveMember(1L, 100L)).thenReturn(meeting);
+        when(cardPaymentRepository.findTop2ByMeetingMeetingIdAndStatusOrderByCreatedAtDesc(100L, "APPROVED")).thenReturn(List.of());
+        when(timelinePostRepository.findTop2ByMeetingMeetingIdOrderByCreatedAtDesc(100L)).thenReturn(List.of());
+        when(memberFeeRepository.findByMeetingAndDueDateRange(org.mockito.ArgumentMatchers.eq(100L), any(), any())).thenReturn(List.of(rescuedFee));
+        when(meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(100L, "ACTIVE")).thenReturn(List.of(ownerMember, memberMember));
+
+        DashboardResponse response = dashboardService.getDashboard(1L, 100L, 5);
+
+        assertThat(response.feeStatus().paidMemberCount()).isZero();
+        assertThat(response.feeStatus().members())
+                .extracting(FeeMemberItem::status)
+                .containsExactly("RESCUED");
     }
 }

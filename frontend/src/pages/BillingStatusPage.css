@@ -670,6 +670,11 @@
     color: #a33b37;
 }
 
+.status-chip.rescued {
+    background: #eef4ff;
+    color: #2f5fb8;
+}
+
 .billing-empty-inline-item {
     border: 1px dashed #d5dbe1;
     border-radius: 12px;

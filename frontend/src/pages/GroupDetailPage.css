@@ -506,6 +506,11 @@
     color: #F28C4B;
 }
 
+.status-rescued {
+    background-color: rgba(58, 107, 191, 0.12);
+    color: #3A6BBF;
+}
+
 .btn-view-all {
     border-radius: var(--radius-xl);
     font-weight: 700;

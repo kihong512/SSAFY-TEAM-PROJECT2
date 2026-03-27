@@ -20,10 +20,11 @@ import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.SsafyApiClient;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -63,23 +64,35 @@ public class FeeService {
                 .map(memberId -> meetingMemberRepository.findById(memberId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEETING_MEMBER)))
                 .toList();
+        Map<Long, MeetingMember> targetsById = targets.stream()
+                .collect(Collectors.toMap(MeetingMember::getMeetingMemberId, member -> member));
+        Set<Long> rescueMemberIds = feeType == FeeType.RESCUE
+                ? Set.copyOf(Optional.ofNullable(request.rescueMemberIds()).orElse(List.of()))
+                : Set.of();
         List<MemberAmount> allocations = allocateAmounts(feeType, request, targets);
         LocalDate dueDate = request.dueDate();
         FeeEvent feeEvent = feeEventRepository
                 .save(FeeEvent.create(meeting, feeType, request.totalAmount(), request.description(), dueDate));
         for (MemberAmount allocation : allocations) {
-            MeetingMember target = targets.stream()
-                    .filter(member -> member.getMeetingMemberId().equals(allocation.memberId()))
-                    .findFirst()
+            MeetingMember target = Optional.ofNullable(targetsById.get(allocation.memberId()))
                     .orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEETING_MEMBER));
-            memberFeeRepository.save(MemberFee.create(feeEvent, target, allocation.amount(), dueDate));
+            MemberFee memberFee = rescueMemberIds.contains(allocation.memberId())
+                    ? MemberFee.createRescued(feeEvent, target, dueDate)
+                    : MemberFee.create(feeEvent, target, allocation.amount(), dueDate);
+            memberFeeRepository.save(memberFee);
         }
-        notificationService.sendBulk(
-                targets.stream().map(member -> member.getUser().getUserId()).toList(),
-                "DUES_REQUEST",
-                "회비 납부 요청",
-                meeting.getTitle() + " 정산 요청이 생성되었습니다.",
-                "/meeting/" + meetingId + "/dues");
+        List<Long> payableUserIds = targets.stream()
+                .filter(member -> !rescueMemberIds.contains(member.getMeetingMemberId()))
+                .map(member -> member.getUser().getUserId())
+                .toList();
+        if (!payableUserIds.isEmpty()) {
+            notificationService.sendBulk(
+                    payableUserIds,
+                    "DUES_REQUEST",
+                    "회비 납부 요청",
+                    meeting.getTitle() + " 정산 요청이 생성되었습니다.",
+                    "/meeting/" + meetingId + "/dues");
+        }
         return new SettlementResponse(feeEvent.getFeeEventId(), allocations);
     }
 
@@ -277,10 +290,26 @@ public class FeeService {
         if (request.rescueMemberIds() == null) {
             throw new BusinessException(ErrorCode.INVALID_SETTLEMENT_REQUEST, "RESCUE 정산은 rescueMemberIds가 필요합니다.");
         }
+        Set<Long> targetMemberIds = targets.stream()
+                .map(MeetingMember::getMeetingMemberId)
+                .collect(Collectors.toSet());
+        Set<Long> rescueMemberIds = Set.copyOf(request.rescueMemberIds());
+        if (!targetMemberIds.containsAll(rescueMemberIds)) {
+            throw new BusinessException(ErrorCode.INVALID_SETTLEMENT_REQUEST, "구제 대상은 정산 대상 멤버여야 합니다.");
+        }
         List<MeetingMember> payableMembers = targets.stream()
-                .filter(member -> !request.rescueMemberIds().contains(member.getMeetingMemberId()))
+                .filter(member -> !rescueMemberIds.contains(member.getMeetingMemberId()))
                 .toList();
-        return equalAllocation(request.totalAmount(), payableMembers);
+        if (payableMembers.isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_SETTLEMENT_REQUEST, "최소 1명은 정산 대상에 남아 있어야 합니다.");
+        }
+        Map<Long, Long> payableAmounts = equalAllocation(request.totalAmount(), payableMembers).stream()
+                .collect(Collectors.toMap(MemberAmount::memberId, MemberAmount::amount));
+        return targets.stream()
+                .map(member -> new MemberAmount(
+                        member.getMeetingMemberId(),
+                        payableAmounts.getOrDefault(member.getMeetingMemberId(), 0L)))
+                .toList();
     }
 
     private FeeType parseFeeType(String type) {

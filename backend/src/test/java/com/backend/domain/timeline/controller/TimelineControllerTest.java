@@ -77,6 +77,7 @@ class TimelineControllerTest {
                 18_000L,
                 37.501,
                 127.039,
+                "TX-200",
                 List.of("/images/1.jpg"),
                 List.of()
         );
