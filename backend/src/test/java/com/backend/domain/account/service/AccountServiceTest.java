@@ -156,6 +156,38 @@ class AccountServiceTest {
     }
 
     @Test
+    void 허용되지_않은_가맹점_계좌_조합이면_타임라인_이벤트를_발행하지_않는다() {
+        User user = createUser(1L, "user-key", "테스트 사용자");
+        Account meetingAccount = createAccount(user, 10L, "123456789012", AccountType.MEETING);
+        TransferRequest request = new TransferRequest(
+                "001",
+                "9999999999999999",
+                15_000L,
+                "9999888877776666",
+                "직접 입력 상품",
+                "CGV",
+                "관광"
+        );
+        SsafyApiClient.TransferResult result =
+                new SsafyApiClient.TransferResult("TX-88", "20260327", "104400", 15_000L, 285_000L, "TEST");
+
+        when(accountRepository.findByAccountIdAndStatusWithUser(10L, "ACTIVE")).thenReturn(Optional.of(meetingAccount));
+        when(userQueryService.getByIdOrThrow(1L)).thenReturn(user);
+        when(ssafyApiClient.transfer(
+                eq("user-key"),
+                eq("123456789012"),
+                eq("001"),
+                eq("9999999999999999"),
+                eq(15_000L),
+                anyString()
+        )).thenReturn(result);
+
+        accountService.transfer(1L, 10L, request);
+
+        verify(applicationEventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
     void SSAFY_타임아웃이면_pending_transaction을_저장한다() {
         User user = createUser(1L, "user-key", "테스트 사용자");
         Account account = createAccount(user, 10L, "123456789012", AccountType.PERSONAL);

@@ -7,10 +7,11 @@ import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Slf4j
 @Component
@@ -23,7 +24,7 @@ public class MerchantTransferEventListener {
 
     @Async("applicationTaskExecutor")
     @Transactional
-    @EventListener
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handle(MerchantTransferCompletedEvent event) {
         try {
             Meeting meeting = meetingRepository.findByMeetingIdAndStatusNot(event.meetingId(), "DELETED")

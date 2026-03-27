@@ -40,6 +40,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AccountService {
 
+    private static final String SUPPORTED_MERCHANT_BANK_CODE = "001";
+    private static final Map<String, String> SUPPORTED_MERCHANT_ACCOUNT_NO_BY_NAME = Map.of(
+            "CGV", "0019119232780315",
+            "카페", "0010592825080703",
+            "음식점", "0015194330678510",
+            "방탈출", "0016063852355059"
+    );
+
     private final AccountRepository accountRepository;
     private final AccountTransactionRepository accountTransactionRepository;
     private final AccountTransactionService accountTransactionService;
@@ -246,10 +254,7 @@ public class AccountService {
             TransferRequest request,
             SsafyApiClient.TransferResult result
     ) {
-        if (request.merchantName() == null || request.merchantName().isBlank()) {
-            return;
-        }
-        if (result == null) {
+        if (!isSupportedMerchantTransfer(request) || result == null) {
             return;
         }
 
@@ -261,6 +266,26 @@ public class AccountService {
                         request.transactionBalance(),
                         request.merchantName()
                 )));
+    }
+
+    private boolean isSupportedMerchantTransfer(TransferRequest request) {
+        if (request == null) {
+            return false;
+        }
+        if (request.merchantName() == null || request.merchantName().isBlank()) {
+            return false;
+        }
+        if (request.categoryName() == null || request.categoryName().isBlank()) {
+            return false;
+        }
+        if (request.transactionSummary() == null || request.transactionSummary().isBlank()) {
+            return false;
+        }
+
+        String expectedAccountNo = SUPPORTED_MERCHANT_ACCOUNT_NO_BY_NAME.get(request.merchantName());
+        return expectedAccountNo != null
+                && SUPPORTED_MERCHANT_BANK_CODE.equals(request.depositBankCode())
+                && expectedAccountNo.equals(request.depositAccountNo());
     }
 
     private String safeJson(Object value) {
