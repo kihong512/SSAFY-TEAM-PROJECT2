@@ -83,6 +83,12 @@ function resolveImmediateGroupContext(groupId, groupRole, location) {
                 : typeof state.groupRole === 'string'
                     ? state.groupRole
                     : null,
+        meetingAccountNo:
+            typeof state.meetingAccountNo === 'string'
+                ? state.meetingAccountNo
+                : typeof state.accountNo === 'string'
+                    ? state.accountNo
+                    : '',
     };
 }
 
@@ -148,6 +154,7 @@ const GroupContextMenu = ({
     groupId = null,
     groupName = '',
     groupRole = null,
+    meetingAccountNo = '',
     extraActions = [],
     inviteCode = null,
     disableAutoGroupContext = true,
@@ -169,6 +176,11 @@ const GroupContextMenu = ({
         () => resolveImmediateGroupContext(groupId, groupRole, location),
         [groupId, groupRole, location],
     );
+    const hasExplicitMerchantContext = Boolean(
+        immediateGroupContext.groupId
+        && immediateGroupContext.groupRole
+        && (meetingAccountNo || immediateGroupContext.meetingAccountNo),
+    );
     const hasExplicitEmptyGroupContext = hasExplicitGroupIdProp && !immediateGroupContext.groupId;
     const candidateGroupId = immediateGroupContext.groupId ?? (
         (disableAutoGroupContext || hasExplicitEmptyGroupContext) ? null : getStoredGroupId()
@@ -176,6 +188,11 @@ const GroupContextMenu = ({
 
     useEffect(() => {
         let isMounted = true;
+
+        if (hasExplicitMerchantContext) {
+            setResolvedGroupContext(null);
+            return undefined;
+        }
 
         if (!candidateGroupId) {
             setResolvedGroupContext(null);
@@ -197,7 +214,7 @@ const GroupContextMenu = ({
         return () => {
             isMounted = false;
         };
-    }, [candidateGroupId, user?.userId]);
+    }, [candidateGroupId, hasExplicitMerchantContext, user?.userId]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -211,7 +228,10 @@ const GroupContextMenu = ({
         || resolvedGroupContext?.groupName
         || '';
     const effectiveInviteCode = inviteCode ?? resolvedGroupContext?.inviteCode ?? null;
-    const effectiveMeetingAccountNo = resolvedGroupContext?.accountNo || '';
+    const effectiveMeetingAccountNo = meetingAccountNo
+        || immediateGroupContext.meetingAccountNo
+        || resolvedGroupContext?.accountNo
+        || '';
     const effectiveGroupRole = groupRole
         || immediateGroupContext.groupRole
         || resolvedGroupContext?.role
@@ -268,10 +288,10 @@ const GroupContextMenu = ({
             groupId: effectiveGroupId,
             groupName: groupName.trim(),
             inviteCode: inviteCode ?? cachedContext.inviteCode ?? null,
-            accountNo: cachedContext.accountNo ?? '',
+            accountNo: meetingAccountNo || cachedContext.accountNo || '',
             members: cachedContext.members ?? [],
         });
-    }, [effectiveGroupId, groupName, inviteCode]);
+    }, [effectiveGroupId, groupName, inviteCode, meetingAccountNo]);
 
     const handleNavigate = (path, options) => {
         navigate(path, options);

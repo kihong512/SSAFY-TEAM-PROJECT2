@@ -85,6 +85,25 @@ describe('GroupContextMenu', () => {
         expect(getMeetingDetail).toHaveBeenCalledWith('303');
     });
 
+    it('대시보드에서 권한과 계좌가 이미 있으면 새로고침 후에도 상점 결제 메뉴를 바로 보여준다', async () => {
+        const user = userEvent.setup();
+
+        renderMenu(
+            <GroupContextMenu
+                groupId="303"
+                groupName="정산 모임"
+                groupRole="OWNER"
+                meetingAccountNo="12345678901234"
+                inviteCode="INVITE"
+            />,
+        );
+
+        await user.click(screen.getByRole('button', { name: '메뉴' }));
+
+        expect(screen.getByText('상점 결제 (임시)')).toBeInTheDocument();
+        expect(getMeetingDetail).not.toHaveBeenCalled();
+    });
+
     it('일반 멤버에게는 상점 결제 메뉴를 숨긴다', async () => {
         const user = userEvent.setup();
         getMeetingDetail.mockResolvedValueOnce({
