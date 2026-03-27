@@ -342,7 +342,7 @@ const SplitExpensePage = () => {
 
                 setSaveStatus('success');
                 if (isMobile) {
-                    setTimeout(() => setMobileActiveView('RESULTS'), 800);
+                    setTimeout(() => setMobileActiveView('RESULTS'), 4000);
                 }
             } catch (err) {
                 setSaveStatus('error');
@@ -410,11 +410,9 @@ const SplitExpensePage = () => {
 
             setSaveStatus('success');
 
-            // Trigger animation for Equal mode (Everyone pays average -> Congrats)
-            setOutcomeType('congrats');
-            setTimeout(() => setOutcomeType('none'), 4500);
-
-            if (isMobile) setMobileActiveView('RESULTS');
+            if (isMobile) {
+                setTimeout(() => setMobileActiveView('RESULTS'), 1200);
+            }
         } catch (err) {
             setSaveStatus('error');
             window.alert(err?.message || '정산 요청을 저장하지 못했습니다.');
@@ -436,21 +434,6 @@ const SplitExpensePage = () => {
         const chosen = shuffled.slice(0, count).map(m => m.id);
         setExemptMembers(chosen);
         setSaveStatus(null);
-
-        // Determine outcome type for RESCUE
-        if (user?.userId) {
-            const isExempt = chosen.some(id => String(id) === String(user.userId));
-            // Also check if the current user's meetingMemberId is in chosen
-            const myMember = activeMembers.find(m => String(m.userId) === String(user.userId));
-            const isMemberExempt = myMember && chosen.includes(myMember.id);
-
-            if (isExempt || isMemberExempt) {
-                setOutcomeType('congrats'); // Exempt (0 pay) < Average -> Congrats
-            } else {
-                setOutcomeType('frustrate'); // Paying > Average -> Despair
-            }
-            setTimeout(() => setOutcomeType('none'), 4500);
-        }
 
         // Immediately send request
         await handleSendRequest(chosen);
@@ -575,7 +558,6 @@ const SplitExpensePage = () => {
 
         return (
             <div className={`hub-container equal-hub ${outcomeType}`}>
-                <OutcomeEffects />
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -844,7 +826,6 @@ const SplitExpensePage = () => {
 
         return (
             <div className={`hub-container rescue-hub ${outcomeType}`}>
-                <OutcomeEffects />
                 {isConfirmed && (
                     <button className="back-to-selection-link" onClick={() => setIsConfirmed(false)}>
                         <ChevronLeft size={14} />
@@ -1110,14 +1091,6 @@ const SplitExpensePage = () => {
                 <div className="hub-content-area">
                     {showMobileResults ? (
                         <div className="mobile-inline-results">
-                            <button className="back-to-hub-btn" onClick={() => {
-                                setMobileActiveView('HUB');
-                                setSaveStatus(null);
-                                setRandomSplits([]);
-                            }}>
-                                <ChevronLeft size={18} />
-                                <span>뒤로가기</span>
-                            </button>
                             {renderUnifiedResults()}
                         </div>
                     ) : (

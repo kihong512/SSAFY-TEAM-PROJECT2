@@ -1076,20 +1076,34 @@
     padding: 16px 0;
     display: flex;
     align-items: center;
+    position: relative;
+    min-height: 50px;
+}
+
+@media (max-width: 1023px) {
+    .results-view-header {
+        padding: 0;
+        min-height: 40px;
+        margin-bottom: 20px;
+    }
 }
 
 .back-to-hub-btn {
-    background: rgba(232, 108, 63, 0.1);
-    border: none;
-    color: #E86C3F;
-    padding: 8px 16px;
-    border-radius: 12px;
-    font-weight: 700;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    background: rgba(232, 108, 63, 0.08); /* slight orange tint */
+    border: 1px solid rgba(232, 108, 63, 0.2);
+    color: var(--p-orange);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    font-weight: 800;
     cursor: pointer;
+    transition: all 0.2s ease;
 }
+
+/* Removed back-to-hub-btn mobile style */
 
 .placeholder-text {
     font-size: 1.1rem;
@@ -1324,6 +1338,13 @@
     justify-content: center;
 }
 
+@media (max-width: 1023px) {
+    .roulette-stage {
+        max-width: 330px;
+        margin: 30px auto;
+    }
+}
+
 .roulette-3d-frame {
     width: 320px;
     height: 320px;
@@ -1337,6 +1358,14 @@
     z-index: 5;
     overflow: hidden;
     transition: opacity 1s ease, transform 1s ease;
+}
+
+@media (max-width: 1023px) {
+    .roulette-3d-frame {
+        width: 260px;
+        height: 260px;
+        border-width: 10px;
+    }
 }
 
 .roulette-3d-frame.fade-out {
@@ -1474,11 +1503,25 @@
     transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.8s ease;
 }
 
+@media (max-width: 1023px) {
+    .character-decor-left {
+        left: 10px;
+        width: 140px;
+    }
+}
+
 .character-decor-right {
     right: -40px;
     /* Moved further right from -15px */
     width: 180px;
     transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.8s ease;
+}
+
+@media (max-width: 1023px) {
+    .character-decor-right {
+        right: 10px;
+        width: 140px;
+    }
 }
 
 /* Animations for when result is shown */
@@ -1493,29 +1536,7 @@
 }
 
 @media (max-width: 768px) {
-    .roulette-3d-frame {
-        width: 300px;
-        height: 300px;
-        border-width: 8px;
-    }
-
-    .roulette-member-points {
-        width: 300px;
-        height: 300px;
-    }
-
-    /* Pull avatars significantly INWARD on mobile to prevent any cutoff */
-    .member-pointer-node {
-        transform: translateX(-50%) translateY(-5px) !important;
-    }
-
-    .high-density .member-pointer-node {
-        transform: translateX(-50%) translateY(2px) scale(0.9) !important;
-    }
-
-    .very-high-density .member-pointer-node {
-        transform: translateX(-50%) translateY(10px) scale(0.8) !important;
-    }
+    /* Removed redundant fixed size overrides that conflict with main mobile rules */
 
     .character-decor-left {
         left: 0px;
@@ -1884,22 +1905,19 @@
 
 .mobile-inline-results .back-to-hub-btn {
     align-self: flex-start;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: #FFEFE8;
-    /* Light peach background */
-    color: #E86C3F;
-    /* Orange text */
-    padding: 8px 18px;
-    border-radius: 24px;
-    border: none;
-    font-weight: 700;
+    gap: 4px;
+    background: rgba(232, 108, 63, 0.08); /* slight orange tint */
+    border: 1px solid rgba(232, 108, 63, 0.2);
+    color: var(--p-orange);
+    padding: 8px 16px;
+    border-radius: 20px;
     font-size: 0.95rem;
+    font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(232, 108, 63, 0.05);
-    transition: transform 0.2s;
-    margin-bottom: 8px;
+    transition: all 0.2s ease;
+    margin-bottom: 12px;
 }
 
 .mobile-inline-results .back-to-hub-btn:active {
@@ -2092,7 +2110,7 @@
     border-radius: 36px 36px 0 0;
     margin-top: 280px;
     /* Further increased to ensure avatars are fully visible above the sheet */
-    padding: 24px 20px 120px;
+    padding: 24px 0 120px; /* Removed horizontal padding */
     min-height: 90vh;
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.08);
 }
@@ -2103,24 +2121,46 @@
     gap: 20px;
 }
 
-.mobile-scrolling-sheet .unified-hub-card {
-    padding: 0;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    backdrop-filter: none;
-    min-height: auto;
+/* Re-apply padding to non-hub elements in the sheet */
+.sheet-content > *:not(.unified-hub-card):not(.hub-mount),
+.mobile-inline-results > *:not(.unified-results-container) {
+    padding-left: 20px;
+    padding-right: 20px;
 }
 
+.mobile-scrolling-sheet .hub-mount,
+.mobile-scrolling-sheet .unified-hub-card,
 .mobile-scrolling-sheet .hub-content-area {
-    padding: 0;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    background: transparent;
+    box-shadow: none;
+    border: none;
 }
 
 .mobile-scrolling-sheet .hub-container {
-    padding: 20px 0;
+    width: 100% !important;
+    max-width: none !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    padding-left: 20px !important; /* Content safe area */
+    padding-right: 20px !important;
+    border-radius: 32px !important; /* Restored rounded feeling */
     background: white;
-    border-radius: 24px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    box-shadow: none;
+    border: none;
+}
+
+.mobile-scrolling-sheet .unified-scrolling-sheet .unified-hub-card,
+.mobile-scrolling-sheet .unified-results-container {
+    background: white;
+    box-shadow: none;
+    border: none;
+    padding-top: 32px !important; /* Balanced padding without the back button */
 }
 
 /* --- Participant Selection & Random Rescue --- */
@@ -2416,8 +2456,8 @@
 
 .back-to-selection-link {
     position: absolute;
-    top: 24px;
-    left: 24px;
+    top: 16px;
+    left: 16px;
     display: flex;
     align-items: center;
     gap: 4px;
@@ -2485,6 +2525,13 @@
     transition: opacity 1s ease;
 }
 
+@media (max-width: 1023px) {
+    .roulette-member-points {
+        width: 260px;
+        height: 260px;
+    }
+}
+
 .roulette-member-points.fade-out {
     opacity: 0;
 }
@@ -2508,6 +2555,12 @@
     gap: 4px;
     transform: rotate(calc(var(--angle, 0deg) * -1));
     transition: all 0.3s ease;
+}
+
+@media (max-width: 1023px) {
+    .member-pointer-node {
+        top: -15px; /* Pull inward for mobile */
+    }
 }
 
 .roulette-member-points.high-density .member-pointer-node {
