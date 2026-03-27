@@ -115,13 +115,43 @@ public class TimelinePost extends BaseTimeEntity {
             Long spentAmount,
             String roadAddress
     ) {
+        return createDraft(
+                meeting,
+                author,
+                transactionUniqueNo,
+                postDate,
+                spentAmount,
+                null,
+                roadAddress,
+                null,
+                null,
+                null
+        );
+    }
+
+    public static TimelinePost createDraft(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            LocalDateTime postDate,
+            Long spentAmount,
+            String title,
+            String roadAddress,
+            String address,
+            Double latitude,
+            Double longitude
+    ) {
         return TimelinePost.builder()
                 .meeting(meeting)
                 .author(author)
                 .transactionUniqueNo(transactionUniqueNo)
                 .postDate(postDate)
                 .spentAmount(spentAmount)
+                .title(title)
                 .roadAddress(roadAddress)
+                .address(address)
+                .latitude(latitude)
+                .longitude(longitude)
                 .status(PostStatus.DRAFT)
                 .build();
     }

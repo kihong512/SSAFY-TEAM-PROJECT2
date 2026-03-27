@@ -25,6 +25,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,37 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class TimelineService {
+
+    private static final Map<String, MerchantTransferDraftPreset> MERCHANT_TRANSFER_DRAFT_PRESETS_BY_ACCOUNT_NO = Map.of(
+            "0019119232780315",
+            new MerchantTransferDraftPreset(
+                    "\u0043\u0047\u0056\u0020\uB300\uC804\uD0C4\uBC29",
+                    "\uB300\uC804\u0020\uC11C\uAD6C\u0020\uBB38\uC815\uB85C\u0020\u0038\u0035",
+                    36.3470384080283,
+                    127.388833434095
+            ),
+            "0010592825080703",
+            new MerchantTransferDraftPreset(
+                    "\uD30C\uC2A4\uCFE0\uCC0C\u0020\uC720\uC131\uC628\uCC9C\uC5ED\uC810",
+                    "\uB300\uC804\u0020\uC720\uC131\uAD6C\u0020\uACC4\uB8E1\uB85C\u0020\u0039\u0032",
+                    36.3534744900415,
+                    127.34059446686
+            ),
+            "0015194330678510",
+            new MerchantTransferDraftPreset(
+                    "\uAE40\uD76C\uC120\uC81C\uC721\uC9DC\uAE00\uC774",
+                    "\uB300\uC804\u0020\uC720\uC131\uAD6C\u0020\uB3C4\uC548\uB300\uB85C\u0035\u0038\u0039\uBC88\uAE38\u0020\u0037",
+                    36.3527424177288,
+                    127.340516189495
+            ),
+            "0016063852355059",
+            new MerchantTransferDraftPreset(
+                    "\uB3C4\uC5B4\uC774\uC2A4\uCF00\uC774\uD504\u0020\u004E\u0043\uB300\uC804\uC720\uC131\uC810",
+                    "\uB300\uC804\u0020\uC720\uC131\uAD6C\u0020\uACC4\uB8E1\uB85C\u0020\u0031\u0031\u0039",
+                    36.3537391187102,
+                    127.344039589561
+            )
+    );
 
     private final TimelinePostRepository timelinePostRepository;
     private final PostImageRepository postImageRepository;
@@ -194,9 +226,21 @@ public class TimelineService {
             User author,
             String transactionUniqueNo,
             Long spentAmount,
-            String merchantName
+            String merchantName,
+            String depositAccountNo
     ) {
-        return createDraftPostIfAbsent(meeting, author, transactionUniqueNo, spentAmount, merchantName);
+        MerchantTransferDraftPreset preset = resolveMerchantTransferDraftPreset(depositAccountNo, merchantName);
+        return createDraftPostIfAbsent(
+                meeting,
+                author,
+                transactionUniqueNo,
+                spentAmount,
+                preset.title(),
+                preset.roadAddress(),
+                preset.address(),
+                preset.latitude(),
+                preset.longitude()
+        );
     }
 
     private void saveImages(TimelinePost post, List<MultipartFile> images) {
@@ -238,6 +282,42 @@ public class TimelineService {
                 )));
     }
 
+    private TimelinePost createDraftPostIfAbsent(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            Long spentAmount,
+            String title,
+            String roadAddress,
+            String address,
+            Double latitude,
+            Double longitude
+    ) {
+        return timelinePostRepository.findByMeetingMeetingIdAndTransactionUniqueNo(meeting.getMeetingId(), transactionUniqueNo)
+                .orElseGet(() -> timelinePostRepository.save(TimelinePost.createDraft(
+                        meeting,
+                        author,
+                        transactionUniqueNo,
+                        LocalDateTime.now(),
+                        spentAmount,
+                        title,
+                        roadAddress,
+                        address,
+                        latitude,
+                        longitude
+                )));
+    }
+
+    private MerchantTransferDraftPreset resolveMerchantTransferDraftPreset(String depositAccountNo, String merchantName) {
+        MerchantTransferDraftPreset preset = MERCHANT_TRANSFER_DRAFT_PRESETS_BY_ACCOUNT_NO.get(depositAccountNo);
+        if (preset != null) {
+            return preset;
+        }
+
+        String fallbackName = merchantName == null || merchantName.isBlank() ? "\uC0C1\uC810 \uACB0\uC81C" : merchantName;
+        return new MerchantTransferDraftPreset(fallbackName, fallbackName, null, null);
+    }
+
     private Set<String> normalizeHashtags(List<String> hashtags) {
         if (hashtags == null) {
             return Set.of();
@@ -246,6 +326,17 @@ public class TimelineService {
                 .filter(tag -> tag != null && !tag.isBlank())
                 .map(tag -> tag.startsWith("#") ? tag : "#" + tag)
                 .collect(Collectors.toCollection(java.util.LinkedHashSet::new));
+    }
+
+    private record MerchantTransferDraftPreset(
+            String title,
+            String roadAddress,
+            Double latitude,
+            Double longitude
+    ) {
+        private String address() {
+            return roadAddress;
+        }
     }
 
 }

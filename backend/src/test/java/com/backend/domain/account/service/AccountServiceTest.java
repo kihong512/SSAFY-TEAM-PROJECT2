@@ -17,6 +17,7 @@ import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyApiException;
 import com.backend.global.ssafy.SsafyProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.lang.reflect.Method;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -76,6 +78,13 @@ class AccountServiceTest {
 
     @InjectMocks
     private AccountService accountService;
+
+    @Test
+    void 상점_결제_타임라인_이벤트는_transfer_트랜잭션_커밋_후_실행되도록_트랜잭션_경계를_가진다() throws Exception {
+        Method transferMethod = AccountService.class.getMethod("transfer", Long.class, Long.class, TransferRequest.class);
+
+        assertThat(transferMethod.getAnnotation(Transactional.class)).isNotNull();
+    }
 
     @Test
     void 일반_송금은_소유_계좌번호로_정규화해_저장한다() {
@@ -151,7 +160,7 @@ class AccountServiceTest {
         accountService.transfer(1L, 10L, request);
 
         verify(applicationEventPublisher).publishEvent(
-                new MerchantTransferCompletedEvent(77L, 1L, "TX-77", 15_000L, "CGV")
+                new MerchantTransferCompletedEvent(77L, 1L, "TX-77", 15_000L, "CGV", "0019119232780315")
         );
     }
 
@@ -256,6 +265,39 @@ class AccountServiceTest {
                 .isEqualTo(ErrorCode.LOCAL_SAVE_FAILED);
 
         verify(accountTransactionService).saveFailedTransaction(eq("TRANSFER"), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void 상점_결제라도_개인_계좌에서_출금하면_타임라인_이벤트를_발행하지_않는다() {
+        User user = createUser(1L, "user-key", "test-user");
+        Account personalAccount = createAccount(user, 10L, "123456789012", AccountType.PERSONAL);
+        TransferRequest request = new TransferRequest(
+                "001",
+                "0019119232780315",
+                15_000L,
+                "9999888877776666",
+                "merchant-product",
+                "CGV",
+                "travel"
+        );
+        SsafyApiClient.TransferResult result =
+                new SsafyApiClient.TransferResult("TX-99", "20260327", "104400", 15_000L, 285_000L, "TEST");
+
+        when(accountRepository.findByAccountIdAndStatusWithUser(10L, "ACTIVE")).thenReturn(Optional.of(personalAccount));
+        when(userQueryService.getByIdOrThrow(1L)).thenReturn(user);
+        when(ssafyApiClient.transfer(
+                eq("user-key"),
+                eq("123456789012"),
+                eq("001"),
+                eq("0019119232780315"),
+                eq(15_000L),
+                anyString()
+        )).thenReturn(result);
+        when(meetingRepository.findByMeetingAccountAccountIdAndStatus(10L, "ACTIVE")).thenReturn(Optional.empty());
+
+        accountService.transfer(1L, 10L, request);
+
+        verify(applicationEventPublisher, never()).publishEvent(any());
     }
 
     private User createUser(Long userId, String userKey, String name) {

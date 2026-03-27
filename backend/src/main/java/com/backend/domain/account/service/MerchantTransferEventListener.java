@@ -40,7 +40,8 @@ public class MerchantTransferEventListener {
                     user,
                     event.transactionUniqueNo(),
                     event.spentAmount(),
-                    event.merchantName()
+                    event.merchantName(),
+                    event.depositAccountNo()
             );
         } catch (Exception exception) {
             log.error(

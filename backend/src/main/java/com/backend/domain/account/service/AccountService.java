@@ -100,7 +100,7 @@ public class AccountService {
                 .toList();
     }
 
-
+    @Transactional
     public void transfer(Long userId, Long accountId, TransferRequest request) {
         Account ownedAccount = getOwnedAccount(userId, accountId);
         TransferRequest normalizedRequest = new TransferRequest(
@@ -267,13 +267,28 @@ public class AccountService {
         }
 
         meetingRepository.findByMeetingAccountAccountIdAndStatus(ownedAccount.getAccountId(), "ACTIVE")
-                .ifPresent(meeting -> applicationEventPublisher.publishEvent(new MerchantTransferCompletedEvent(
-                        meeting.getMeetingId(),
-                        userId,
-                        result.transactionUniqueNo(),
-                        request.transactionBalance(),
-                        request.merchantName()
-                )));
+                .ifPresentOrElse(meeting -> {
+                    log.info(
+                            "상점 결제 타임라인 초안 생성을 요청합니다. meetingId={}, accountId={}, transactionUniqueNo={}, merchantName={}",
+                            meeting.getMeetingId(),
+                            ownedAccount.getAccountId(),
+                            result.transactionUniqueNo(),
+                            request.merchantName()
+                    );
+                    applicationEventPublisher.publishEvent(new MerchantTransferCompletedEvent(
+                            meeting.getMeetingId(),
+                            userId,
+                            result.transactionUniqueNo(),
+                            request.transactionBalance(),
+                            request.merchantName(),
+                            request.depositAccountNo()
+                    ));
+                }, () -> log.warn(
+                        "상점 결제 타임라인 초안을 생성하지 못했습니다. 모임 공용 계좌 연결을 찾지 못했습니다. accountId={}, accountNo={}, depositAccountNo={}",
+                        ownedAccount.getAccountId(),
+                        ownedAccount.getAccountNo(),
+                        request.depositAccountNo()
+                ));
     }
 
     private boolean isSupportedMerchantTransfer(TransferRequest request) {

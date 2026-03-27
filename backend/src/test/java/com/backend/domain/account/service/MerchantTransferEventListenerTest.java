@@ -34,7 +34,7 @@ class MerchantTransferEventListenerTest {
 
     @Test
     void 모임이_없으면_타임라인_초안을_생성하지_않는다() {
-        MerchantTransferCompletedEvent event = new MerchantTransferCompletedEvent(77L, 1L, "TX-1", 15_000L, "CGV");
+        MerchantTransferCompletedEvent event = new MerchantTransferCompletedEvent(77L, 1L, "TX-1", 15_000L, "CGV", "0019119232780315");
         when(meetingRepository.findByMeetingIdAndStatusNot(77L, "DELETED")).thenReturn(Optional.empty());
 
         merchantTransferEventListener.handle(event);
@@ -44,13 +44,14 @@ class MerchantTransferEventListenerTest {
                 org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyString(),
                 org.mockito.ArgumentMatchers.anyString()
         );
     }
 
     @Test
     void 모임과_사용자를_찾으면_타임라인_초안을_생성한다() {
-        MerchantTransferCompletedEvent event = new MerchantTransferCompletedEvent(77L, 1L, "TX-1", 15_000L, "CGV");
+        MerchantTransferCompletedEvent event = new MerchantTransferCompletedEvent(77L, 1L, "TX-1", 15_000L, "CGV", "0019119232780315");
         Meeting meeting = mock(Meeting.class);
         User user = mock(User.class);
 
@@ -59,6 +60,6 @@ class MerchantTransferEventListenerTest {
 
         merchantTransferEventListener.handle(event);
 
-        verify(timelineService).createDraftFromMerchantTransfer(meeting, user, "TX-1", 15_000L, "CGV");
+        verify(timelineService).createDraftFromMerchantTransfer(meeting, user, "TX-1", 15_000L, "CGV", "0019119232780315");
     }
 }

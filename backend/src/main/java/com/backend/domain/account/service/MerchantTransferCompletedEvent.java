@@ -5,6 +5,7 @@ public record MerchantTransferCompletedEvent(
         Long userId,
         String transactionUniqueNo,
         Long spentAmount,
-        String merchantName
+        String merchantName,
+        String depositAccountNo
 ) {
 }
