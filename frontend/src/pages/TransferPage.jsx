@@ -228,11 +228,27 @@ const TransferPage = () => {
         && !isBalanceNegative;
 
     const handleAmountChange = (event) => {
+        if (isSettlementMode) {
+            return;
+        }
+
         setAmount(event.target.value.replace(/[^0-9]/g, ''));
     };
 
     const addAmount = (value) => {
+        if (isSettlementMode) {
+            return;
+        }
+
         setAmount((current) => String(Number(current || 0) + value));
+    };
+
+    const handleDepositAccountChange = (event) => {
+        if (isSettlementMode) {
+            return;
+        }
+
+        setDepositAccountNo(event.target.value.replace(/[^0-9]/g, ''));
     };
 
     const buildTransferPayload = () => ({
@@ -532,7 +548,7 @@ const TransferPage = () => {
                                 className="styled-input transfer-select-input"
                                 value={selectedAccountId}
                                 onChange={(event) => setSelectedAccountId(event.target.value)}
-                                disabled={isLoadingAccounts || accounts.length === 0}
+                                disabled={isLoadingAccounts || accounts.length === 0 || isSettlementMode}
                             >
                                 <option value="">출금 계좌를 선택해 주세요</option>
                                 {accounts.map((account) => (
@@ -564,7 +580,9 @@ const TransferPage = () => {
                                         className="styled-input"
                                         placeholder="계좌번호를 입력해 주세요"
                                         value={depositAccountNo}
-                                        onChange={(event) => setDepositAccountNo(event.target.value.replace(/[^0-9]/g, ''))}
+                                        onChange={handleDepositAccountChange}
+                                        readOnly={isSettlementMode}
+                                        aria-readonly={isSettlementMode}
                                     />
                                     <Search size={18} className="input-deco-icon" />
                                 </div>
@@ -596,10 +614,13 @@ const TransferPage = () => {
                                         placeholder="0"
                                         value={amount ? formatNumber(amount) : ''}
                                         onChange={handleAmountChange}
+                                        readOnly={isSettlementMode}
+                                        aria-readonly={isSettlementMode}
                                     />
                                     <span className="currency-unit">원</span>
                                 </div>
-                                <div className="quick-amount-btns">
+                                {!isSettlementMode && (
+                                    <div className="quick-amount-btns">
                                     {quickAmounts.map((quickAmount) => (
                                         <button key={quickAmount} type="button" onClick={() => addAmount(quickAmount)}>
                                             +{quickAmount / 10000}만
@@ -608,7 +629,8 @@ const TransferPage = () => {
                                     <button type="button" onClick={() => setAmount(String(selectedAccount?.accountBalance || 0))}>
                                         전액
                                     </button>
-                                </div>
+                                    </div>
+                                )}
                             </>
                         )}
 
