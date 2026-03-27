@@ -525,7 +525,7 @@ describe('TimelineMapPage', () => {
         expect(getTimelinePosts).not.toHaveBeenCalled();
     });
 
-    it('클러스터 핀을 누르면 포함된 핀들의 중앙으로 이동하면서 한 단계만 확대한다', async () => {
+    it('클러스터 핀을 누르면 군집이 처음 풀릴 때까지 확대한다', async () => {
         useMeetingQueryParam.mockReturnValue({
             meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
             isLoading: false,
@@ -612,17 +612,17 @@ describe('TimelineMapPage', () => {
 
         expect(lastCenterCall.getLat()).toBeCloseTo(35.2);
         expect(lastCenterCall.getLng()).toBeCloseTo(129.2);
-        expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledTimes(1);
-        expect(lastLevelCall).toBe(7);
+        expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledTimes(2);
+        expect(lastLevelCall).toBe(6);
     });
 
-    it('같은 위치의 글들로 군집이 유지돼도 클러스터 클릭은 한 단계만 확대한다', async () => {
+    it('일부만 남는 작은 군집으로 한번 분리되면 거기서 확대를 멈춘다', async () => {
         useMeetingQueryParam.mockReturnValue({
-            meetings: [{ meetingId: 1, title: '같은 위치 모임' }],
+            meetings: [{ meetingId: 1, title: '부분 분리 모임' }],
             isLoading: false,
             errorMessage: '',
             searchParams: new URLSearchParams('groupId=1'),
-            selectedMeeting: { meetingId: 1, title: '같은 위치 모임' },
+            selectedMeeting: { meetingId: 1, title: '부분 분리 모임' },
             selectedMeetingId: 1,
             setSearchParams: vi.fn(),
             setSelectedMeetingId: vi.fn(),
@@ -661,6 +661,22 @@ describe('TimelineMapPage', () => {
                 hashtags: ['#같은곳'],
                 comments: [],
             },
+            {
+                postId: 32,
+                authorId: 3,
+                authorName: '박싸피',
+                title: '조금 떨어진 장소',
+                postDate: '2026-03-18T16:00:00',
+                roadAddress: '부산 해운대구 우동 2',
+                address: '부산 해운대구 우동 2',
+                content: '세 번째 글',
+                spentAmount: 18000,
+                latitude: 35.3,
+                longitude: 129.3,
+                images: [],
+                hashtags: ['#같은곳'],
+                comments: [],
+            },
         ]);
 
         const kakao = createMockKakao({ mountOverlays: true });
@@ -684,7 +700,7 @@ describe('TimelineMapPage', () => {
         });
 
         await waitFor(() => {
-            expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledTimes(1);
+            expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledTimes(2);
         });
 
         const lastLevelCall =
@@ -692,7 +708,7 @@ describe('TimelineMapPage', () => {
                 kakao.__state.mapInstances[0].setLevel.mock.calls.length - 1
             ][0];
 
-        expect(lastLevelCall).toBe(7);
+        expect(lastLevelCall).toBe(6);
         expect(document.querySelector('.timeline-map-marker-bubble.is-cluster')).not.toBeNull();
     });
 

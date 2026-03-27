@@ -1269,15 +1269,22 @@ const TimelineMapPage = () => {
         const allTargetSinglesVisible = pendingClusterZoom.entryIds.every((entryId) =>
             renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
         );
+        const isOriginalClusterStillGrouped = renderedGroups.some(
+            (group) =>
+                group.type === 'cluster'
+                && pendingClusterZoom.entryIds.every((entryId) =>
+                    group.entries.some((entry) => entry.id === entryId),
+                ),
+        );
         const hasTargetLevel = Number.isInteger(pendingClusterZoom.targetLevel);
-        const shouldStopAtTargetLevel = Boolean(pendingClusterZoom.stopAtTargetLevel);
+        const shouldStopAtFirstSplit = Boolean(pendingClusterZoom.stopAtFirstSplit);
         const hasReachedTargetLevel = hasTargetLevel
             ? mapInstance.getLevel() <= pendingClusterZoom.targetLevel
             : false;
 
         if (
             (allTargetSinglesVisible && hasReachedTargetLevel)
-            || (shouldStopAtTargetLevel && hasReachedTargetLevel)
+            || (shouldStopAtFirstSplit && !isOriginalClusterStillGrouped)
             || mapInstance.getLevel() <= 1
         ) {
             mapInstance.setCenter(
@@ -1317,8 +1324,8 @@ const TimelineMapPage = () => {
             };
         }
 
-        const nextLevel = shouldStopAtTargetLevel && hasTargetLevel
-            ? Math.max(mapInstance.getLevel() - 1, pendingClusterZoom.targetLevel)
+        const nextLevel = shouldStopAtFirstSplit
+            ? Math.max(mapInstance.getLevel() - 1, 1)
             : allTargetSinglesVisible && hasTargetLevel
             ? Math.max(mapInstance.getLevel() - 1, pendingClusterZoom.targetLevel)
             : Math.max(mapInstance.getLevel() - 1, 1);
@@ -1566,11 +1573,10 @@ const TimelineMapPage = () => {
                     group.type === 'cluster'
                         ? createClusterContent(group, {
                             onZoomIn: () => {
-                                const nextLevel = Math.max(mapInstance.getLevel() - 1, 1);
                                 setPendingClusterZoom({
                                     entryIds: group.entries.map((entry) => entry.id),
-                                    targetLevel: nextLevel,
-                                    stopAtTargetLevel: true,
+                                    targetLevel: null,
+                                    stopAtFirstSplit: true,
                                 });
                                 setSelectedEntryId(null);
                             },
