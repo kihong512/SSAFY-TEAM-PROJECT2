@@ -757,7 +757,10 @@ const SplitExpensePage = () => {
                                         <div className="name-box">
                                             <span className="member-name">{m.name}</span>
                                             <span className="member-contribution">
-                                                {!isSelected ? '이번 정산 제외' : (splitMode === 'RESCUE' && exemptMembers.includes(m.id) ? '면제 🎉' : (isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`))}
+                                                {!isSelected ? '이번 정산 제외' : 
+                                                    (splitMode === 'RESCUE' && exemptMembers.includes(m.id) ? '면제 🎉' : 
+                                                    (splitMode === 'RANDOM' && splitAmount === 0 && !isPlaceholder ? '납부 완료 🎉' :
+                                                    (isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`)))}
                                             </span>
                                         </div>
                                     </div>
@@ -766,7 +769,7 @@ const SplitExpensePage = () => {
                                             <span className="amount-value placeholder">₩ ?????</span>
                                         ) : (
                                             <span className={`amount-value ${!isSelected ? 'excluded' : (splitAmount > (amount / activeMembers.length) * 1.5 ? 'danger' : (splitAmount === 0 && isSelected ? 'exempt' : ''))}`}>
-                                                {isSelected ? `₩ ${splitAmount.toLocaleString()}` : '₩ 0'}
+                                                {isSelected ? (splitAmount === 0 && splitMode === 'RANDOM' ? '₩ 0 (완료)' : `₩ ${splitAmount.toLocaleString()}`) : '₩ 0'}
                                             </span>
                                         )}
                                     </div>

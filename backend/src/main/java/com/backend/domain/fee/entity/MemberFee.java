@@ -98,6 +98,12 @@ public class MemberFee extends BaseTimeEntity {
         this.transactionUniqueNo = transactionUniqueNo;
     }
 
+    public void markAsPaidDirectly() {
+        this.status = FeeStatus.PAID;
+        this.paidAt = LocalDateTime.now();
+        this.transactionUniqueNo = "ZERO_AMOUNT";
+    }
+
     public void updateInterest(Long interestAmount) {
         this.interestAmount = interestAmount;
     }

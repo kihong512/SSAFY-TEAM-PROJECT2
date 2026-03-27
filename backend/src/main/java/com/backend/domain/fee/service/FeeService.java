@@ -72,7 +72,11 @@ public class FeeService {
                     .filter(member -> member.getMeetingMemberId().equals(allocation.memberId()))
                     .findFirst()
                     .orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEETING_MEMBER));
-            memberFeeRepository.save(MemberFee.create(feeEvent, target, allocation.amount(), dueDate));
+            MemberFee memberFee = memberFeeRepository.save(MemberFee.create(feeEvent, target, allocation.amount(), dueDate));
+            
+            if (allocation.amount() == 0) {
+                memberFee.markAsPaidDirectly();
+            }
         }
         notificationService.sendBulk(
                 targets.stream().map(member -> member.getUser().getUserId()).toList(),
