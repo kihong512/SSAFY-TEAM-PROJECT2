@@ -1270,11 +1270,16 @@ const TimelineMapPage = () => {
             renderedGroups.some((group) => group.type === 'single' && group.entry.id === entryId),
         );
         const hasTargetLevel = Number.isInteger(pendingClusterZoom.targetLevel);
+        const shouldStopAtTargetLevel = Boolean(pendingClusterZoom.stopAtTargetLevel);
         const hasReachedTargetLevel = hasTargetLevel
             ? mapInstance.getLevel() <= pendingClusterZoom.targetLevel
             : false;
 
-        if ((allTargetSinglesVisible && hasReachedTargetLevel) || mapInstance.getLevel() <= 1) {
+        if (
+            (allTargetSinglesVisible && hasReachedTargetLevel)
+            || (shouldStopAtTargetLevel && hasReachedTargetLevel)
+            || mapInstance.getLevel() <= 1
+        ) {
             mapInstance.setCenter(
                 getAdjustedMapCenterPosition({
                     map: mapInstance,
@@ -1312,7 +1317,9 @@ const TimelineMapPage = () => {
             };
         }
 
-        const nextLevel = allTargetSinglesVisible && hasTargetLevel
+        const nextLevel = shouldStopAtTargetLevel && hasTargetLevel
+            ? Math.max(mapInstance.getLevel() - 1, pendingClusterZoom.targetLevel)
+            : allTargetSinglesVisible && hasTargetLevel
             ? Math.max(mapInstance.getLevel() - 1, pendingClusterZoom.targetLevel)
             : Math.max(mapInstance.getLevel() - 1, 1);
 
@@ -1559,9 +1566,11 @@ const TimelineMapPage = () => {
                     group.type === 'cluster'
                         ? createClusterContent(group, {
                             onZoomIn: () => {
+                                const nextLevel = Math.max(mapInstance.getLevel() - 1, 1);
                                 setPendingClusterZoom({
                                     entryIds: group.entries.map((entry) => entry.id),
-                                    targetLevel: null,
+                                    targetLevel: nextLevel,
+                                    stopAtTargetLevel: true,
                                 });
                                 setSelectedEntryId(null);
                             },

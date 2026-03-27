@@ -525,7 +525,7 @@ describe('TimelineMapPage', () => {
         expect(getTimelinePosts).not.toHaveBeenCalled();
     });
 
-    it('클러스터 핀을 누르면 포함된 핀들의 중앙으로 이동하면서 확대한다', async () => {
+    it('클러스터 핀을 누르면 포함된 핀들의 중앙으로 이동하면서 한 단계만 확대한다', async () => {
         useMeetingQueryParam.mockReturnValue({
             meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
             isLoading: false,
@@ -612,7 +612,88 @@ describe('TimelineMapPage', () => {
 
         expect(lastCenterCall.getLat()).toBeCloseTo(35.2);
         expect(lastCenterCall.getLng()).toBeCloseTo(129.2);
-        expect(lastLevelCall).toBe(6);
+        expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledTimes(1);
+        expect(lastLevelCall).toBe(7);
+    });
+
+    it('같은 위치의 글들로 군집이 유지돼도 클러스터 클릭은 한 단계만 확대한다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '같은 위치 모임' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '같은 위치 모임' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 30,
+                authorId: 1,
+                authorName: '김싸피',
+                title: '같은 장소 1',
+                postDate: '2026-03-18T13:20:00',
+                roadAddress: '부산 해운대구 우동 1',
+                address: '부산 해운대구 우동 1',
+                content: '첫 번째 글',
+                spentAmount: 15000,
+                latitude: 35.1,
+                longitude: 129.1,
+                images: [],
+                hashtags: ['#같은곳'],
+                comments: [],
+            },
+            {
+                postId: 31,
+                authorId: 2,
+                authorName: '이싸피',
+                title: '같은 장소 2',
+                postDate: '2026-03-18T15:00:00',
+                roadAddress: '부산 해운대구 우동 1',
+                address: '부산 해운대구 우동 1',
+                content: '두 번째 글',
+                spentAmount: 22000,
+                latitude: 35.1,
+                longitude: 129.1,
+                images: [],
+                hashtags: ['#같은곳'],
+                comments: [],
+            },
+        ]);
+
+        const kakao = createMockKakao({ mountOverlays: true });
+        loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                <TimelineMapPage />
+            </MemoryRouter>,
+        );
+
+        const clusterBubble = await waitFor(() => {
+            const element = document.querySelector('.timeline-map-marker-bubble.is-cluster');
+            expect(element).not.toBeNull();
+            return element;
+        });
+
+        fireEvent.pointerUp(clusterBubble, {
+            button: 0,
+            pointerType: 'mouse',
+        });
+
+        await waitFor(() => {
+            expect(kakao.__state.mapInstances[0].setLevel).toHaveBeenCalledTimes(1);
+        });
+
+        const lastLevelCall =
+            kakao.__state.mapInstances[0].setLevel.mock.calls[
+                kakao.__state.mapInstances[0].setLevel.mock.calls.length - 1
+            ][0];
+
+        expect(lastLevelCall).toBe(7);
+        expect(document.querySelector('.timeline-map-marker-bubble.is-cluster')).not.toBeNull();
     });
 
     it('동일 날짜 클러스터가 있어도 시간순 경로를 그린다', async () => {
