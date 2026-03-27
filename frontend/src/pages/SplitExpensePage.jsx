@@ -28,6 +28,7 @@ function decorateMembers(rawMembers) {
         avatar: member.profileImg || member.profileImageUrl || member.profileEmoji || null,
         color: MEMBER_COLORS[index % MEMBER_COLORS.length],
         amount: 0,
+        role: member.role,
     }));
 }
 
@@ -163,6 +164,20 @@ const SplitExpensePage = () => {
         members.filter(m => selectedMemberIds.includes(m.id)),
         [members, selectedMemberIds]);
 
+    const currentUserRole = useMemo(() => {
+        if (!user?.userId || members.length === 0) return null;
+        const currentMember = members.find(m => String(m.userId) === String(user.userId));
+        return currentMember?.role || null;
+    }, [members, user?.userId]);
+
+    const checkOwnerPermission = () => {
+        if (currentUserRole !== 'OWNER') {
+            window.alert('정산 요청은 모임장만 가능합니다. 👑');
+            return false;
+        }
+        return true;
+    };
+
     // --- Utilities ---
 
     const generateRandomSplits = (total, count) => {
@@ -230,6 +245,7 @@ const SplitExpensePage = () => {
 
     const handleSpinRoulette = () => {
         if (isSpinning) return;
+        if (!checkOwnerPermission()) return;
         setIsSpinning(true);
         setShowParticles(true);
 
@@ -328,6 +344,7 @@ const SplitExpensePage = () => {
 
     const handleSendRequest = async (overrideRescueIds = null) => {
         if (isSaving || saveStatus === 'success' || activeMembers.length === 0 || (amount <= 0 && splitMode !== 'RANDOM')) return;
+        if (!checkOwnerPermission()) return;
         try {
             setIsSaving(true);
             const realSelectedIds = selectedMemberIds.filter(mid => mid < 1000);
@@ -396,6 +413,7 @@ const SplitExpensePage = () => {
 
     const handleRandomRescue = async () => {
         if (activeMembers.length === 0 || amount <= 0 || isSaving) return;
+        if (!checkOwnerPermission()) return;
 
         // Ensure rescueCount is within bounds
         const count = Math.min(Math.max(1, rescueCount), activeMembers.length - 1);
