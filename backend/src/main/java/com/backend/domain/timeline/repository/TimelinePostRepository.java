@@ -23,5 +23,7 @@ public interface TimelinePostRepository extends JpaRepository<TimelinePost, Long
 
     Optional<TimelinePost> findByPostIdAndMeetingMeetingId(Long postId, Long meetingId);
 
+    Optional<TimelinePost> findByMeetingMeetingIdAndTransactionUniqueNo(Long meetingId, String transactionUniqueNo);
+
     List<TimelinePost> findTop2ByMeetingMeetingIdOrderByCreatedAtDesc(Long meetingId);
 }

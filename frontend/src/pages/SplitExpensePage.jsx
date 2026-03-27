@@ -207,8 +207,6 @@ const SplitExpensePage = () => {
         let prev = 0;
         for (let i = 0; i < count - 1; i++) {
             let chunk = Math.floor(points[i] - prev);
-            // Snap to 100s for cleaner numbers
-            chunk = Math.round(chunk / 100) * 100;
             result.push(chunk);
             prev = points[i];
         }

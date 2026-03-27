@@ -12,6 +12,7 @@ import { getMeetingDashboard } from '../api/dashboard';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
 import { getTimelinePosts } from '../api/timeline';
 import { getMeetingTransactions } from '../api/accounts';
+import { useAuth } from '../auth/useAuth';
 import { isDepositTransaction } from '../lib/transactions';
 import { normalizeTimelinePosts } from '../lib/timelineEntries';
 import { formatMoney, formatRelativeTime } from '../lib/formatters';
@@ -41,6 +42,7 @@ function getExpenseIcon(categoryName) {
 const GroupDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
 
     // Navigation guard for deleted groups
     useEffect(() => {
@@ -198,6 +200,15 @@ const GroupDetailPage = () => {
         }, {});
     }, [dashboard]);
 
+    const currentUserGroupRole = useMemo(() => {
+        if (!user?.userId || !Array.isArray(meeting?.members)) {
+            return null;
+        }
+
+        const currentMember = meeting.members.find((member) => String(member.userId) === String(user.userId));
+        return currentMember?.role ?? null;
+    }, [meeting?.members, user?.userId]);
+
     const paidMemberCount = dashboard?.feeStatus?.paidMemberCount ?? 0;
     const totalMemberCount = dashboard?.feeStatus?.totalMemberCount ?? members.length;
     const paymentPercent = totalMemberCount > 0
@@ -237,7 +248,14 @@ const GroupDetailPage = () => {
             </div>
             <div className="header-actions">
                 <NotificationDropdown iconColor="white" />
-                <GroupContextMenu iconColor="white" groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
+                <GroupContextMenu
+                    iconColor="white"
+                    groupId={id}
+                    groupName={meeting?.title || '모임'}
+                    groupRole={currentUserGroupRole}
+                    meetingAccountNo={meeting?.accountNo || ''}
+                    inviteCode={meeting?.inviteCode}
+                />
             </div>
         </div>
     );
@@ -248,7 +266,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
-                        <GroupContextMenu groupId={id} groupName="모임" />
+                        <GroupContextMenu groupId={id} groupName="모임" groupRole={currentUserGroupRole} meetingAccountNo={meeting?.accountNo || ''} />
                     </div>
                 </header>
                 <div style={{
@@ -303,7 +321,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
-                        <GroupContextMenu groupId={id} groupName="모임" />
+                        <GroupContextMenu groupId={id} groupName="모임" groupRole={currentUserGroupRole} meetingAccountNo={meeting?.accountNo || ''} />
                     </div>
                 </header>
                 <Card className="dashboard-widget">
@@ -320,7 +338,7 @@ const GroupDetailPage = () => {
                 <header className="detail-header desktop-only-flex">
                     <div className="header-actions">
                         <NotificationDropdown />
-                        <GroupContextMenu groupId={id} groupName="모임" />
+                        <GroupContextMenu groupId={id} groupName="모임" groupRole={currentUserGroupRole} meetingAccountNo={meeting?.accountNo || ''} />
                     </div>
                 </header>
                 <div style={{
@@ -375,7 +393,13 @@ const GroupDetailPage = () => {
                 <div className="header-actions">
                     <NotificationDropdown />
 
-                    <GroupContextMenu groupId={id} groupName={meeting?.title || '모임'} inviteCode={meeting?.inviteCode} />
+                    <GroupContextMenu
+                        groupId={id}
+                        groupName={meeting?.title || '모임'}
+                        groupRole={currentUserGroupRole}
+                        meetingAccountNo={meeting?.accountNo || ''}
+                        inviteCode={meeting?.inviteCode}
+                    />
                 </div>
             </header>
 

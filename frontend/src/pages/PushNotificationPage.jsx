@@ -15,7 +15,7 @@ import './PushNotificationPage.css';
 
 function getNotificationCardType(type) {
     if (['DUES_PAID', 'TRANSFER', 'REMITTANCE', 'AUTO_TRANSFER_SUCCESS'].includes(type)) return 'deposit';
-    if (['MOIM_PAID', 'CARD_ISSUED'].includes(type)) return 'payment';
+    if (['MOIM_PAID', 'CARD_ISSUED', 'MERCHANT_PAYMENT'].includes(type)) return 'payment';
     if (['DUES_REQUEST', 'SETTLEMENT', 'PHOTO_REQUEST'].includes(type)) return 'split';
     if (['OVERDUE', 'AUTO_TRANSFER_FAIL'].includes(type)) return 'cancel';
     return 'withdraw';

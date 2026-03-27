@@ -7,6 +7,9 @@ public record TransferRequest(
         @NotBlank String depositBankCode,
         @NotBlank String depositAccountNo,
         @NotNull Long transactionBalance,
-        @NotBlank String withdrawalAccountNo
+        @NotBlank String withdrawalAccountNo,
+        String transactionSummary,
+        String merchantName,
+        String categoryName
 ) {
 }

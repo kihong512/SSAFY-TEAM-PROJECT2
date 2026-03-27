@@ -151,6 +151,31 @@ class TimelineServiceTest {
                 .isEqualTo(ErrorCode.FORBIDDEN);
     }
 
+    @Test
+    void 상점_결제_초안은_하드코딩된_장소_정보로_생성된다() {
+        User author = DomainFixtures.user(1L);
+        Meeting meeting = DomainFixtures.meeting(100L, null);
+
+        when(timelinePostRepository.findByMeetingMeetingIdAndTransactionUniqueNo(100L, "TX-CGV"))
+                .thenReturn(Optional.empty());
+        when(timelinePostRepository.save(any(TimelinePost.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        TimelinePost draftPost = timelineService.createDraftFromMerchantTransfer(
+                meeting,
+                author,
+                "TX-CGV",
+                15_000L,
+                "CGV",
+                "0019119232780315"
+        );
+
+        assertThat(draftPost.getTitle()).isEqualTo("\u0043\u0047\u0056\u0020\uB300\uC804\uD0C4\uBC29");
+        assertThat(draftPost.getRoadAddress()).isEqualTo("\uB300\uC804\u0020\uC11C\uAD6C\u0020\uBB38\uC815\uB85C\u0020\u0038\u0035");
+        assertThat(draftPost.getAddress()).isEqualTo("\uB300\uC804\u0020\uC11C\uAD6C\u0020\uBB38\uC815\uB85C\u0020\u0038\u0035");
+        assertThat(draftPost.getLatitude()).isEqualTo(36.3470384080283);
+        assertThat(draftPost.getLongitude()).isEqualTo(127.388833434095);
+    }
+
     private PostForm postForm(String title, String content) {
         PostForm form = new PostForm();
         form.setTitle(title);

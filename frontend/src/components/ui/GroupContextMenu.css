@@ -35,7 +35,7 @@
     border-radius: 16px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
     z-index: 1000;
-    overflow: hidden;
+    overflow: visible;
     border: 1px solid rgba(0, 0, 0, 0.05);
     padding: 8px 0;
 }
@@ -101,6 +101,54 @@
     background-color: #f5f5f5;
 }
 
+.merchant-flyout-wrap {
+    position: relative;
+}
+
+.merchant-trigger-item {
+    color: #1f6e43;
+    font-weight: 700;
+}
+
+.merchant-trigger-item .menu-icon,
+.merchant-trigger-item .arrow-icon {
+    color: #1f6e43;
+}
+
+.merchant-flyout-menu {
+    position: absolute;
+    top: 0;
+    left: calc(100% - 6px);
+    width: 180px;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    overflow: hidden;
+    z-index: 1001;
+    padding: 8px 0;
+}
+
+.merchant-flyout-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: none;
+    background: transparent;
+    padding: 12px 16px;
+    cursor: pointer;
+    color: #2b2b2b;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: left;
+}
+
+.merchant-flyout-item:hover {
+    background: #f5f7f6;
+}
+
 .extra-item {
     color: #4A6D55;
     font-weight: 600;
@@ -144,6 +192,15 @@
     .context-menu-dropdown {
         width: 180px;
         right: 0;
+    }
+
+    .merchant-flyout-menu {
+        position: static;
+        width: auto;
+        margin: 0 12px 12px;
+        box-shadow: none;
+        border-radius: 12px;
+        border: 1px solid #eef0ef;
     }
 }
 
@@ -264,4 +321,91 @@
 .invite-copy-btn:disabled {
     background: #ccc;
     cursor: not-allowed;
+}
+
+.merchant-product-modal-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.42);
+    backdrop-filter: blur(4px);
+    z-index: 2100;
+}
+
+.merchant-product-modal {
+    width: min(420px, 100%);
+    background: #fff;
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+    padding: 24px;
+}
+
+.merchant-product-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.merchant-product-modal-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #1a1a1a;
+}
+
+.merchant-product-modal-subtitle {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    color: #6a6a6a;
+}
+
+.merchant-product-close {
+    border: none;
+    background: transparent;
+    color: #7a7a7a;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.merchant-product-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+.merchant-product-card {
+    width: 100%;
+    border: 1px solid #e7ebe8;
+    background: linear-gradient(180deg, #ffffff 0%, #f7faf8 100%);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.merchant-product-card:hover {
+    border-color: #1f6e43;
+    transform: translateY(-1px);
+}
+
+.merchant-product-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1f2937;
+}
+
+.merchant-product-price {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #1f6e43;
 }
