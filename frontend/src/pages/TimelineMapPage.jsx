@@ -46,15 +46,110 @@ const MOBILE_SELECTED_MARKER_MAX_WIDTH = 264;
 const ROUTE_COLORS = ['#f47f52', '#2f7cf6', '#14b8a6', '#8b5cf6', '#f59e0b', '#ef4444'];
 const ENTRY_FOCUS_LEVEL = 4;
 
+function getTimelineImageCacheRecord(cacheStore, imageUrl) {
+    if (!imageUrl) {
+        return null;
+    }
+
+    return cacheStore.get(imageUrl) ?? null;
+}
+
+function getCachedTimelineMarkerImageUrl(cacheStore, imageUrl) {
+    if (!imageUrl) {
+        return '';
+    }
+
+    const cacheRecord = getTimelineImageCacheRecord(cacheStore, imageUrl);
+
+    if (!cacheRecord) {
+        return '';
+    }
+
+    if (cacheRecord.objectUrl) {
+        return cacheRecord.objectUrl;
+    }
+
+    return cacheRecord.hasFailed ? imageUrl : '';
+}
+
+async function cacheTimelineMarkerImage(cacheStore, imageUrl) {
+    if (
+        !imageUrl
+        || typeof fetch !== 'function'
+        || typeof URL?.createObjectURL !== 'function'
+    ) {
+        return imageUrl || '';
+    }
+
+    const existingRecord = getTimelineImageCacheRecord(cacheStore, imageUrl);
+
+    if (existingRecord?.objectUrl) {
+        return existingRecord.objectUrl;
+    }
+
+    if (existingRecord?.hasFailed) {
+        return imageUrl;
+    }
+
+    if (existingRecord?.promise) {
+        return existingRecord.promise;
+    }
+
+    const nextRecord = existingRecord ?? {
+        objectUrl: '',
+        promise: null,
+        hasFailed: false,
+    };
+
+    nextRecord.promise = fetch(imageUrl, {
+        cache: 'force-cache',
+        credentials: 'include',
+    })
+        .then((response) => {
+            if (!response.ok) {
+                throw new Error(`이미지 캐시 실패: ${response.status}`);
+            }
+
+            return response.blob();
+        })
+        .then((blob) => {
+            nextRecord.objectUrl = URL.createObjectURL(blob);
+            nextRecord.hasFailed = false;
+            return nextRecord.objectUrl;
+        })
+        .catch(() => {
+            nextRecord.hasFailed = true;
+            return imageUrl;
+        })
+        .finally(() => {
+            nextRecord.promise = null;
+            cacheStore.set(imageUrl, nextRecord);
+        });
+
+    cacheStore.set(imageUrl, nextRecord);
+
+    return nextRecord.promise;
+}
+
+function clearTimelineMarkerImageCache(cacheStore) {
+    cacheStore.forEach((cacheRecord) => {
+        if (cacheRecord.objectUrl && typeof URL?.revokeObjectURL === 'function') {
+            URL.revokeObjectURL(cacheRecord.objectUrl);
+        }
+    });
+
+    cacheStore.clear();
+}
+
 function hasValidLocation(entry) {
     return Number.isFinite(entry.location?.lat) && Number.isFinite(entry.location?.lng);
 }
 
-function appendMarkerVisual(container, entry, imageClass, fallbackClass) {
-    if (entry.images?.[0]) {
+function appendMarkerVisual(container, entry, imageClass, fallbackClass, imageUrl = '') {
+    if (imageUrl) {
         const image = document.createElement('img');
         image.className = imageClass;
-        image.src = entry.images[0];
+        image.src = imageUrl;
         image.alt = entry.title;
         container.appendChild(image);
         return;
@@ -250,7 +345,16 @@ function createMarkerPinContent({ isSelected = false, isCluster = false } = {}) 
     return root;
 }
 
-function createMarkerContent(entry, { isSelected, onSelect, onClose, detailsPlacement = 'right' }) {
+function createMarkerContent(
+    entry,
+    {
+        isSelected,
+        onSelect,
+        onClose,
+        detailsPlacement = 'right',
+        markerImageUrl = '',
+    },
+) {
     const root = document.createElement('div');
     root.className = `timeline-map-marker is-bubble-layer${isSelected ? ' is-selected' : ''}${isSelected ? ` is-details-placement-${detailsPlacement}` : ''
         }`;
@@ -285,6 +389,7 @@ function createMarkerContent(entry, { isSelected, onSelect, onClose, detailsPlac
         entry,
         'timeline-map-marker-image',
         'timeline-map-marker-fallback',
+        markerImageUrl,
     );
     bubble.appendChild(core);
 
@@ -351,7 +456,7 @@ function createMarkerContent(entry, { isSelected, onSelect, onClose, detailsPlac
     return root;
 }
 
-function createClusterContent(cluster, { onZoomIn }) {
+function createClusterContent(cluster, { onZoomIn, markerImageUrl = '' }) {
     const root = document.createElement('div');
     root.className = 'timeline-map-marker is-cluster is-bubble-layer';
 
@@ -382,6 +487,7 @@ function createClusterContent(cluster, { onZoomIn }) {
         cluster.representativeEntry,
         'timeline-map-marker-image',
         'timeline-map-marker-fallback',
+        markerImageUrl,
     );
     bubble.appendChild(core);
 
@@ -622,6 +728,7 @@ const TimelineMapPage = () => {
     const mapRef = useRef(null);
     const markerOverlaysRef = useRef([]);
     const polylineRefs = useRef([]);
+    const markerImageCacheRef = useRef(new Map());
     const lastAutoFitSignatureRef = useRef('');
     const filterDragStateRef = useRef({
         active: false,
@@ -637,6 +744,7 @@ const TimelineMapPage = () => {
     const [mapInstance, setMapInstance] = useState(null);
     const [kakaoMapsApi, setKakaoMapsApi] = useState(null);
     const [mapViewportVersion, setMapViewportVersion] = useState(0);
+    const [markerImageCacheVersion, setMarkerImageCacheVersion] = useState(0);
     const [pendingClusterZoom, setPendingClusterZoom] = useState(null);
     const [hashtagQuery, setHashtagQuery] = useState('');
     const [selectedEntryId, setSelectedEntryId] = useState(null);
@@ -960,6 +1068,42 @@ const TimelineMapPage = () => {
         () => filteredTimelineEntries.filter((entry) => hasValidLocation(entry)),
         [filteredTimelineEntries],
     );
+
+    const getMarkerImageUrl = useCallback((imageUrl) => (
+        getCachedTimelineMarkerImageUrl(markerImageCacheRef.current, imageUrl)
+    ), []);
+
+    useEffect(() => {
+        let isMounted = true;
+        const uniqueImageUrls = [...new Set(
+            visibleEntries
+                .map((entry) => entry.images?.[0] || '')
+                .filter(Boolean),
+        )];
+
+        uniqueImageUrls.forEach((imageUrl) => {
+            const cacheRecord = getTimelineImageCacheRecord(markerImageCacheRef.current, imageUrl);
+
+            if (cacheRecord?.objectUrl || cacheRecord?.promise || cacheRecord?.hasFailed) {
+                return;
+            }
+
+            cacheTimelineMarkerImage(markerImageCacheRef.current, imageUrl)
+                .finally(() => {
+                    if (isMounted) {
+                        setMarkerImageCacheVersion((version) => version + 1);
+                    }
+                });
+        });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [visibleEntries]);
+
+    useEffect(() => () => {
+        clearTimelineMarkerImageCache(markerImageCacheRef.current);
+    }, []);
 
     const hiddenLocationCount = filteredTimelineEntries.length - visibleEntries.length;
 
@@ -1375,6 +1519,10 @@ const TimelineMapPage = () => {
                 new kakaoMapsApi.LatLng(group.entry.location.lat, group.entry.location.lng);
             const isSelectedSingle =
                 group.type === 'single' && activeSelectedEntryId === group.entry.id;
+            const markerImageUrl =
+                group.type === 'cluster'
+                    ? getMarkerImageUrl(group.representativeEntry.images?.[0] || '')
+                    : getMarkerImageUrl(group.entry.images?.[0] || '');
             const detailsPlacement =
                 group.type === 'single'
                     ? getMarkerDetailsPlacement({
@@ -1417,12 +1565,14 @@ const TimelineMapPage = () => {
                                 });
                                 setSelectedEntryId(null);
                             },
+                            markerImageUrl,
                         })
                         : createMarkerContent(group.entry, {
                             isSelected: isSelectedSingle,
                             onSelect: () => setSelectedEntryId(group.entry.id),
                             onClose: () => setSelectedEntryId(null),
                             detailsPlacement,
+                            markerImageUrl,
                         }),
             });
 
@@ -1465,9 +1615,11 @@ const TimelineMapPage = () => {
         isMapReady,
         kakaoMapsApi,
         mapInstance,
+        markerImageCacheVersion,
         renderedGroups,
         routeSegments,
         shouldRenderRoute,
+        getMarkerImageUrl,
     ]);
 
     const addTag = useCallback(

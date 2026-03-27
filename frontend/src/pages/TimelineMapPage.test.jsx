@@ -689,6 +689,109 @@ describe('TimelineMapPage', () => {
         expect(path[1].getLng()).toBeCloseTo(129.1004);
     });
 
+    it('마커 이미지를 캐시해 오버레이 재렌더링 때 다시 요청하지 않는다', async () => {
+        const originalFetch = globalThis.fetch;
+        const originalCreateObjectURL = URL.createObjectURL;
+        const originalRevokeObjectURL = URL.revokeObjectURL;
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            blob: vi.fn().mockResolvedValue(new Blob(['marker-image'], { type: 'image/png' })),
+        });
+        const createObjectURLMock = vi.fn().mockReturnValue('blob:marker-cache');
+        const revokeObjectURLMock = vi.fn();
+
+        Object.defineProperty(globalThis, 'fetch', {
+            configurable: true,
+            writable: true,
+            value: fetchMock,
+        });
+        Object.defineProperty(URL, 'createObjectURL', {
+            configurable: true,
+            writable: true,
+            value: createObjectURLMock,
+        });
+        Object.defineProperty(URL, 'revokeObjectURL', {
+            configurable: true,
+            writable: true,
+            value: revokeObjectURLMock,
+        });
+
+        try {
+            useMeetingQueryParam.mockReturnValue({
+                meetings: [{ meetingId: 1, title: 'cache meeting' }],
+                isLoading: false,
+                errorMessage: '',
+                searchParams: new URLSearchParams('groupId=1'),
+                selectedMeeting: { meetingId: 1, title: 'cache meeting' },
+                selectedMeetingId: 1,
+                setSearchParams: vi.fn(),
+                setSelectedMeetingId: vi.fn(),
+            });
+
+            getTimelinePosts.mockResolvedValueOnce([
+                {
+                    postId: 21,
+                    authorId: 1,
+                    authorName: 'tester',
+                    title: '캐시 테스트',
+                    postDate: '2026-03-21T10:00:00',
+                    roadAddress: 'busan image',
+                    address: 'busan image',
+                    content: 'marker cache',
+                    spentAmount: 5000,
+                    latitude: 35.101,
+                    longitude: 129.101,
+                    images: ['/uploads/cache-marker.png'],
+                    hashtags: ['#cache'],
+                    comments: [],
+                },
+            ]);
+
+            const kakao = createMockKakao({ mountOverlays: true });
+            loadKakaoMapsSdk.mockResolvedValueOnce(kakao);
+
+            render(
+                <MemoryRouter initialEntries={['/timeline/map?groupId=1']}>
+                    <TimelineMapPage />
+                </MemoryRouter>,
+            );
+
+            await waitFor(() => {
+                expect(fetchMock).toHaveBeenCalledTimes(1);
+                const markerImage = document.querySelector('.timeline-map-marker-image');
+                expect(markerImage).not.toBeNull();
+                expect(markerImage.getAttribute('src')).toBe('blob:marker-cache');
+            });
+
+            const entryTitle = await screen.findByText('캐시 테스트');
+            const entryButton = entryTitle.closest('button');
+            expect(entryButton).not.toBeNull();
+            fireEvent.click(entryButton);
+
+            await waitFor(() => {
+                expect(document.querySelector('.timeline-map-marker-details')).not.toBeNull();
+            });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+        } finally {
+            Object.defineProperty(globalThis, 'fetch', {
+                configurable: true,
+                writable: true,
+                value: originalFetch,
+            });
+            Object.defineProperty(URL, 'createObjectURL', {
+                configurable: true,
+                writable: true,
+                value: originalCreateObjectURL,
+            });
+            Object.defineProperty(URL, 'revokeObjectURL', {
+                configurable: true,
+                writable: true,
+                value: originalRevokeObjectURL,
+            });
+        }
+    });
+
     it('검색 결과 항목을 누르면 해당 위치로 확대되고 상세 정보가 열린다', async () => {
         useMeetingQueryParam.mockReturnValue({
             meetings: [{ meetingId: 1, title: '또모다치 여름 모임' }],
