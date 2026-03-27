@@ -6,6 +6,8 @@ import './LoginPage.css';
 
 const errorMessages = {
     social_auth: '소셜 로그인 처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.',
+    ssafy_member_lookup_failed: 'SSAFY 회원 정보를 확인하지 못했습니다. 같은 이메일이 다른 SSAFY 환경에 등록된 경우 관리자 확인이 필요합니다.',
+    ssafy_timeout: 'SSAFY 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.',
 };
 
 const GoogleIcon = () => (

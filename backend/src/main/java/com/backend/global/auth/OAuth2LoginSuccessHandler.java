@@ -5,6 +5,8 @@ import com.backend.domain.auth.service.MfaService;
 import com.backend.domain.auth.service.SocialAuthService;
 import com.backend.domain.user.entity.User;
 import com.backend.global.config.FrontendProperties;
+import com.backend.global.exception.BusinessException;
+import com.backend.global.exception.ErrorCode;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -59,8 +61,33 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
 
             response.sendRedirect(frontendProperties.baseUrl() + "/auth/callback");
         } catch (Exception e) {
-            log.error("소셜 로그인 처리 중 오류가 발생했습니다. registrationId={}, error={}", registrationId, e.getMessage(), e);
-            response.sendRedirect(frontendProperties.baseUrl() + "/login?error=social_auth");
+            String errorKey = resolveLoginErrorKey(e);
+            String errorCode = extractErrorCode(e);
+            log.error("소셜 로그인 처리 중 오류가 발생했습니다. registrationId={}, errorCode={}, error={}",
+                    registrationId,
+                    errorCode,
+                    e.getMessage(),
+                    e);
+            response.sendRedirect(frontendProperties.baseUrl() + "/login?error=" + errorKey);
         }
+    }
+
+    private String resolveLoginErrorKey(Exception exception) {
+        if (exception instanceof BusinessException businessException) {
+            if (businessException.getErrorCode() == ErrorCode.SSAFY_MEMBER_LOOKUP_FAILED) {
+                return "ssafy_member_lookup_failed";
+            }
+            if (businessException.getErrorCode() == ErrorCode.SSAFY_TIMEOUT) {
+                return "ssafy_timeout";
+            }
+        }
+        return "social_auth";
+    }
+
+    private String extractErrorCode(Exception exception) {
+        if (exception instanceof BusinessException businessException) {
+            return businessException.getErrorCode().getCode();
+        }
+        return exception.getClass().getSimpleName();
     }
 }

@@ -15,6 +15,7 @@ import java.util.Locale;
 public class SsafyMemberService {
 
     private static final String DUPLICATE_MEMBER_CODE = "E4002";
+    private static final String MEMBER_NOT_FOUND_CODE = "E4003";
     private static final int SEARCH_RETRY_COUNT = 3;
     private static final long SEARCH_RETRY_DELAY_MS = 200L;
 
@@ -50,6 +51,22 @@ public class SsafyMemberService {
                 if ("TIMEOUT".equalsIgnoreCase(e.getCode())) {
                     log.warn("SSAFY 회원 조회 요청이 시간 초과되었습니다. email={}", email);
                     throw new BusinessException(ErrorCode.SSAFY_TIMEOUT, e.getMessage());
+                }
+
+                if (MEMBER_NOT_FOUND_CODE.equalsIgnoreCase(e.getCode())) {
+                    lastException = e;
+                    log.warn("SSAFY 회원 등록은 중복으로 확인됐지만 회원 조회는 아직 확인되지 않았습니다. email={}, attempt={}, code={}, message={}",
+                            email,
+                            attempt,
+                            e.getCode(),
+                            e.getMessage());
+
+                    if (attempt == SEARCH_RETRY_COUNT) {
+                        throw new BusinessException(ErrorCode.SSAFY_MEMBER_LOOKUP_FAILED, e.getMessage());
+                    }
+
+                    sleepBeforeRetry();
+                    continue;
                 }
 
                 lastException = e;
