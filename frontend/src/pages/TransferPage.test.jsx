@@ -164,16 +164,17 @@ describe('TransferPage', () => {
         expect(window.alert).not.toHaveBeenCalled();
     });
 
-    it('정산 이체 화면에서는 전달받은 값을 수정할 수 없다', async () => {
+    it('정산 이체 화면에서는 전달받은 값을 수정할 수 없고 내 계좌를 출금 계좌로 고정한다', async () => {
         const user = userEvent.setup();
 
         getMyAccounts.mockResolvedValueOnce([
             {
                 accountId: 1,
-                accountNo: '123456789012',
+                accountNo: '999988887777',
                 bankName: 'SSAFY은행',
-                accountType: 'PERSONAL',
+                accountType: 'MEETING',
                 accountBalance: 500000,
+                meetingName: '테스트 모임',
             },
             {
                 accountId: 2,
@@ -203,6 +204,7 @@ describe('TransferPage', () => {
         const [depositInput, amountInput] = screen.getAllByRole('textbox');
 
         expect(accountSelect).toBeDisabled();
+        expect(accountSelect).toHaveValue('2');
         expect(depositInput).toHaveAttribute('readonly');
         expect(amountInput).toHaveAttribute('readonly');
         expect(document.querySelector('.quick-amount-btns')).toBeNull();
@@ -217,7 +219,7 @@ describe('TransferPage', () => {
 
         await waitFor(() => {
             expect(completeSettlementPayment).toHaveBeenCalledWith(7, 15, 99, {
-                withdrawalAccountNo: '123456789012',
+                withdrawalAccountNo: '222233334444',
             });
         });
 

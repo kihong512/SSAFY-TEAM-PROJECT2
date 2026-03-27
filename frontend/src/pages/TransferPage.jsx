@@ -60,6 +60,18 @@ function formatReceiptDateTime(value) {
     }).format(value);
 }
 
+function getPreferredPersonalAccount(accounts) {
+    return accounts.find((account) => account.accountType === 'PERSONAL') ?? accounts[0] ?? null;
+}
+
+function getPreferredWithdrawalAccount(accounts, { isMerchantMode, meetingAccountNo }) {
+    if (isMerchantMode && meetingAccountNo) {
+        return accounts.find((account) => account.accountNo === meetingAccountNo) ?? null;
+    }
+
+    return getPreferredPersonalAccount(accounts);
+}
+
 const TransferPage = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -116,9 +128,13 @@ const TransferPage = () => {
                 }
 
                 setAccounts(nextAccounts);
+                const preferredAccount = getPreferredWithdrawalAccount(nextAccounts, {
+                    isMerchantMode,
+                    meetingAccountNo: resolvedMeetingAccountNo,
+                });
 
                 if (!isMerchantMode) {
-                    setSelectedAccountId((prev) => prev || String(nextAccounts[0]?.accountId ?? ''));
+                    setSelectedAccountId((prev) => prev || String(preferredAccount?.accountId ?? ''));
                 }
             } catch (error) {
                 if (isMounted) {
