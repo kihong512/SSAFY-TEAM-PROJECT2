@@ -153,4 +153,47 @@ describe('TimelinePage', () => {
         expect(titleNode.closest('.timeline-item')).toHaveClass('timeline-item-linked');
         expect(setSearchParams).toHaveBeenCalled();
     });
+
+    it('모임 멤버이면 작성자가 아니어도 게시글 수정/삭제 버튼을 볼 수 있다', async () => {
+        useMeetingQueryParam.mockReturnValue({
+            meetings: [{ meetingId: 1, title: '테스트 모임', role: 'MEMBER' }],
+            isLoading: false,
+            errorMessage: '',
+            searchParams: new URLSearchParams('groupId=1'),
+            selectedMeeting: { meetingId: 1, title: '테스트 모임', role: 'MEMBER' },
+            selectedMeetingId: 1,
+            setSearchParams: vi.fn(),
+            setSelectedMeetingId: vi.fn(),
+        });
+
+        getTimelinePosts.mockResolvedValueOnce([
+            {
+                postId: 12,
+                authorId: 2,
+                authorName: '박모임',
+                title: '다른 사람이 쓴 글',
+                postDate: '2026-03-27T19:00:00',
+                roadAddress: '서울 강남구 테헤란로 212',
+                address: '서울 강남구 테헤란로 212',
+                content: '모임 멤버라면 함께 관리할 수 있어야 합니다.',
+                spentAmount: 20000,
+                latitude: 37.5012743,
+                longitude: 127.039585,
+                images: [],
+                hashtags: [],
+                comments: [],
+            },
+        ]);
+
+        render(
+            <MemoryRouter initialEntries={['/timeline?groupId=1']}>
+                <TimelinePage />
+            </MemoryRouter>,
+        );
+
+        await screen.findByText('다른 사람이 쓴 글');
+
+        expect(screen.getByTitle('게시글 수정')).toBeInTheDocument();
+        expect(screen.getByTitle('게시글 삭제')).toBeInTheDocument();
+    });
 });

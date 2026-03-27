@@ -374,8 +374,7 @@ const TimelinePage = () => {
         modalScrollRef.current.scrollLeft = activeImageIndex * itemWidth;
     }, [activeImageIndex, isImgModalOpen]);
 
-    const canManagePost = (item) =>
-        item.authorId === user?.userId || selectedMeeting?.role === 'OWNER';
+    const canManagePost = () => Boolean(selectedMeetingId && selectedMeeting);
 
     const canManageComment = (comment) => comment.userId === user?.userId;
 

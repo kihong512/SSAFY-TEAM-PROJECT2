@@ -4,8 +4,6 @@ import com.backend.domain.account.support.MerchantTransferPresetResolver;
 import com.backend.domain.account.support.MerchantTransferPresetResolver.MerchantTransferPreset;
 import com.backend.domain.card.entity.CardPayment;
 import com.backend.domain.meeting.entity.Meeting;
-import com.backend.domain.meeting.entity.MeetingMember;
-import com.backend.domain.meeting.entity.MeetingRole;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.timeline.dto.request.PostForm;
 import com.backend.domain.timeline.dto.response.CommentItem;
@@ -84,12 +82,9 @@ public class TimelineService {
 
     @Transactional
     public void updatePost(Long userId, Long meetingId, Long postId, PostForm form) {
-        MeetingMember member = meetingService.getMembership(userId, meetingId);
+        meetingService.getMembership(userId, meetingId);
         TimelinePost post = timelinePostRepository.findByPostIdAndMeetingMeetingId(postId, meetingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        if (!post.getAuthor().getUserId().equals(userId) && member.getRole() != MeetingRole.OWNER) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
-        }
         if (post.getStatus() == PostStatus.DRAFT) {
             post.publish(
                     form.getTitle(),
@@ -122,12 +117,9 @@ public class TimelineService {
 
     @Transactional
     public void deletePost(Long userId, Long meetingId, Long postId) {
-        MeetingMember member = meetingService.getMembership(userId, meetingId);
+        meetingService.getMembership(userId, meetingId);
         TimelinePost post = timelinePostRepository.findByPostIdAndMeetingMeetingId(postId, meetingId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.POST_NOT_FOUND));
-        if (!post.getAuthor().getUserId().equals(userId) && member.getRole() != MeetingRole.OWNER) {
-            throw new BusinessException(ErrorCode.FORBIDDEN);
-        }
         List<String> urls = postImageRepository.findAllByPostPostIdOrderBySortOrderAsc(postId)
                 .stream()
                 .map(PostImage::getImageUrl)
