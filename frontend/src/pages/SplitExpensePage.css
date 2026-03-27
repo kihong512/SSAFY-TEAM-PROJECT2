@@ -1340,7 +1340,7 @@
 
 @media (max-width: 1023px) {
     .roulette-stage {
-        max-width: 330px;
+        max-width: 400px; /* Allow wider layout for profiles */
         margin: 30px auto;
     }
 }
@@ -1362,8 +1362,8 @@
 
 @media (max-width: 1023px) {
     .roulette-3d-frame {
-        width: 260px;
-        height: 260px;
+        width: 280px;
+        height: 280px;
         border-width: 10px;
     }
 }
@@ -2527,8 +2527,8 @@
 
 @media (max-width: 1023px) {
     .roulette-member-points {
-        width: 260px;
-        height: 260px;
+        width: 280px;
+        height: 280px;
     }
 }
 
@@ -2559,7 +2559,7 @@
 
 @media (max-width: 1023px) {
     .member-pointer-node {
-        top: -15px; /* Pull inward for mobile */
+        top: -65px; /* Maximum outward placement for mobile */
     }
 }
 

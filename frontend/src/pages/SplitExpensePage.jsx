@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { generateMockMembers } from '../mock/testData';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Scale, Shuffle, LifeBuoy, Check, Edit3, Loader2, Minus, Plus, AlertCircle, Calendar } from 'lucide-react';
 import NotificationDropdown from '../components/ui/NotificationDropdown';
@@ -29,16 +28,10 @@ function decorateMembers(rawMembers) {
         avatar: member.profileImg || member.profileImageUrl || member.profileEmoji || null,
         color: MEMBER_COLORS[index % MEMBER_COLORS.length],
         amount: 0,
+        role: member.role,
     }));
 }
 
-const MEMBERS = [
-    { id: 1, name: '김민수', avatar: '👨‍💼', color: '#FFD1B3', amount: 18000, desc: '성공할 종결!' },
-    { id: 2, name: '박준서', avatar: '👨‍🎨', color: '#FFDFCC', amount: 12000, desc: '1인 최대 부담' },
-    { id: 3, name: '이서연', avatar: '👩‍🎓', color: '#FFEBE0', amount: 10000, desc: '안정적인 분배' },
-    { id: 4, name: '정다은', avatar: '👱‍♀️', color: '#FFF8F5', amount: 10000, desc: '안정적인 분배' },
-    { id: 5, name: '최민호', avatar: '👨‍💻', color: '#FFC4A3', amount: 10000, desc: '안정적인 분배' },
-];
 
 const SplitExpensePage = () => {
     const { id } = useParams();
@@ -60,25 +53,6 @@ const SplitExpensePage = () => {
     const [errorMessage, setErrorMessage] = useState('');
     const [isLoading, setIsLoading] = useState(true);
 
-    const handleLoadTestData = () => {
-        // Keep all existing real members
-        const realMembers = members.filter(m => m.id < 1000);
-
-        // Ensure the current user is in the real list if not already
-        const currentUserProfile = realMembers.find(m => m.id === user?.userId);
-        let baseList = [...realMembers];
-
-        // Generate enough mock members to reach 30
-        const mockRaw = generateMockMembers(Math.max(0, 30 - baseList.length));
-        const decoratedMock = decorateMembers(mockRaw);
-
-        const finalMembers = [...baseList, ...decoratedMock];
-
-        setMembers(finalMembers);
-        setSelectedMemberIds(finalMembers.map(m => m.id));
-        if (amount <= 0) setAmount(300000);
-        setErrorMessage('');
-    };
 
     // Core State
     const [splitMode, setSplitMode] = useState('RANDOM'); // 'EQUAL', 'RANDOM', 'RESCUE'
@@ -190,6 +164,20 @@ const SplitExpensePage = () => {
         members.filter(m => selectedMemberIds.includes(m.id)),
         [members, selectedMemberIds]);
 
+    const currentUserRole = useMemo(() => {
+        if (!user?.userId || members.length === 0) return null;
+        const currentMember = members.find(m => String(m.userId) === String(user.userId));
+        return currentMember?.role || null;
+    }, [members, user?.userId]);
+
+    const checkOwnerPermission = () => {
+        if (currentUserRole !== 'OWNER') {
+            window.alert('정산 요청은 모임장만 가능합니다. 👑');
+            return false;
+        }
+        return true;
+    };
+
     // --- Utilities ---
 
     const generateRandomSplits = (total, count) => {
@@ -257,6 +245,7 @@ const SplitExpensePage = () => {
 
     const handleSpinRoulette = () => {
         if (isSpinning) return;
+        if (!checkOwnerPermission()) return;
         setIsSpinning(true);
         setShowParticles(true);
 
@@ -355,6 +344,7 @@ const SplitExpensePage = () => {
 
     const handleSendRequest = async (overrideRescueIds = null) => {
         if (isSaving || saveStatus === 'success' || activeMembers.length === 0 || (amount <= 0 && splitMode !== 'RANDOM')) return;
+        if (!checkOwnerPermission()) return;
         try {
             setIsSaving(true);
             const realSelectedIds = selectedMemberIds.filter(mid => mid < 1000);
@@ -423,6 +413,7 @@ const SplitExpensePage = () => {
 
     const handleRandomRescue = async () => {
         if (activeMembers.length === 0 || amount <= 0 || isSaving) return;
+        if (!checkOwnerPermission()) return;
 
         // Ensure rescueCount is within bounds
         const count = Math.min(Math.max(1, rescueCount), activeMembers.length - 1);
@@ -494,24 +485,8 @@ const SplitExpensePage = () => {
     const renderMemberSelection = () => (
         <div className="hub-container selection-hub">
             <div className="rescue-stage">
-                <div className="rescue-header">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <h4>참여자 선택하기</h4>
-                        <button
-                            onClick={handleLoadTestData}
-                            style={{
-                                fontSize: '0.7rem',
-                                background: 'rgba(232, 108, 63, 0.1)',
-                                color: '#E86C3F',
-                                border: '1px dashed #E86C3F',
-                                borderRadius: '4px',
-                                padding: '2px 8px',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            테스트 데이터(30명)
-                        </button>
-                    </div>
+                <div className="rescue-header" style={{ textAlign: 'center' }}>
+                    <h4>참여자 선택하기</h4>
                     <p>이번 정산에 함께할 멤버를 선택해주세요.</p>
                 </div>
                 <div className="rescue-member-list">
@@ -647,22 +622,12 @@ const SplitExpensePage = () => {
                         >
                             {Array.from({ length: n }).map((_, i) => {
                                 const angle = i * sliceAngle;
-                                const amt = panelAmounts[i] || 0;
                                 return (
                                     <div
                                         key={i}
                                         className="wheel-slice-label-anchor"
                                         style={{ transform: `rotate(${angle}deg)` }}
-                                    >
-                                        <div className="panel-amount">
-                                            {n > 1 && !isVeryHighDensity && amt > 0 && (
-                                                <>
-                                                    <span className="currency">₩</span>
-                                                    <span className="value">{amt.toLocaleString()}</span>
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
+                                    />
                                 );
                             })}
                         </div>
@@ -689,9 +654,6 @@ const SplitExpensePage = () => {
                                         <div className="pointer-avatar">
                                             <Avatar src={member.avatar?.startsWith('http') ? member.avatar : null} name={member.avatar?.startsWith('http') ? member.name : (member.avatar || member.name)} size={isVeryHighDensity ? "xs" : (isHighDensity ? "sm" : "md")} />
                                         </div>
-                                        {!isHighDensity && (
-                                            <div className="pointer-name">{member.name}</div>
-                                        )}
                                         <div className="pointer-arrow">▼</div>
                                     </div>
                                 </div>
@@ -785,7 +747,10 @@ const SplitExpensePage = () => {
                                         <div className="name-box">
                                             <span className="member-name">{m.name}</span>
                                             <span className="member-contribution">
-                                                {!isSelected ? '이번 정산 제외' : (splitMode === 'RESCUE' && exemptMembers.includes(m.id) ? '면제 🎉' : (isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`))}
+                                                {!isSelected ? '이번 정산 제외' : 
+                                                    (splitMode === 'RESCUE' && exemptMembers.includes(m.id) ? '면제 🎉' : 
+                                                    (splitMode === 'RANDOM' && splitAmount === 0 && !isPlaceholder ? '납부 완료 🎉' :
+                                                    (isPlaceholder ? '분배 대기 중...' : `부담 ${percentage}%`)))}
                                             </span>
                                         </div>
                                     </div>
@@ -794,7 +759,7 @@ const SplitExpensePage = () => {
                                             <span className="amount-value placeholder">₩ ?????</span>
                                         ) : (
                                             <span className={`amount-value ${!isSelected ? 'excluded' : (splitAmount > (amount / activeMembers.length) * 1.5 ? 'danger' : (splitAmount === 0 && isSelected ? 'exempt' : ''))}`}>
-                                                {isSelected ? `₩ ${splitAmount.toLocaleString()}` : '₩ 0'}
+                                                {isSelected ? (splitAmount === 0 && splitMode === 'RANDOM' ? '₩ 0 (완료)' : `₩ ${splitAmount.toLocaleString()}`) : '₩ 0'}
                                             </span>
                                         )}
                                     </div>

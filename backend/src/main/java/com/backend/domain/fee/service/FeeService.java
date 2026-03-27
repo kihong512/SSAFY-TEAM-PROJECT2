@@ -76,13 +76,22 @@ public class FeeService {
         for (MemberAmount allocation : allocations) {
             MeetingMember target = Optional.ofNullable(targetsById.get(allocation.memberId()))
                     .orElseThrow(() -> new BusinessException(ErrorCode.NOT_MEETING_MEMBER));
-            MemberFee memberFee = rescueMemberIds.contains(allocation.memberId())
+            boolean isRescuedMember = rescueMemberIds.contains(allocation.memberId());
+            MemberFee memberFee = isRescuedMember
                     ? MemberFee.createRescued(feeEvent, target, dueDate)
                     : MemberFee.create(feeEvent, target, allocation.amount(), dueDate);
+
+            if (!isRescuedMember && allocation.amount() == 0) {
+                memberFee.markAsPaidDirectly();
+            }
             memberFeeRepository.save(memberFee);
         }
+        Set<Long> payableMemberIds = allocations.stream()
+                .filter(allocation -> !rescueMemberIds.contains(allocation.memberId()) && allocation.amount() > 0)
+                .map(MemberAmount::memberId)
+                .collect(Collectors.toSet());
         List<Long> payableUserIds = targets.stream()
-                .filter(member -> !rescueMemberIds.contains(member.getMeetingMemberId()))
+                .filter(member -> payableMemberIds.contains(member.getMeetingMemberId()))
                 .map(member -> member.getUser().getUserId())
                 .toList();
         if (!payableUserIds.isEmpty()) {
