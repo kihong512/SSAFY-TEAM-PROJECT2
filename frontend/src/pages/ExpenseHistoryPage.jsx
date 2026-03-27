@@ -139,6 +139,7 @@ function buildExpenseGroups(transactions) {
             isDeposit: isDepositTransaction(transaction.transactionType),
             detail: detailText,
             transactionUniqueNo: transaction.transactionUniqueNo || '',
+            timelineStatus: transaction.timelineStatus || '',
         };
 
         if (!grouped.has(dateKey)) {
@@ -710,7 +711,7 @@ const ExpenseHistoryPage = () => {
                                             </div>
                                         </div>
 
-                                        {!item.isDeposit && (
+                                        {!item.isDeposit && item.timelineStatus !== 'PUBLISHED' && (
                                             <div
                                                 className="sub-row"
                                                 onClick={() => navigate(buildTimelinePath(id, item.transactionUniqueNo))}

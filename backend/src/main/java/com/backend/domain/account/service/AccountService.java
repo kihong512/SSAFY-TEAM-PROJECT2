@@ -14,6 +14,8 @@ import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.repository.MeetingRepository;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.domain.notification.service.NotificationService;
+import com.backend.domain.timeline.entity.TimelinePost;
+import com.backend.domain.timeline.repository.TimelinePostRepository;
 import com.backend.domain.user.entity.User;
 import com.backend.domain.user.service.UserQueryService;
 import com.backend.global.exception.BusinessException;
@@ -65,6 +67,7 @@ public class AccountService {
     private final MeetingRepository meetingRepository;
     private final MeetingService meetingService;
     private final NotificationService notificationService;
+    private final TimelinePostRepository timelinePostRepository;
     private final SsafyApiClient ssafyApiClient;
     private final SsafyProperties ssafyProperties;
     private final ObjectMapper objectMapper;
@@ -159,11 +162,22 @@ public class AccountService {
         if (meetingAccount == null) {
             throw new BusinessException(ErrorCode.MEETING_ACCOUNT_REQUIRED);
         }
-        return accountTransactionRepository.findByAccountAndYearMonth(meetingAccount, year + month)
+        List<AccountTransaction> transactions = accountTransactionRepository.findByAccountAndYearMonth(meetingAccount, year + month)
                 .stream()
                 .filter(transaction -> transactionType == null || transactionType.equals(transaction.getTransactionType()))
                 .filter(transaction -> category == null || category.equals(transaction.getCategoryName()))
-                .map(TransactionItem::from)
+                .toList();
+
+        Map<String, String> timelineStatusByTransactionUniqueNo = getTimelineStatusByTransactionUniqueNo(
+                meetingId,
+                transactions
+        );
+
+        return transactions.stream()
+                .map(transaction -> TransactionItem.from(
+                        transaction,
+                        timelineStatusByTransactionUniqueNo.get(transaction.getTransactionUniqueNo())
+                ))
                 .toList();
     }
 
@@ -363,6 +377,26 @@ public class AccountService {
         } catch (JsonProcessingException e) {
             return "{}";
         }
+    }
+
+    private Map<String, String> getTimelineStatusByTransactionUniqueNo(Long meetingId, List<AccountTransaction> transactions) {
+        List<String> transactionUniqueNos = transactions.stream()
+                .map(AccountTransaction::getTransactionUniqueNo)
+                .filter(transactionUniqueNo -> transactionUniqueNo != null && !transactionUniqueNo.isBlank())
+                .distinct()
+                .toList();
+
+        if (transactionUniqueNos.isEmpty()) {
+            return Map.of();
+        }
+
+        return timelinePostRepository.findAllByMeetingMeetingIdAndTransactionUniqueNoIn(meetingId, transactionUniqueNos)
+                .stream()
+                .collect(Collectors.toMap(
+                        TimelinePost::getTransactionUniqueNo,
+                        timelinePost -> timelinePost.getStatus().name(),
+                        (currentStatus, nextStatus) -> currentStatus
+                ));
     }
 
 }

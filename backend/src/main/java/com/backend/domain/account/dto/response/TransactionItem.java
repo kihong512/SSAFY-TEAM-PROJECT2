@@ -11,9 +11,14 @@ public record TransactionItem(
         Long transactionAfterBalance,
         String categoryName,
         String merchantName,
-        String transactionUniqueNo
+        String transactionUniqueNo,
+        String timelineStatus
 ) {
     public static TransactionItem from(AccountTransaction transaction) {
+        return from(transaction, null);
+    }
+
+    public static TransactionItem from(AccountTransaction transaction, String timelineStatus) {
         return new TransactionItem(
                 formatDate(transaction.getTransactionDate()),
                 formatTime(transaction.getTransactionTime()),
@@ -23,7 +28,8 @@ public record TransactionItem(
                 transaction.getTransactionAfterBalance(),
                 transaction.getCategoryName(),
                 transaction.getMerchantName(),
-                transaction.getTransactionUniqueNo()
+                transaction.getTransactionUniqueNo(),
+                timelineStatus
         );
     }
 
