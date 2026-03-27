@@ -13,6 +13,7 @@ export const NOTIFICATION_META = {
     TRANSFER: { label: '이체', color: '#0f766e' },
     NEW_MEMBER: { label: '새 멤버', color: '#9333ea' },
     CARD_ISSUED: { label: '카드 발급', color: '#e11d48' },
+    MERCHANT_PAYMENT: { label: '\uACB0\uC81C', color: '#0891b2' },
 };
 
 const CURRENT_ROUTE_PATTERNS = [
@@ -51,6 +52,7 @@ const BILLING_NOTIFICATION_TYPES = new Set([
 const TIMELINE_NOTIFICATION_TYPES = new Set([
     'PHOTO_REQUEST',
     'MOIM_PAID',
+    'MERCHANT_PAYMENT',
 ]);
 
 function parseTargetUrl(targetUrl) {

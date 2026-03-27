@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -124,9 +125,9 @@ public class AccountService {
                     "송금"
             );
             Long depositUserId = accountTransactionService.saveTransferResult(accountId, normalizedRequest, result, user.getName());
-            publishMerchantTransferTimelineEvent(ownedAccount, userId, normalizedRequest, result);
-
-            notificationService.send(userId, "REMITTANCE", "송금 완료", normalizedRequest.depositAccountNo() + " 계좌로 송금이 완료되었습니다.", "/account/transfer");
+            Optional<Meeting> merchantTransferMeeting = findMerchantTransferMeeting(ownedAccount, normalizedRequest, result);
+            publishMerchantTransferTimelineEvent(ownedAccount, userId, normalizedRequest, result, merchantTransferMeeting);
+            sendTransferCompletionNotification(userId, normalizedRequest, merchantTransferMeeting);
             if (depositUserId != null) {
                 notificationService.send(depositUserId, "REMITTANCE", "입금 알림",
                         normalizedRequest.withdrawalAccountNo() + " 계좌에서 " + normalizedRequest.transactionBalance() + "원이 입금되었습니다.", "/account");
@@ -256,22 +257,35 @@ public class AccountService {
         return new BusinessException(ErrorCode.SSAFY_API_ERROR, exception.getMessage());
     }
 
+    private Optional<Meeting> findMerchantTransferMeeting(
+            Account ownedAccount,
+            TransferRequest request,
+            SsafyApiClient.TransferResult result
+    ) {
+        if (!isSupportedMerchantTransfer(request) || result == null) {
+            return Optional.empty();
+        }
+
+        return meetingRepository.findByMeetingAccountAccountIdAndStatus(ownedAccount.getAccountId(), "ACTIVE");
+    }
+
     private void publishMerchantTransferTimelineEvent(
             Account ownedAccount,
             Long userId,
             TransferRequest request,
-            SsafyApiClient.TransferResult result
+            SsafyApiClient.TransferResult result,
+            Optional<Meeting> merchantTransferMeeting
     ) {
         if (!isSupportedMerchantTransfer(request) || result == null) {
             return;
         }
 
-        meetingRepository.findByMeetingAccountAccountIdAndStatus(ownedAccount.getAccountId(), "ACTIVE")
+        merchantTransferMeeting
                 .ifPresentOrElse(meeting -> {
                     log.info(
                             "상점 결제 타임라인 초안 생성을 요청합니다. meetingId={}, accountId={}, transactionUniqueNo={}, merchantName={}",
                             meeting.getMeetingId(),
-                            ownedAccount.getAccountId(),
+                            meeting.getMeetingAccount() != null ? meeting.getMeetingAccount().getAccountId() : null,
                             result.transactionUniqueNo(),
                             request.merchantName()
                     );
@@ -289,6 +303,38 @@ public class AccountService {
                         ownedAccount.getAccountNo(),
                         request.depositAccountNo()
                 ));
+    }
+
+    private void sendTransferCompletionNotification(
+            Long userId,
+            TransferRequest request,
+            Optional<Meeting> merchantTransferMeeting
+    ) {
+        if (isSupportedMerchantTransfer(request)) {
+            String targetUrl = merchantTransferMeeting
+                    .map(meeting -> "/timeline?groupId=" + meeting.getMeetingId())
+                    .orElse("/timeline");
+            String merchantName = request.merchantName() == null || request.merchantName().isBlank()
+                    ? "상점"
+                    : request.merchantName();
+
+            notificationService.send(
+                    userId,
+                    "MERCHANT_PAYMENT",
+                    "결제 완료",
+                    merchantName + " 결제가 완료되었습니다.",
+                    targetUrl
+            );
+            return;
+        }
+
+        notificationService.send(
+                userId,
+                "REMITTANCE",
+                "송금 완료",
+                request.depositAccountNo() + " 계좌로 송금이 완료되었습니다.",
+                "/account/transfer"
+        );
     }
 
     private boolean isSupportedMerchantTransfer(TransferRequest request) {

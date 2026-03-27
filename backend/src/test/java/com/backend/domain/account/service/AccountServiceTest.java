@@ -124,6 +124,13 @@ class AccountServiceTest {
         assertThat(normalizedRequest.transactionBalance()).isEqualTo(50_000L);
 
         verify(applicationEventPublisher, never()).publishEvent(any());
+        verify(notificationService).send(
+                1L,
+                "REMITTANCE",
+                "송금 완료",
+                "9988776655443322 계좌로 송금이 완료되었습니다.",
+                "/account/transfer"
+        );
     }
 
     @Test
@@ -161,6 +168,20 @@ class AccountServiceTest {
 
         verify(applicationEventPublisher).publishEvent(
                 new MerchantTransferCompletedEvent(77L, 1L, "TX-77", 15_000L, "CGV", "0019119232780315")
+        );
+        verify(notificationService).send(
+                1L,
+                "MERCHANT_PAYMENT",
+                "\uACB0\uC81C \uC644\uB8CC",
+                "CGV \uACB0\uC81C\uAC00 \uC644\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.",
+                "/timeline?groupId=77"
+        );
+        verify(notificationService, never()).send(
+                eq(1L),
+                eq("REMITTANCE"),
+                anyString(),
+                anyString(),
+                anyString()
         );
     }
 
