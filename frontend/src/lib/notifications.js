@@ -92,6 +92,40 @@ function buildQueryPath(basePath, meetingId) {
     return meetingId ? `${basePath}?groupId=${meetingId}` : basePath;
 }
 
+function resolveExpensePathByMeetingId(meetingId) {
+    return meetingId ? `/groups/${meetingId}/expenses` : '/groups/none/expenses';
+}
+
+function resolveCurrentAppNotificationTarget(notification, parsedUrl) {
+    if (!parsedUrl || !isCurrentAppRoute(parsedUrl.pathname)) {
+        return null;
+    }
+
+    const { pathname, searchParams } = parsedUrl;
+    const meetingId = searchParams.get('groupId');
+
+    if ((notification?.type === 'MOIM_PAID'
+        || notification?.type === 'MERCHANT_PAYMENT'
+        || notification?.type === 'REMITTANCE'
+        || notification?.type === 'TRANSFER')
+        && pathname === '/timeline'
+    ) {
+        return resolveExpensePathByMeetingId(meetingId);
+    }
+
+    if (notification?.type === 'REMITTANCE' || notification?.type === 'TRANSFER') {
+        if (pathname === '/profile/transfer') {
+            return '/profile/history';
+        }
+
+        if (pathname === '/timeline') {
+            return resolveExpensePathByMeetingId(meetingId);
+        }
+    }
+
+    return toInternalPath(parsedUrl);
+}
+
 function resolveLegacyNotificationTarget(notification) {
     const parsedUrl = parseTargetUrl(notification?.targetUrl);
     if (!parsedUrl) {
@@ -110,8 +144,13 @@ function resolveLegacyNotificationTarget(notification) {
             return buildQueryPath('/timeline', meetingId);
         }
 
-        if (notification?.type === 'MOIM_PAID' || notification?.type === 'MERCHANT_PAYMENT') {
-            return meetingId ? `/groups/${meetingId}/expenses` : '/groups/none/expenses';
+        if (
+            notification?.type === 'MOIM_PAID'
+            || notification?.type === 'MERCHANT_PAYMENT'
+            || notification?.type === 'REMITTANCE'
+            || notification?.type === 'TRANSFER'
+        ) {
+            return resolveExpensePathByMeetingId(meetingId);
         }
 
         return buildQueryPath('/timeline', meetingId);
@@ -126,7 +165,9 @@ function resolveLegacyNotificationTarget(notification) {
     }
 
     if (pathname === '/account/transfer') {
-        return '/profile/transfer';
+        return notification?.type === 'REMITTANCE' || notification?.type === 'TRANSFER'
+            ? '/profile/history'
+            : '/profile/transfer';
     }
 
     if (pathname.startsWith('/mypage/auto-transfer')) {
@@ -154,7 +195,7 @@ function resolveNotificationFallback(type) {
     }
 
     if (type === 'REMITTANCE' || type === 'TRANSFER') {
-        return '/profile/transfer';
+        return '/profile/history';
     }
 
     if (type === 'AUTO_TRANSFER_SUCCESS' || type === 'AUTO_TRANSFER_FAIL') {
@@ -183,7 +224,7 @@ export function resolveNotificationTarget(notification) {
     const parsedUrl = parseTargetUrl(notification?.targetUrl);
 
     if (parsedUrl && isCurrentAppRoute(parsedUrl.pathname)) {
-        return toInternalPath(parsedUrl);
+        return resolveCurrentAppNotificationTarget(notification, parsedUrl);
     }
 
     return resolveLegacyNotificationTarget(notification)
