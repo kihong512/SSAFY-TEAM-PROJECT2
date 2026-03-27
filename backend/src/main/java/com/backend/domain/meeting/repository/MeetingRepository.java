@@ -13,6 +13,8 @@ public interface MeetingRepository extends JpaRepository<Meeting, Long> {
 
     Optional<Meeting> findByInviteCodeAndStatus(String inviteCode, String status);
 
+    Optional<Meeting> findByMeetingAccountAccountIdAndStatus(Long accountId, String status);
+
     boolean existsByMeetingAccountAccountIdAndStatus(Long accountId, String status);
 
     boolean existsByMeetingAccountAccountIdAndStatusAndMeetingIdNot(Long accountId, String status, Long meetingId);
