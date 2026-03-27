@@ -203,8 +203,6 @@ const SplitExpensePage = () => {
         let prev = 0;
         for (let i = 0; i < count - 1; i++) {
             let chunk = Math.floor(points[i] - prev);
-            // Snap to 100s for cleaner numbers
-            chunk = Math.round(chunk / 100) * 100;
             result.push(chunk);
             prev = points[i];
         }
@@ -678,8 +676,11 @@ const SplitExpensePage = () => {
                         <span className="highlight-label">나의 정산 금액</span>
                         <div className="highlight-amount">
                             ₩ {(() => {
-                                const targetId = user?.id || members[0]?.id;
-                                const myResult = randomSplits.find(rs => String(rs.id) === String(targetId));
+                                const targetUserId = user?.userId;
+                                // Find my result by comparing with userId (if available) or falling back to first member for demo
+                                const myResult = randomSplits.find(rs => String(rs.userId || rs.id) === String(targetUserId)) || 
+                                               randomSplits.find(rs => String(rs.id) === String(targetUserId)) ||
+                                               (randomSplits.length > 0 ? randomSplits[0] : null);
                                 return (myResult?.amount || 0).toLocaleString();
                             })()}
                         </div>
