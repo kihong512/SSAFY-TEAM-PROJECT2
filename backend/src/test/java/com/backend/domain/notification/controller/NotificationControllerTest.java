@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.mapping.JpaMetamodelMappingContext;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static com.backend.support.web.TestRequestBuilders.authenticatedDelete;
 import static com.backend.support.web.TestRequestBuilders.authenticatedGet;
 import static com.backend.support.web.TestRequestBuilders.authenticatedJsonPatch;
 import static org.mockito.Mockito.doThrow;
@@ -56,7 +57,6 @@ class NotificationControllerTest {
 
     @Test
     void 알림_목록조회는_targetUrl을_포함해_반환한다() throws Exception {
-        // 준비: 알림 목록 조회 결과에 targetUrl과 읽음 여부가 포함되도록 구성한다.
         NotificationItem notification = new NotificationItem(
                 10L,
                 "CARD_PAYMENT_COMPLETED",
@@ -68,9 +68,7 @@ class NotificationControllerTest {
         );
         when(notificationService.getNotifications(1L)).thenReturn(List.of(notification));
 
-        // 실행: 인증된 사용자가 알림 목록을 조회한다.
         mockMvc.perform(authenticatedGet("/api/v1/notifications"))
-                // 검증: 응답 데이터에 targetUrl과 읽음 여부가 함께 포함되어야 한다.
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].notificationId").value(10L))
@@ -80,11 +78,20 @@ class NotificationControllerTest {
 
     @Test
     void 알림_읽음처리는_message를_포함해_반환한다() throws Exception {
-        // 준비: 읽음 처리 성공 시에는 서비스 목만 있으면 충분하다.
+        mockMvc.perform(authenticatedJsonPatch(
+                        "/api/v1/notifications/{notificationId}/read",
+                        () -> new com.fasterxml.jackson.databind.ObjectMapper(),
+                        null,
+                        10L
+                ))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
 
-        // 실행: 인증된 사용자가 단건 알림 읽음 처리를 요청한다.
-        mockMvc.perform(authenticatedJsonPatch("/api/v1/notifications/{notificationId}/read", () -> new com.fasterxml.jackson.databind.ObjectMapper(), null, 10L))
-                // 검증: 성공 응답과 공통 message가 내려와야 한다.
+    @Test
+    void 알림_삭제는_message를_포함해_반환한다() throws Exception {
+        mockMvc.perform(authenticatedDelete("/api/v1/notifications/{notificationId}", 10L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").isNotEmpty());
@@ -92,25 +99,35 @@ class NotificationControllerTest {
 
     @Test
     void 인증되지_않은_알림_조회는_401을_반환한다() throws Exception {
-        // 준비: 인증 실패만 검증하므로 서비스 스텁은 필요하지 않다.
-
-        // 실행: 인증 없이 알림 목록 조회를 호출한다.
         mockMvc.perform(get("/api/v1/notifications"))
-                // 검증: 공통 인증 에러가 401로 반환되어야 한다.
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("AUTH_001"));
     }
 
     @Test
     void 존재하지_않는_알림을_읽음처리하면_404를_반환한다() throws Exception {
-        // 준비: 서비스에서 알림 없음 예외를 던지도록 설정한다.
         doThrow(new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND))
                 .when(notificationService)
                 .markAsRead(1L, 10L);
 
-        // 실행: 존재하지 않는 알림 읽음 처리를 요청한다.
-        mockMvc.perform(authenticatedJsonPatch("/api/v1/notifications/{notificationId}/read", () -> new com.fasterxml.jackson.databind.ObjectMapper(), null, 10L))
-                // 검증: 알림 전용 404 에러 코드가 내려와야 한다.
+        mockMvc.perform(authenticatedJsonPatch(
+                        "/api/v1/notifications/{notificationId}/read",
+                        () -> new com.fasterxml.jackson.databind.ObjectMapper(),
+                        null,
+                        10L
+                ))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.error.code").value("NOTI_001"));
+    }
+
+    @Test
+    void 존재하지_않는_알림을_삭제하면_404를_반환한다() throws Exception {
+        doThrow(new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND))
+                .when(notificationService)
+                .delete(1L, 10L);
+
+        mockMvc.perform(authenticatedDelete("/api/v1/notifications/{notificationId}", 10L))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error.code").value("NOTI_001"));

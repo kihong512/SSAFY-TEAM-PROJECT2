@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Bell, X, Check, CheckCheck } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
+    deleteNotification,
     getNotifications,
     markAllNotificationsAsRead,
     markNotificationAsRead,
@@ -18,11 +19,10 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
     const [isLoading, setIsLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
     const dropdownRef = useRef(null);
+    const hasFetchedRef = useRef(false);
     const navigate = useNavigate();
 
     const unreadCount = notifications.filter((notification) => !notification.isRead).length;
-
-    const hasFetchedRef = useRef(false);
 
     useEffect(() => {
         let isMounted = true;
@@ -110,11 +110,20 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
         }
     };
 
-    const handleDeleteNotification = (notificationId, event) => {
+    const handleDeleteNotification = async (notificationId, event) => {
         event.stopPropagation();
+
+        const previousNotifications = notifications;
         setNotifications((prev) =>
             prev.filter((notification) => notification.notificationId !== notificationId),
         );
+
+        try {
+            await deleteNotification(notificationId);
+        } catch (error) {
+            setNotifications(previousNotifications);
+            setErrorMessage(error.message || '알림을 삭제하지 못했습니다.');
+        }
     };
 
     const handleNotificationClick = async (notification) => {
@@ -172,7 +181,7 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
 
                         {!isLoading && !errorMessage && notifications.length === 0 && (
                             <div className="notif-empty">
-                                <p>새로운 알림이 없어요</p>
+                                <p>새로운 알림이 없습니다.</p>
                             </div>
                         )}
 
@@ -185,43 +194,53 @@ const NotificationDropdown = ({ iconColor, iconSize = 20, triggerClassName = '' 
                                     className={`notif-item ${notification.isRead ? 'read' : 'unread'}`}
                                     onClick={() => handleNotificationClick(notification)}
                                 >
+                                    <div className="notif-status" aria-hidden="true">
+                                        {notification.isRead ? (
+                                            <span className="notif-dot-placeholder" />
+                                        ) : (
+                                            <span className="notif-dot" style={{ background: meta.color }} />
+                                        )}
+                                    </div>
+
                                     <div className="notif-content">
                                         <div className="notif-item-header">
                                             <span className="notif-type-label" style={{ color: meta.color }}>
                                                 {meta.label}
-                                            </span>
-                                            <span className="notif-time">
-                                                {formatRelativeTime(notification.createdAt)}
                                             </span>
                                         </div>
                                         <p className="notif-title">{notification.title}</p>
                                         <p className="notif-body">{notification.body}</p>
                                     </div>
 
-                                    <div className="notif-actions">
-                                        {!notification.isRead && (
+                                    <div className="notif-side">
+                                        <span className="notif-time">
+                                            {formatRelativeTime(notification.createdAt)}
+                                        </span>
+                                        <div className="notif-actions">
+                                            {notification.isRead ? (
+                                                <span className="notif-action-placeholder" aria-hidden="true" />
+                                            ) : (
+                                                <button
+                                                    className="notif-read-btn"
+                                                    onClick={(event) => handleMarkAsRead(notification.notificationId, event)}
+                                                    aria-label="읽음 처리"
+                                                    title="읽음 처리"
+                                                    type="button"
+                                                >
+                                                    <Check size={12} />
+                                                </button>
+                                            )}
                                             <button
-                                                className="notif-read-btn"
-                                                onClick={(event) => handleMarkAsRead(notification.notificationId, event)}
-                                                title="읽음 처리"
+                                                className="notif-delete-btn"
+                                                onClick={(event) => handleDeleteNotification(notification.notificationId, event)}
+                                                aria-label="삭제"
+                                                title="삭제"
                                                 type="button"
                                             >
-                                                <Check size={12} />
+                                                <X size={12} />
                                             </button>
-                                        )}
-                                        <button
-                                            className="notif-delete-btn"
-                                            onClick={(event) => handleDeleteNotification(notification.notificationId, event)}
-                                            title="삭제"
-                                            type="button"
-                                        >
-                                            <X size={12} />
-                                        </button>
+                                        </div>
                                     </div>
-
-                                    {!notification.isRead && (
-                                        <span className="notif-dot" style={{ background: meta.color }} />
-                                    )}
                                 </div>
                             );
                         })}
