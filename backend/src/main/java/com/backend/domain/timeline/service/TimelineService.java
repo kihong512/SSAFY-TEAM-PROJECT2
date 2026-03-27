@@ -179,15 +179,24 @@ public class TimelineService {
 
     @Transactional
     public TimelinePost createDraftFromCardPayment(CardPayment payment) {
-        TimelinePost post = timelinePostRepository.save(TimelinePost.createDraft(
+        return createDraftPostIfAbsent(
                 payment.getMeeting(),
                 payment.getUserCard().getUser(),
                 payment.getTransactionUniqueNo(),
-                LocalDateTime.now(),
                 payment.getPaymentBalance(),
                 payment.getMerchantName()
-        ));
-        return post;
+        );
+    }
+
+    @Transactional
+    public TimelinePost createDraftFromMerchantTransfer(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            Long spentAmount,
+            String merchantName
+    ) {
+        return createDraftPostIfAbsent(meeting, author, transactionUniqueNo, spentAmount, merchantName);
     }
 
     private void saveImages(TimelinePost post, List<MultipartFile> images) {
@@ -209,6 +218,24 @@ public class TimelineService {
 
     private LocalDateTime parseDateTime(String date, String time) {
         return LocalDate.parse(date).atTime(LocalTime.parse(time));
+    }
+
+    private TimelinePost createDraftPostIfAbsent(
+            Meeting meeting,
+            User author,
+            String transactionUniqueNo,
+            Long spentAmount,
+            String roadAddress
+    ) {
+        return timelinePostRepository.findByMeetingMeetingIdAndTransactionUniqueNo(meeting.getMeetingId(), transactionUniqueNo)
+                .orElseGet(() -> timelinePostRepository.save(TimelinePost.createDraft(
+                        meeting,
+                        author,
+                        transactionUniqueNo,
+                        LocalDateTime.now(),
+                        spentAmount,
+                        roadAddress
+                )));
     }
 
     private Set<String> normalizeHashtags(List<String> hashtags) {

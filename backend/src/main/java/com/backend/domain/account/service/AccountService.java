@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +50,7 @@ public class AccountService {
     private final SsafyApiClient ssafyApiClient;
     private final SsafyProperties ssafyProperties;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     @Transactional(readOnly = true)
     public List<AccountItem> getMyAccounts(Long userId) {
@@ -106,6 +108,7 @@ public class AccountService {
                     "송금"
             );
             Long depositUserId = accountTransactionService.saveTransferResult(accountId, normalizedRequest, result, user.getName());
+            publishMerchantTransferTimelineEvent(ownedAccount, userId, normalizedRequest, result);
 
             notificationService.send(userId, "REMITTANCE", "송금 완료", normalizedRequest.depositAccountNo() + " 계좌로 송금이 완료되었습니다.", "/account/transfer");
             if (depositUserId != null) {
@@ -235,6 +238,32 @@ public class AccountService {
             return new BusinessException(ErrorCode.SSAFY_TIMEOUT, exception.getMessage());
         }
         return new BusinessException(ErrorCode.SSAFY_API_ERROR, exception.getMessage());
+    }
+
+    private void publishMerchantTransferTimelineEvent(
+            Account ownedAccount,
+            Long userId,
+            TransferRequest request,
+            SsafyApiClient.TransferResult result
+    ) {
+        if (ownedAccount.getAccountType() != AccountType.MEETING) {
+            return;
+        }
+        if (request.merchantName() == null || request.merchantName().isBlank()) {
+            return;
+        }
+        if (result == null) {
+            return;
+        }
+
+        meetingRepository.findByMeetingAccountAccountIdAndStatus(ownedAccount.getAccountId(), "ACTIVE")
+                .ifPresent(meeting -> applicationEventPublisher.publishEvent(new MerchantTransferCompletedEvent(
+                        meeting.getMeetingId(),
+                        userId,
+                        result.transactionUniqueNo(),
+                        request.transactionBalance(),
+                        request.merchantName()
+                )));
     }
 
     private String safeJson(Object value) {
