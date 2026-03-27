@@ -1,5 +1,11 @@
 package com.backend.global.ssafy;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import org.junit.jupiter.api.Test;
@@ -7,12 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class SsafyMemberServiceTest {
@@ -24,7 +24,7 @@ class SsafyMemberServiceTest {
     private SsafyMemberService ssafyMemberService;
 
     @Test
-    void 중복_회원이면_일시적_조회_실패_후_재시도해_userKey를_반환한다() {
+    void 중복_회원이면_조회_재시도_후_userKey를_반환한다() {
         when(ssafyApiClient.registerMember("user@test.com"))
                 .thenThrow(new SsafyApiException("E4002", "이미 존재하는 ID입니다."));
         when(ssafyApiClient.searchMember("user@test.com"))
@@ -49,11 +49,11 @@ class SsafyMemberServiceTest {
                 .extracting(exception -> ((BusinessException) exception).getErrorCode())
                 .isEqualTo(ErrorCode.SSAFY_MEMBER_LOOKUP_FAILED);
 
-        verify(ssafyApiClient, times(3)).searchMember("user@test.com");
+        verify(ssafyApiClient, times(6)).searchMember("user@test.com");
     }
 
     @Test
-    void 회원_재조회가_계속_실패하면_SSAFY_API_ERROR를_던진다() {
+    void 회원_조회가_계속_실패하면_SSAFY_API_ERROR를_던진다() {
         when(ssafyApiClient.registerMember("user@test.com"))
                 .thenThrow(new SsafyApiException("E4002", "이미 존재하는 ID입니다."));
         when(ssafyApiClient.searchMember("user@test.com"))
@@ -64,6 +64,6 @@ class SsafyMemberServiceTest {
                 .extracting(exception -> ((BusinessException) exception).getErrorCode())
                 .isEqualTo(ErrorCode.SSAFY_API_ERROR);
 
-        verify(ssafyApiClient, times(3)).searchMember("user@test.com");
+        verify(ssafyApiClient, times(6)).searchMember("user@test.com");
     }
 }

@@ -2,12 +2,11 @@ package com.backend.global.ssafy;
 
 import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
-import lombok.extern.slf4j.Slf4j;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-
-import java.util.Locale;
 
 @Slf4j
 @Service
@@ -16,8 +15,9 @@ public class SsafyMemberService {
 
     private static final String DUPLICATE_MEMBER_CODE = "E4002";
     private static final String MEMBER_NOT_FOUND_CODE = "E4003";
-    private static final int SEARCH_RETRY_COUNT = 3;
-    private static final long SEARCH_RETRY_DELAY_MS = 200L;
+    private static final int SEARCH_RETRY_COUNT = 6;
+    private static final long SEARCH_RETRY_BASE_DELAY_MS = 200L;
+    private static final long SEARCH_RETRY_MAX_DELAY_MS = 1_000L;
 
     private final SsafyApiClient ssafyApiClient;
 
@@ -55,17 +55,19 @@ public class SsafyMemberService {
 
                 if (MEMBER_NOT_FOUND_CODE.equalsIgnoreCase(e.getCode())) {
                     lastException = e;
-                    log.warn("SSAFY 회원 등록은 중복으로 확인됐지만 회원 조회는 아직 확인되지 않았습니다. email={}, attempt={}, code={}, message={}",
+                    log.warn(
+                            "SSAFY 회원 등록은 중복으로 확인됐지만 회원 조회는 아직 확인되지 않았습니다. email={}, attempt={}, code={}, message={}",
                             email,
                             attempt,
                             e.getCode(),
-                            e.getMessage());
+                            e.getMessage()
+                    );
 
                     if (attempt == SEARCH_RETRY_COUNT) {
                         throw new BusinessException(ErrorCode.SSAFY_MEMBER_LOOKUP_FAILED, e.getMessage());
                     }
 
-                    sleepBeforeRetry();
+                    sleepBeforeRetry(attempt);
                     continue;
                 }
 
@@ -73,7 +75,7 @@ public class SsafyMemberService {
                 log.warn("SSAFY 회원 조회에 실패했습니다. email={}, attempt={}, code={}, message={}", email, attempt, e.getCode(), e.getMessage());
 
                 if (attempt < SEARCH_RETRY_COUNT) {
-                    sleepBeforeRetry();
+                    sleepBeforeRetry(attempt);
                 }
             }
         }
@@ -95,12 +97,18 @@ public class SsafyMemberService {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private void sleepBeforeRetry() {
+    private void sleepBeforeRetry(int attempt) {
+        long delayMs = calculateRetryDelayMs(attempt);
         try {
-            Thread.sleep(SEARCH_RETRY_DELAY_MS);
+            Thread.sleep(delayMs);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new BusinessException(ErrorCode.SSAFY_API_ERROR, "SSAFY 회원 조회 재시도가 중단되었습니다.");
         }
+    }
+
+    private long calculateRetryDelayMs(int attempt) {
+        long exponentialDelay = SEARCH_RETRY_BASE_DELAY_MS * (1L << Math.max(attempt - 1, 0));
+        return Math.min(exponentialDelay, SEARCH_RETRY_MAX_DELAY_MS);
     }
 }
