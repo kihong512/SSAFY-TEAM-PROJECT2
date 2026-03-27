@@ -49,10 +49,13 @@ const BILLING_NOTIFICATION_TYPES = new Set([
     'DOCK_CHOCK',
 ]);
 
-const TIMELINE_NOTIFICATION_TYPES = new Set([
-    'PHOTO_REQUEST',
+const EXPENSE_NOTIFICATION_TYPES = new Set([
     'MOIM_PAID',
     'MERCHANT_PAYMENT',
+]);
+
+const TIMELINE_NOTIFICATION_TYPES = new Set([
+    'PHOTO_REQUEST',
 ]);
 
 function parseTargetUrl(targetUrl) {
@@ -89,8 +92,8 @@ function buildQueryPath(basePath, meetingId) {
     return meetingId ? `${basePath}?groupId=${meetingId}` : basePath;
 }
 
-function resolveLegacyNotificationTarget(targetUrl) {
-    const parsedUrl = parseTargetUrl(targetUrl);
+function resolveLegacyNotificationTarget(notification) {
+    const parsedUrl = parseTargetUrl(notification?.targetUrl);
     if (!parsedUrl) {
         return null;
     }
@@ -103,6 +106,14 @@ function resolveLegacyNotificationTarget(targetUrl) {
     }
 
     if (/^\/(?:meeting|moim)\/\d+\/payment(?:\/.*)?$/.test(pathname)) {
+        if (notification?.type === 'PHOTO_REQUEST') {
+            return buildQueryPath('/timeline', meetingId);
+        }
+
+        if (notification?.type === 'MOIM_PAID' || notification?.type === 'MERCHANT_PAYMENT') {
+            return meetingId ? `/groups/${meetingId}/expenses` : '/groups/none/expenses';
+        }
+
         return buildQueryPath('/timeline', meetingId);
     }
 
@@ -132,6 +143,10 @@ function resolveLegacyNotificationTarget(targetUrl) {
 function resolveNotificationFallback(type) {
     if (BILLING_NOTIFICATION_TYPES.has(type)) {
         return '/billing';
+    }
+
+    if (EXPENSE_NOTIFICATION_TYPES.has(type)) {
+        return '/groups/none/expenses';
     }
 
     if (TIMELINE_NOTIFICATION_TYPES.has(type)) {
@@ -171,6 +186,6 @@ export function resolveNotificationTarget(notification) {
         return toInternalPath(parsedUrl);
     }
 
-    return resolveLegacyNotificationTarget(notification?.targetUrl)
+    return resolveLegacyNotificationTarget(notification)
         ?? resolveNotificationFallback(notification?.type);
 }

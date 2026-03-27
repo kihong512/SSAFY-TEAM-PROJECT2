@@ -312,8 +312,8 @@ public class AccountService {
     ) {
         if (isSupportedMerchantTransfer(request)) {
             String targetUrl = merchantTransferMeeting
-                    .map(meeting -> "/timeline?groupId=" + meeting.getMeetingId())
-                    .orElse("/timeline");
+                    .map(meeting -> "/groups/" + meeting.getMeetingId() + "/expenses")
+                    .orElse("/groups/none/expenses");
             String merchantName = request.merchantName() == null || request.merchantName().isBlank()
                     ? "상점"
                     : request.merchantName();

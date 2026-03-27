@@ -174,7 +174,7 @@ class AccountServiceTest {
                 "MERCHANT_PAYMENT",
                 "\uACB0\uC81C \uC644\uB8CC",
                 "CGV \uACB0\uC81C\uAC00 \uC644\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4.",
-                "/timeline?groupId=77"
+                "/groups/77/expenses"
         );
         verify(notificationService, never()).send(
                 eq(1L),

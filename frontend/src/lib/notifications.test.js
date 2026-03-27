@@ -19,9 +19,19 @@ describe('resolveNotificationTarget', () => {
             '/billing?groupId=7',
         ],
         [
-            '결제 관련 구형 경로를 타임라인으로 변환한다',
+            '사진 요청 구형 결제 경로는 타임라인으로 변환한다',
             { type: 'PHOTO_REQUEST', targetUrl: '/meeting/5/payment/TX-1' },
             '/timeline?groupId=5',
+        ],
+        [
+            '모임 결제 구형 경로는 소비내역으로 변환한다',
+            { type: 'MOIM_PAID', targetUrl: '/meeting/5/payment' },
+            '/groups/5/expenses',
+        ],
+        [
+            '상점 결제 구형 경로는 소비내역으로 변환한다',
+            { type: 'MERCHANT_PAYMENT', targetUrl: '/meeting/9/payment/TX-9' },
+            '/groups/9/expenses',
         ],
         [
             '구형 송금 경로를 현재 송금 화면으로 변환한다',
@@ -69,9 +79,14 @@ describe('resolveNotificationTarget', () => {
             '/timeline',
         ],
         [
-            '모임 결제 알림은 경로가 없어도 타임라인으로 이동한다',
+            '모임 결제 알림은 경로가 없어도 소비내역으로 이동한다',
             { type: 'MOIM_PAID', targetUrl: undefined },
-            '/timeline',
+            '/groups/none/expenses',
+        ],
+        [
+            '상점 결제 알림은 경로가 없어도 소비내역으로 이동한다',
+            { type: 'MERCHANT_PAYMENT', targetUrl: undefined },
+            '/groups/none/expenses',
         ],
         [
             '해석할 수 없는 알림은 알림 히스토리로 이동한다',
