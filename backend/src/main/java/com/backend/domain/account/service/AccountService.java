@@ -246,9 +246,6 @@ public class AccountService {
             TransferRequest request,
             SsafyApiClient.TransferResult result
     ) {
-        if (ownedAccount.getAccountType() != AccountType.MEETING) {
-            return;
-        }
         if (request.merchantName() == null || request.merchantName().isBlank()) {
             return;
         }
