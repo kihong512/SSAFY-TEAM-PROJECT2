@@ -22,7 +22,7 @@
 /* --- Web Layout --- */
 /* Main container padding adjustment for web */
 .web-view-wrapper {
-    padding: 16px 0 32px 0;
+    padding: 24px 0 32px 0;
     width: 100%;
     margin: 0;
 }
@@ -39,15 +39,14 @@
     padding: 8px 0;
     width: 100%;
     box-sizing: border-box;
-    margin-bottom: -16px;
-    margin-bottom: -16px;
+    margin-bottom: 0;
 }
 
 .timeline-header.web-only-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 16px 16px 32px;
+    padding: 16px 16px 16px 32px;
     background-color: transparent;
 }
 
