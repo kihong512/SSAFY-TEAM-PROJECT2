@@ -1,45 +1,64 @@
 import React from 'react';
-import { NavLink, useParams, useLocation } from 'react-router-dom';
-import { Home, AlignLeft, PieChart, User, LayoutDashboard, Wallet, Shield, Receipt, Send } from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { AlignLeft, Home, LayoutDashboard, PieChart, Receipt, Send, User, Wallet } from 'lucide-react';
+import { buildMeetingQueryPath, getStoredMeetingId, resolveCurrentMeetingId } from '../../lib/meetingSelection';
 
 const Sidebar = () => {
-    const { id } = useParams();
     const location = useLocation();
+    const currentMeetingId = resolveCurrentMeetingId(
+        location.pathname,
+        location.search,
+        getStoredMeetingId(),
+    );
 
-    // Robust parameter extraction for group IDs
-    const queryParams = new URL(document.location).searchParams;
-    let pathGroupId = id;
-
-    if (!pathGroupId) {
-        const pathParts = location.pathname.split('/');
-        if (pathParts[1] === 'groups' && pathParts[2] && !isNaN(Number(pathParts[2]))) {
-            pathGroupId = pathParts[2];
-        } else if (queryParams.has('groupId') && !isNaN(Number(queryParams.get('groupId')))) {
-            pathGroupId = queryParams.get('groupId');
-        }
+    if (currentMeetingId) {
+        localStorage.setItem('lastVisitedGroupId', String(currentMeetingId));
     }
 
-    let groupId = pathGroupId || localStorage.getItem('lastVisitedGroupId');
-    
-    // Safety check for deleted groups
+    let groupId = currentMeetingId;
+
     const deletedIds = JSON.parse(localStorage.getItem('deletedGroupIds') || '[]').map(String);
     if (groupId && deletedIds.includes(String(groupId))) {
         groupId = null;
     }
 
     const hasGroup = Boolean(groupId);
- 
+
     const navItems = [
         { id: 'home', name: '홈', path: '/groups', icon: <Home size={20} /> },
-        { id: 'dashboard', name: '대쉬보드', path: hasGroup ? `/groups/${groupId}` : '/groups/none', icon: <LayoutDashboard size={20} /> },
-        { id: 'expenses', name: '소비내역', path: hasGroup ? `/groups/${groupId}/expenses` : '/groups/none/expenses', icon: <Receipt size={20} /> },
-        { id: 'billing', name: '납부 현황', path: '/billing', icon: <Wallet size={20} /> },
-        { id: 'timeline', name: '타임라인', path: '/timeline', icon: <AlignLeft size={20} /> },
-        { id: 'split', name: '정산하기', path: hasGroup ? `/groups/${groupId}/split` : '/groups/none/split', icon: <PieChart size={20} /> },
+        {
+            id: 'dashboard',
+            name: '대시보드',
+            path: hasGroup ? `/groups/${groupId}` : '/groups/none',
+            icon: <LayoutDashboard size={20} />,
+        },
+        {
+            id: 'expenses',
+            name: '소비내역',
+            path: hasGroup ? `/groups/${groupId}/expenses` : '/groups/none/expenses',
+            icon: <Receipt size={20} />,
+        },
+        {
+            id: 'billing',
+            name: '납부 현황',
+            path: buildMeetingQueryPath('/billing', groupId),
+            icon: <Wallet size={20} />,
+        },
+        {
+            id: 'timeline',
+            name: '타임라인',
+            path: buildMeetingQueryPath('/timeline', groupId),
+            icon: <AlignLeft size={20} />,
+        },
+        {
+            id: 'split',
+            name: '정산하기',
+            path: hasGroup ? `/groups/${groupId}/split` : '/groups/none/split',
+            icon: <PieChart size={20} />,
+        },
         { id: 'transfer', name: '이체하기', path: '/profile/transfer', icon: <Send size={20} /> },
         { id: 'profile', name: '프로필', path: '/profile', icon: <User size={20} /> },
     ];
-
 
     return (
         <aside className="sidebar">

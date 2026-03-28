@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getMeetings } from '../api/meetings';
-import { findMeetingById, resolveMeetingIdFromQuery } from '../lib/meetingSelection';
+import { findMeetingById, getStoredMeetingId, resolveMeetingIdFromQuery } from '../lib/meetingSelection';
 
 export function useMeetingQueryParam(parameterName = 'groupId') {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -9,6 +9,7 @@ export function useMeetingQueryParam(parameterName = 'groupId') {
     const [isLoading, setIsLoading] = useState(true);
     const [errorMessage, setErrorMessage] = useState('');
     const rawMeetingId = searchParams.get(parameterName);
+    const preferredMeetingId = getStoredMeetingId();
 
     useEffect(() => {
         let isMounted = true;
@@ -41,8 +42,8 @@ export function useMeetingQueryParam(parameterName = 'groupId') {
     }, []);
 
     const selectedMeetingId = useMemo(
-        () => resolveMeetingIdFromQuery(rawMeetingId, meetings),
-        [meetings, rawMeetingId],
+        () => resolveMeetingIdFromQuery(rawMeetingId, meetings, preferredMeetingId),
+        [meetings, preferredMeetingId, rawMeetingId],
     );
 
     const selectedMeeting = useMemo(
@@ -64,7 +65,7 @@ export function useMeetingQueryParam(parameterName = 'groupId') {
             nextParams.set(parameterName, String(selectedMeetingId));
             setSearchParams(nextParams, { replace: true });
         }
-    }, [parameterName, rawMeetingId, searchParams, selectedMeetingId, setSearchParams]);
+    }, [isLoading, parameterName, rawMeetingId, searchParams, selectedMeetingId, setSearchParams]);
 
     const setSelectedMeetingId = (meetingId) => {
         if (!meetingId) {
