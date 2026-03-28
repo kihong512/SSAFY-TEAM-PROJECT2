@@ -26,7 +26,7 @@ const MainPage = () => {
         setErrorMessage('');
 
         try {
-            const response = await getMeetings(HOME_VISIBLE_MEMBER_COUNT);
+            const response = await getMeetings(HOME_VISIBLE_MEMBER_COUNT, 'latestTransaction');
             const activeMeetings = Array.isArray(response) ? response : emptyList;
             
             setMeetings(activeMeetings);

@@ -69,9 +69,10 @@ public class MeetingController {
     @GetMapping
     public ApiResponse<List<MeetingSummary>> getMyMeetings(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestParam(defaultValue = "3") int memberLimit
+            @RequestParam(defaultValue = "3") int memberLimit,
+            @RequestParam(required = false) String sortBy
     ) {
-        return ApiResponse.success(meetingService.getMyMeetings(principal.userId(), memberLimit));
+        return ApiResponse.success(meetingService.getMyMeetings(principal.userId(), memberLimit, sortBy));
     }
 
     @DeleteMapping("/{meetingId}")

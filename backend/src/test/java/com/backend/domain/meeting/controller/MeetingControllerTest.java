@@ -3,6 +3,8 @@ package com.backend.domain.meeting.controller;
 import com.backend.domain.meeting.dto.request.CreateRequest;
 import com.backend.domain.meeting.dto.response.CreateResponse;
 import com.backend.domain.meeting.dto.response.DetailResponse;
+import com.backend.domain.meeting.dto.response.MeetingSummary;
+import com.backend.domain.meeting.dto.response.MemberPreview;
 import com.backend.domain.meeting.service.MeetingService;
 import com.backend.global.auth.CsrfCookieFilter;
 import com.backend.global.auth.JwtAuthenticationFilter;
@@ -112,5 +114,16 @@ class MeetingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.accountNo").value("123-456-789"))
                 .andExpect(jsonPath("$.data.inviteCode").value("ABCDEFGH"));
+    }
+    @Test
+    void 모임_목록_조회는_정렬_옵션을_서비스로_전달한다() throws Exception {
+        when(meetingService.getMyMeetings(1L, 10, "latestTransaction")).thenReturn(List.of(
+                new MeetingSummary(100L, "봄소풍", 320_000L, List.of(new MemberPreview(1L, "테스트", "")), 0, "OWNER", "123-456-789")
+        ));
+
+        mockMvc.perform(authenticatedGet("/api/v1/meetings?memberLimit=10&sortBy=latestTransaction"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].meetingId").value(100L))
+                .andExpect(jsonPath("$.data[0].title").value("봄소풍"));
     }
 }

@@ -22,6 +22,7 @@ import com.backend.global.exception.BusinessException;
 import com.backend.global.exception.ErrorCode;
 import com.backend.global.ssafy.SsafyApiClient;
 import com.backend.global.ssafy.SsafyProperties;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -132,9 +133,10 @@ public class MeetingService {
         return new JoinResponse(meeting.getMeetingId());
     }
 
-    public List<MeetingSummary> getMyMeetings(Long userId, int memberLimit) {
+    public List<MeetingSummary> getMyMeetings(Long userId, int memberLimit, String sortBy) {
         return meetingMemberRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(userId, "ACTIVE")
                 .stream()
+                .sorted(buildMeetingSummaryComparator(sortBy))
                 .map(member -> toSummary(member, memberLimit))
                 .toList();
     }
@@ -229,6 +231,33 @@ public class MeetingService {
         if (alreadyLinked) {
             throw new BusinessException(ErrorCode.ACCOUNT_ALREADY_LINKED);
         }
+    }
+
+    private Comparator<MeetingMember> buildMeetingSummaryComparator(String sortBy) {
+        if (!"latestTransaction".equals(sortBy)) {
+            return (left, right) -> 0;
+        }
+
+        return Comparator
+                .comparing(
+                        this::extractLastTransactionDate,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                )
+                .thenComparing(MeetingMember::getCreatedAt, Comparator.reverseOrder());
+    }
+
+    private String extractLastTransactionDate(MeetingMember member) {
+        Account meetingAccount = member.getMeeting().getMeetingAccount();
+        if (meetingAccount == null) {
+            return null;
+        }
+
+        String lastTransactionDate = meetingAccount.getLastTransactionDate();
+        if (lastTransactionDate == null || lastTransactionDate.isBlank()) {
+            return null;
+        }
+
+        return lastTransactionDate;
     }
 
     private MeetingSummary toSummary(MeetingMember member, int memberLimit) {

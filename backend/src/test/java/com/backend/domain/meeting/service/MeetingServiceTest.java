@@ -5,6 +5,7 @@ import com.backend.domain.account.repository.AccountRepository;
 import com.backend.domain.meeting.dto.request.CreateRequest;
 import com.backend.domain.meeting.dto.request.MeetingPatchRequest;
 import com.backend.domain.meeting.dto.response.CreateResponse;
+import com.backend.domain.meeting.dto.response.MeetingSummary;
 import com.backend.domain.meeting.entity.Meeting;
 import com.backend.domain.meeting.entity.MeetingMember;
 import com.backend.domain.meeting.entity.MeetingRole;
@@ -22,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.Mock;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -141,5 +143,32 @@ class MeetingServiceTest {
         // 검증: 상태는 DELETED가 되고 공용 계좌 연결이 제거되어야 한다.
         assertThat(meeting.getStatus()).isEqualTo("DELETED");
         assertThat(meeting.getMeetingAccount()).isNull();
+    }
+    @Test
+    void 최근_거래일_정렬이면_모임_목록을_최신_거래순으로_반환한다() {
+        User user = DomainFixtures.user(1L);
+
+        Account recentAccount = DomainFixtures.account(10L, user);
+        ReflectionTestUtils.setField(recentAccount, "lastTransactionDate", "20260328");
+        Meeting recentMeeting = DomainFixtures.meeting(100L, recentAccount);
+        MeetingMember recentMember = DomainFixtures.meetingMember(1000L, recentMeeting, user, MeetingRole.OWNER);
+
+        Account olderAccount = DomainFixtures.account(11L, user);
+        ReflectionTestUtils.setField(olderAccount, "lastTransactionDate", "20260320");
+        Meeting olderMeeting = DomainFixtures.meeting(101L, olderAccount);
+        MeetingMember olderMember = DomainFixtures.meetingMember(1001L, olderMeeting, user, MeetingRole.MEMBER);
+
+        when(meetingMemberRepository.findAllByUserUserIdAndStatusOrderByCreatedAtDesc(1L, "ACTIVE"))
+                .thenReturn(List.of(olderMember, recentMember));
+        when(meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(100L, "ACTIVE"))
+                .thenReturn(List.of(recentMember));
+        when(meetingMemberRepository.findAllByMeetingMeetingIdAndStatusOrderByCreatedAtAsc(101L, "ACTIVE"))
+                .thenReturn(List.of(olderMember));
+
+        List<MeetingSummary> response = meetingService.getMyMeetings(1L, 10, "latestTransaction");
+
+        assertThat(response)
+                .extracting(MeetingSummary::meetingId)
+                .containsExactly(100L, 101L);
     }
 }

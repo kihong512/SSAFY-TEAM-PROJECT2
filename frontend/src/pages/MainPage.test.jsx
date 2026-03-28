@@ -32,7 +32,7 @@ describe('MainPage', () => {
         vi.clearAllMocks();
     });
 
-    it('홈 화면에서 모임 목록을 10명 미리보기 기준으로 요청한다', async () => {
+    it('홈 화면에서 모임 목록을 최근 거래순으로 10명 미리보기 기준 요청한다', async () => {
         getMeetings.mockResolvedValueOnce([
             {
                 meetingId: 1,
@@ -54,7 +54,7 @@ describe('MainPage', () => {
             expect(screen.getByText('여행 준비 모임')).toBeInTheDocument();
         });
 
-        expect(getMeetings).toHaveBeenCalledWith(10);
+        expect(getMeetings).toHaveBeenCalledWith(10, 'latestTransaction');
         expect(screen.getByRole('heading', { name: /테스트/ })).toBeInTheDocument();
     });
 

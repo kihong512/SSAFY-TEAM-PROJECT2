@@ -12,12 +12,12 @@ describe('meetings api', () => {
         window.localStorage.clear();
     });
 
-    it('memberLimit이 있으면 모임 목록 요청에 쿼리로 포함한다', async () => {
+    it('memberLimit과 정렬 옵션이 있으면 모임 목록 요청에 쿼리로 포함한다', async () => {
         apiRequestWithRefresh.mockResolvedValueOnce([]);
 
-        await getMeetings(10);
+        await getMeetings(10, 'latestTransaction');
 
-        expect(apiRequestWithRefresh).toHaveBeenCalledWith('/api/v1/meetings?memberLimit=10');
+        expect(apiRequestWithRefresh).toHaveBeenCalledWith('/api/v1/meetings?memberLimit=10&sortBy=latestTransaction');
     });
 
     it('삭제된 모임은 목록에서 제외한다', async () => {

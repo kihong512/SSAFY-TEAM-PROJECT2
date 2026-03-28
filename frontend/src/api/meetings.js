@@ -1,9 +1,12 @@
 import { apiRequestWithRefresh } from '../lib/apiClient';
 
-export async function getMeetings(memberLimit) {
+export async function getMeetings(memberLimit, sortBy) {
     const searchParams = new URLSearchParams();
     if (Number.isInteger(memberLimit) && memberLimit > 0) {
         searchParams.set('memberLimit', String(memberLimit));
+    }
+    if (typeof sortBy === 'string' && sortBy.trim()) {
+        searchParams.set('sortBy', sortBy.trim());
     }
 
     const requestPath = searchParams.toString()
