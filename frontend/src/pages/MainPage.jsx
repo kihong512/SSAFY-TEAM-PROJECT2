@@ -11,6 +11,7 @@ import MeetingCardMenu from '../components/ui/MeetingCardMenu';
 import './MainPage.css';
 
 const emptyList = [];
+const HOME_VISIBLE_MEMBER_COUNT = 10;
 
 const MainPage = () => {
     const navigate = useNavigate();
@@ -135,7 +136,7 @@ const MainPage = () => {
 
                                 <div className="group-footer">
                                     <AvatarGroup
-                                        max={4}
+                                        max={HOME_VISIBLE_MEMBER_COUNT}
                                         totalCount={(meeting.members?.length ?? 0) + (meeting.remainingMemberCount ?? 0)}
                                     >
                                         {(meeting.members ?? []).map((member) => (

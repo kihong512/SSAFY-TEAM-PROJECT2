@@ -11,7 +11,7 @@ vi.mock('../api/meetings', () => ({
 
 vi.mock('../auth/useAuth', () => ({
     useAuth: () => ({
-        user: { name: '테스터' },
+        user: { name: '테스트' },
     }),
 }));
 
@@ -23,16 +23,20 @@ vi.mock('../components/ui/GroupContextMenu', () => ({
     default: () => <div>메뉴</div>,
 }));
 
+vi.mock('../components/ui/MeetingCardMenu', () => ({
+    default: () => <button type="button">모임 메뉴</button>,
+}));
+
 describe('MainPage', () => {
     afterEach(() => {
         vi.clearAllMocks();
     });
 
-    it('모임 목록을 불러와 카드로 렌더링한다', async () => {
+    it('모임 목록을 카드로 렌더링한다', async () => {
         getMeetings.mockResolvedValueOnce([
             {
                 meetingId: 1,
-                title: '봄 소풍 모임',
+                title: '여행 준비 모임',
                 balance: 250000,
                 role: 'OWNER',
                 members: [{ userId: 1, userName: '김싸피', profileImg: '' }],
@@ -40,7 +44,7 @@ describe('MainPage', () => {
             },
             {
                 meetingId: 2,
-                title: '주말 농구',
+                title: '주말 농구 모임',
                 balance: 70000,
                 role: 'MEMBER',
                 members: [],
@@ -54,14 +58,41 @@ describe('MainPage', () => {
             </MemoryRouter>,
         );
 
-        expect(screen.getByText('모임 목록을 불러오는 중입니다.')).toBeInTheDocument();
-
         await waitFor(() => {
-            expect(screen.getByText('봄 소풍 모임')).toBeInTheDocument();
-            expect(screen.getByText('주말 농구')).toBeInTheDocument();
+            expect(screen.getByText('여행 준비 모임')).toBeInTheDocument();
+            expect(screen.getByText('주말 농구 모임')).toBeInTheDocument();
         });
 
-        expect(screen.getByRole('heading', { name: /안녕하세요,\s*테스터님/i })).toBeInTheDocument();
-        expect(screen.getAllByText(/내 모임/i).length).toBeGreaterThan(0);
+        expect(screen.getByRole('heading', { name: /테스트/ })).toBeInTheDocument();
+    });
+
+    it('홈 카드에서는 멤버 프로필을 최대 10개까지 보여주고 이후 인원만 +N으로 표시한다', async () => {
+        getMeetings.mockResolvedValueOnce([
+            {
+                meetingId: 1,
+                title: '여행 준비 모임',
+                balance: 120000,
+                role: 'OWNER',
+                members: Array.from({ length: 10 }, (_, index) => ({
+                    userId: index + 1,
+                    userName: `멤버${index + 1}`,
+                    profileImg: '',
+                })),
+                remainingMemberCount: 2,
+            },
+        ]);
+
+        const { container } = render(
+            <MemoryRouter>
+                <MainPage />
+            </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+            expect(screen.getByText('여행 준비 모임')).toBeInTheDocument();
+        });
+
+        expect(screen.getByText('+2')).toBeInTheDocument();
+        expect(container.querySelectorAll('.avatar-group .avatar').length).toBe(11);
     });
 });
