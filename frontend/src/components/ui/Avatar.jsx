@@ -18,7 +18,10 @@ const Avatar = ({ src, alt = "프로필", size = 'md', name, stacked = false, cl
 export const AvatarGroup = ({ children, max = 5, totalCount }) => {
     const childrenArray = React.Children.toArray(children);
     const showList = childrenArray.slice(0, max);
-    const remaining = totalCount ? totalCount - max : childrenArray.length - max;
+    const visibleCount = showList.length;
+    const remaining = totalCount != null
+        ? Math.max(totalCount - visibleCount, 0)
+        : Math.max(childrenArray.length - visibleCount, 0);
 
     return (
         <div className="avatar-group">

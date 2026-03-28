@@ -1,7 +1,15 @@
 import { apiRequestWithRefresh } from '../lib/apiClient';
 
-export async function getMeetings() {
-    const response = await apiRequestWithRefresh('/api/v1/meetings');
+export async function getMeetings(memberLimit) {
+    const searchParams = new URLSearchParams();
+    if (Number.isInteger(memberLimit) && memberLimit > 0) {
+        searchParams.set('memberLimit', String(memberLimit));
+    }
+
+    const requestPath = searchParams.toString()
+        ? `/api/v1/meetings?${searchParams.toString()}`
+        : '/api/v1/meetings';
+    const response = await apiRequestWithRefresh(requestPath);
     const meetingsList = Array.isArray(response) ? response : [];
     
     // Filter out IDs that were deleted on frontend (backend might still return them)

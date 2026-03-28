@@ -32,7 +32,7 @@ describe('MainPage', () => {
         vi.clearAllMocks();
     });
 
-    it('모임 목록을 카드로 렌더링한다', async () => {
+    it('홈 화면에서 모임 목록을 10명 미리보기 기준으로 요청한다', async () => {
         getMeetings.mockResolvedValueOnce([
             {
                 meetingId: 1,
@@ -41,14 +41,6 @@ describe('MainPage', () => {
                 role: 'OWNER',
                 members: [{ userId: 1, userName: '김싸피', profileImg: '' }],
                 remainingMemberCount: 0,
-            },
-            {
-                meetingId: 2,
-                title: '주말 농구 모임',
-                balance: 70000,
-                role: 'MEMBER',
-                members: [],
-                remainingMemberCount: 3,
             },
         ]);
 
@@ -60,25 +52,25 @@ describe('MainPage', () => {
 
         await waitFor(() => {
             expect(screen.getByText('여행 준비 모임')).toBeInTheDocument();
-            expect(screen.getByText('주말 농구 모임')).toBeInTheDocument();
         });
 
+        expect(getMeetings).toHaveBeenCalledWith(10);
         expect(screen.getByRole('heading', { name: /테스트/ })).toBeInTheDocument();
     });
 
-    it('홈 카드에서는 멤버 프로필을 최대 10개까지 보여주고 이후 인원만 +N으로 표시한다', async () => {
+    it('6명 프로필이 내려오면 홈 카드에서 6명을 모두 보여준다', async () => {
         getMeetings.mockResolvedValueOnce([
             {
                 meetingId: 1,
                 title: '여행 준비 모임',
                 balance: 120000,
                 role: 'OWNER',
-                members: Array.from({ length: 10 }, (_, index) => ({
+                members: Array.from({ length: 6 }, (_, index) => ({
                     userId: index + 1,
                     userName: `멤버${index + 1}`,
                     profileImg: '',
                 })),
-                remainingMemberCount: 2,
+                remainingMemberCount: 0,
             },
         ]);
 
@@ -92,7 +84,7 @@ describe('MainPage', () => {
             expect(screen.getByText('여행 준비 모임')).toBeInTheDocument();
         });
 
-        expect(screen.getByText('+2')).toBeInTheDocument();
-        expect(container.querySelectorAll('.avatar-group .avatar').length).toBe(11);
+        expect(container.querySelectorAll('.avatar-group .avatar').length).toBe(6);
+        expect(screen.queryByText(/\+\d+/)).not.toBeInTheDocument();
     });
 });
