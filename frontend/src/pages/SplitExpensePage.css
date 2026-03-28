@@ -2137,8 +2137,8 @@
     border-radius: 36px 36px 0 0;
     margin-top: 280px;
     /* Further increased to ensure avatars are fully visible above the sheet */
-    padding: 24px 0 120px; /* Removed horizontal padding */
-    min-height: 90vh;
+    padding: 24px 0 56px; /* Removed horizontal padding */
+    min-height: auto;
     box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.08);
 }
 
@@ -2167,6 +2167,15 @@
     background: transparent;
     box-shadow: none;
     border: none;
+}
+
+.mobile-scrolling-sheet .hub-mount,
+.mobile-scrolling-sheet .unified-hub-card,
+.mobile-scrolling-sheet .hub-content-area,
+.mobile-scrolling-sheet .hub-container {
+    height: auto !important;
+    min-height: 0 !important;
+    flex: 0 0 auto;
 }
 
 .mobile-scrolling-sheet .hub-container {
@@ -2200,6 +2209,14 @@
 .selection-hub .rescue-member-btn.unselected {
     opacity: 0.6;
     filter: grayscale(0.5);
+}
+
+.selection-hub .rescue-stage {
+    flex: 0 0 auto;
+}
+
+.selection-hub .rescue-member-list {
+    flex: 0 1 auto;
 }
 
 .rescue-random-input-box {
