@@ -9,6 +9,7 @@ import { useAuth } from '../auth/useAuth';
 import './SplitExpensePage.css';
 import { createSettlement } from '../api/fees';
 import { getMeetingDetail, getMeetingMembers, getMeetings } from '../api/meetings';
+import { buildRouletteResults, generateRandomSplitAmounts, normalizeSplitResults } from './splitExpenseRandom';
 
 // Assets
 import characterSitting from '../assets/character-sitting.png';
@@ -180,41 +181,16 @@ const SplitExpensePage = () => {
 
     // --- Utilities ---
 
-    const generateRandomSplits = (total, count) => {
-        if (count <= 0) return [];
-        if (count === 1) return [total];
-
-        // Generate n-1 random points
-        const points = [];
-        for (let i = 0; i < count - 1; i++) {
-            points.push(Math.random() * total);
-        }
-        points.sort((a, b) => a - b);
-
-        let result = [];
-        let prev = 0;
-        for (let i = 0; i < count - 1; i++) {
-            let chunk = Math.floor(points[i] - prev);
-            result.push(chunk);
-            prev = points[i];
-        }
-        result.push(Math.max(0, total - result.reduce((a, b) => a + b, 0)));
-
-        // Final adjustment to ensure it matches total exactly
-        const currentTotal = result.reduce((a, b) => a + b, 0);
-        const diff = total - currentTotal;
-        result[result.length - 1] += diff;
-
-        return result.sort(() => Math.random() - 0.5); // Shuffle panel order
-    };
-
     // Update panel amounts and member seats when amount or selection changes
     useEffect(() => {
         if (activeMembers.length > 0) {
-            setPanelAmounts(generateRandomSplits(amount, activeMembers.length));
+            setPanelAmounts(generateRandomSplitAmounts(amount, activeMembers.length));
             setMemberPositions([...activeMembers].sort(() => Math.random() - 0.5).map(m => m.id));
+        } else {
+            setPanelAmounts([]);
+            setMemberPositions([]);
         }
-    }, [amount, activeMembers.length]);
+    }, [amount, activeMembers]);
 
     const getMemberDisplayAmount = (m) => {
         if (!selectedMemberIds.includes(m.id)) return 0;
@@ -246,6 +222,19 @@ const SplitExpensePage = () => {
     const handleSpinRoulette = () => {
         if (isSpinning) return;
         if (!checkOwnerPermission()) return;
+        const spinMembers = [...activeMembers];
+        const spinMemberPositions = [...memberPositions];
+        const spinPanelAmounts = [...panelAmounts];
+        const spinSelectedIds = [...selectedMemberIds];
+        const spinAmount = Number(amount);
+
+        if (
+            spinMembers.length === 0 ||
+            spinMemberPositions.length !== spinMembers.length ||
+            spinPanelAmounts.length !== spinMembers.length
+        ) {
+            return;
+        }
         setIsSpinning(true);
         setShowParticles(true);
 
@@ -254,37 +243,29 @@ const SplitExpensePage = () => {
         const baseRotations = 360 * (10 + Math.floor(Math.random() * 5)); // 10-15 rotations
         const randomExtra = Math.floor(Math.random() * 360);
         const totalDegrees = baseRotations + randomExtra;
+        const nextRotation = rotation + totalDegrees;
 
         // Step 1: Enable transition first
         setSpinTransition('transform 4s cubic-bezier(0.1, 0, 0, 1)');
 
         // Step 2: After transition is applied in the DOM, update rotation
         setTimeout(() => {
-            setRotation(prev => prev + totalDegrees);
+            setRotation(nextRotation);
         }, 50);
 
         setTimeout(async () => {
             setIsSpinning(false);
             setSpinTransition('none');
 
-            // --- REFACTORED RESULT CALCULATION ---
-            const n = activeMembers.length;
-            const sliceAngle = 360 / n;
-            const normalizedRotation = rotation % 360;
-
-            const finalResults = memberPositions.map((mid, i) => {
-                const memberAngle = i * sliceAngle;
-                let panelIndex = Math.floor(((memberAngle - normalizedRotation) % 360 + 360) % 360 / sliceAngle);
-
-                const member = activeMembers.find(m => m.id === mid);
-                return {
-                    id: mid,
-                    userId: member?.userId,
-                    name: member?.name,
-                    avatar: member?.avatar,
-                    amount: panelAmounts[panelIndex]
-                };
-            });
+            const finalResults = normalizeSplitResults(
+                buildRouletteResults(
+                    spinMembers,
+                    spinMemberPositions,
+                    spinPanelAmounts,
+                    nextRotation,
+                ),
+                spinAmount,
+            );
 
             setRandomSplits(finalResults);
 
@@ -293,8 +274,8 @@ const SplitExpensePage = () => {
             const myResult = finalResults.find(rs => rs.userId && targetUserId && String(rs.userId) === String(targetUserId)) ||
                 finalResults.find(rs => String(rs.id) === String(targetUserId));
 
-            if (myResult && activeMembers.length > 1) {
-                const average = amount / activeMembers.length;
+            if (myResult && spinMembers.length > 1) {
+                const average = spinAmount / spinMembers.length;
                 if (myResult.amount > average + 10) {
                     setOutcomeType('frustrate');
                 } else if (myResult.amount < average - 10) {
@@ -311,12 +292,14 @@ const SplitExpensePage = () => {
             try {
                 setIsSaving(true);
 
-                const realResults = finalResults.filter(m => m.id < 1000);
-                const realSelectedIds = selectedMemberIds.filter(mid => mid < 1000);
-                const realTotalAmount = realResults.reduce((sum, m) => sum + m.amount, 0);
+                const realResults = normalizeSplitResults(
+                    finalResults.filter(m => m.id < 1000),
+                    spinAmount,
+                );
+                const realSelectedIds = spinSelectedIds.filter(mid => mid < 1000);
 
                 await createSettlement(Number(id), {
-                    totalAmount: Number(amount),
+                    totalAmount: spinAmount,
                     description: `랜덤 분배 (${new Date().toLocaleDateString()})`,
                     type: 'RANDOM',
                     targetMemberIds: realSelectedIds,
